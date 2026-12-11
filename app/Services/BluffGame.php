@@ -31,8 +31,10 @@ class BluffGame
         $players = $room->players()->get()->filter(fn ($player) => $player->connected())->modelKeys();
         if (count($players) < 3) {
             $state = $game->state;
-            $state['phase'] = 'waiting';
-            app(GameEngine::class)->save($game, ['state' => $state]);
+            if (($state['phase'] ?? null) !== 'waiting') {
+                $state['phase'] = 'waiting';
+                app(GameEngine::class)->save($game, ['state' => $state]);
+            }
 
             return;
         }

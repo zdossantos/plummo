@@ -8,6 +8,7 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(DatabaseTransactions::class);
@@ -45,6 +46,41 @@ it('assigns the first participant as chief while allowing duplicate identities',
     expect($first)->not->toBe($second);
     $state->assertJsonPath('room.chiefId', $first)->assertJsonCount(2, 'room.players');
     expect($state->getContent())->not->toContain('identity_hash')->not->toContain('last_seen_at');
+});
+
+it('keeps screen check-ins separate from manual room entry and screen opening limits', function () {
+    $room = openRoom();
+    foreach (range(1, 31) as $checkIn) {
+        $this->postJson('/rooms/'.$room->code.'/screen-presence')->assertOk();
+    }
+
+    $this->post('/join', ['code' => $room->code])->assertRedirect('/join/'.$room->code);
+    $this->get('/host')->assertRedirect('/screen/'.$room->code);
+});
+
+it('builds the roster and tied ranking from one read', function () {
+    $room = openRoom();
+    [$owner] = enterRoom($room);
+    [$earlier] = enterRoom($room, 'Deux');
+    [$later] = enterRoom($room, 'Trois');
+    RoomPlayer::findOrFail($owner)->update(['left_at' => now(), 'score' => 80]);
+    $room->players()->whereKey([$earlier, $later])->update(['score' => 80, 'connected_since' => now()]);
+
+    DB::enableQueryLog();
+    try {
+        $state = app(RoomService::class)->state($room->refresh());
+        $rosterQueries = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'from `room_players`'));
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
+
+    expect($state['room']['occupied'])->toBe(2)
+        ->and($state['room']['chiefId'])->toBe($earlier)
+        ->and(array_column($state['room']['players'], 'id'))->toBe([$earlier, $later])
+        ->and(array_column($state['room']['ranking'], 'id'))->toBe([$owner, $earlier, $later])
+        ->and(array_column($state['room']['ranking'], 'rank'))->toBe([1, 1, 1])
+        ->and($rosterQueries)->toHaveCount(1);
 });
 
 it('rejects a ninth participant and leaves eight existing players untouched', function () {

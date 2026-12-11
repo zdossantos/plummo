@@ -116,11 +116,14 @@ class ContentController extends Controller
 
     public function destroy(Request $request, Content $content): Response|RedirectResponse
     {
-        $audio = $content->payload['audio_path'] ?? null;
-        $content->delete();
-        if ($audio) {
-            Storage::disk('local')->delete($audio);
-        }
+        DB::transaction(function () use ($content): void {
+            $current = Content::whereKey($content->id)->lockForUpdate()->firstOrFail();
+            $audio = $current->payload['audio_path'] ?? null;
+            $current->delete();
+            if ($audio) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($audio));
+            }
+        });
 
         return $request->expectsJson() ? response()->noContent() : to_route('admin.contents.index');
     }

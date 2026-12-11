@@ -133,21 +133,20 @@ connecter Docker sur le serveur avec un jeton limité à `read:packages`, saisi 
 Après fusion volontaire de la PR Release Please :
 
 1. Le workflow vérifie la concordance tag, version et commit exact.
-2. Il publie l’image de ce commit sur GHCR puis la teste **par digest** : `/up`,
-   page `/join`, assets compilés et absence de `.env`, `.git` et `node_modules`.
+2. Il publie l’image de ce commit sur GHCR puis la teste **par digest** avec
+   MySQL et la base isolée `plummo_testing`. Il vérifie qu’un échec de migration
+   bloque le démarrage web, puis contrôle `/up`, `/join`, la création d’un salon,
+   les assets compilés et l’absence de `.env`, `.git`, `node_modules` et Tinker.
 3. Il conserve image, commit et plateforme dans `container-image.json` attaché
    à la release.
-4. Si l’UUID est configuré, il actualise uniquement `APP_IMAGE`, épingle le commit
-   du Compose et configure la commande après déploiement dans `web` :
-   `php artisan migrate --force --no-interaction`. Il demande ensuite le
-   déploiement Coolify. Sinon il indique explicitement
-   que l’image est prête et que la configuration Coolify reste à terminer.
-
-5. La CI attend la fin du déploiement du commit attendu et la confirmation de
-   réussite des migrations dans ses logs. Le token Coolify doit autoriser la
-   lecture de ces logs (`read:sensitive`). Une migration échouée, une confirmation
-   absente ou un délai dépassé fait échouer le job. Coolify peut afficher
-   « terminé » avant sa commande après déploiement : ce statut seul ne suffit pas.
+4. Si l’UUID est configuré, il actualise `APP_IMAGE`, épingle le commit du Compose
+   et vide l’ancienne commande après déploiement. Il demande ensuite à Coolify
+   de déployer ce commit et attend la fin du déploiement. Sinon il indique que
+   l’image est prête et que la configuration Coolify reste à terminer.
+5. Compose lance le service ponctuel `migrate` avec le même digest que
+   l’application. Ce service exécute explicitement
+   `php artisan migrate --force --no-interaction`. Une sortie à zéro est requise
+   avant le démarrage de `web`, `worker`, `scheduler` et `reverb`.
 
 Une réponse API confirme l’acceptation de la demande, **pas la santé du site**.
 Vérifier le résultat dans Coolify et les parcours ci-dessous. Les mutations API
@@ -156,18 +155,20 @@ livraison a déjà été acceptée.
 
 ## Premier démarrage et vérification
 
-Sur la base de production vide, exécuter explicitement dans `web` :
+Après le premier démarrage réussi sur une base vide, créer le compte
+administrateur dans `web` :
 
 ```sh
-php artisan migrate --force
 php artisan admin:create
 ```
 
 La création administrateur est interactive avec mot de passe masqué. Aucun
-seed automatique ni migration dans un entrypoint. Pour une nouvelle release,
-examiner les migrations et sauvegarder avant de publier la release : la CI les
-applique explicitement après le déploiement, sans seed ni migration dans un
-entrypoint. Une erreur de migration ne provoque aucun rollback automatique.
+seed automatique ni migration dans un entrypoint. Avant de publier une release,
+sauvegarder la base et vérifier que les migrations restent compatibles avec la
+version précédente. Reporter les suppressions de colonnes à une release où
+la version précédente n’en dépend plus. Si une migration échoue, consulter les
+logs du service `migrate` avant de relancer. Le déploiement n’effectue aucun
+rollback automatique et la durée d’interruption dépend du redémarrage Coolify.
 
 Vérifier dans chacun des quatre conteneurs une connexion Laravel à la base
 `plummo` et un `PING` Redis authentifié. Les healthchecks prouvent le démarrage
@@ -196,4 +197,6 @@ Aucun `migrate:rollback`, effacement de volume ou changement de base automatique
 
 - [Flux GitHub Actions / Coolify](https://coolify.io/docs/applications/sources/github/actions)
 - [Mise à jour des variables par API](https://coolify.io/docs/api/endpoints/applications/update-envs-by-application-uuid)
+- [Services ponctuels dans Coolify](https://coolify.io/docs/docs/applications/builds/docker-compose)
+- [Ordre de démarrage dans Docker Compose](https://docs.docker.com/compose/how-tos/startup-order)
 - [Proxy de confiance Laravel](https://laravel.com/framework/docs/13.x/requests#configuring-trusted-proxies)

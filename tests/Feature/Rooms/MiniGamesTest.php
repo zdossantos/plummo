@@ -162,6 +162,10 @@ it('waits when only the author challenge is selected and resumes once three play
     $game->update(['state' => $state]);
     RoomPlayer::findOrFail($third)->update(['disconnected_at' => now()]);
     $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonPath('game.phase', 'waiting')->assertJsonPath('game.round.number', 1);
+    $deadline = $game->refresh()->state['deadline'];
+    $this->travel(1)->seconds();
+    $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonPath('game.phase', 'waiting');
+    expect($game->refresh()->state['deadline'])->toBe($deadline);
     RoomPlayer::findOrFail($third)->update(['disconnected_at' => null, 'last_seen_at' => now()]);
     $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonPath('game.phase', 'writing')->assertJsonPath('game.round.number', 2);
 });

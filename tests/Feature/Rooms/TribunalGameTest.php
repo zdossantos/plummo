@@ -287,6 +287,10 @@ it('waits with two players and continues without replaying the canceled debate a
     $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.round.canceled', true);
     tribunalDeadline();
     $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.phase', 'waiting');
+    $deadline = $game->refresh()->state['deadline'];
+    $this->travel(1)->seconds();
+    $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.phase', 'waiting');
+    expect($game->refresh()->state['deadline'])->toBe($deadline);
     RoomPlayer::findOrFail($left)->update(['left_at' => null]);
     $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.phase', 'preparing')->assertJsonPath('game.round.number', 2);
 });

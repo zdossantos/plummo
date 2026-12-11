@@ -38,6 +38,20 @@ it('accepts one definitive answer per round and commits rapidity points once whe
     $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.phase', 'answer')->assertJsonPath('game.round.number', 2);
 });
 
+it('awards points and reveals an integer for a text index in the current quiz round', function () {
+    $room = openRoom();
+    [$player, $token] = enterRoom($room);
+    $this->withCookie('plummo_player_'.$room->code, $token)->startReadyGame($room, ['type' => 'quiz', 'packs' => [quizPack()], 'rounds' => 5, 'duration' => 30])->assertCreated();
+    $game = Game::where('room_id', $room->id)->sole();
+    $state = $game->state;
+    $state['round']['payload']['correct'] = '0';
+    $game->update(['state' => $state]);
+
+    $this->postJson('/rooms/'.$room->code.'/answer', quizAnswer($room, 0))
+        ->assertOk()->assertJsonPath('game.round.correct', 0);
+    expect(RoomPlayer::findOrFail($player)->score)->toBe(65);
+});
+
 it('freezes actions and countdown during pause and resumes after five seconds', function () {
     $room = openRoom();
     [$chief, $token] = enterRoom($room);
