@@ -25,12 +25,12 @@ Route::get('/dev/plummo-animations', function (PlummoCatalog $catalog) {
 })->name('dev.plummo-animations');
 
 Route::get('/', fn () => Inertia::render('rooms/Home'))->name('home');
-Route::get('/host', [RoomController::class, 'open'])->name('host')->middleware('throttle:30,1');
+Route::get('/host', [RoomController::class, 'open'])->name('host')->middleware('throttle:30,1,room-host:');
 Route::get('/join', [RoomController::class, 'joinPage'])->name('join');
-Route::post('/join', [RoomController::class, 'find'])->middleware('throttle:30,1');
+Route::post('/join', [RoomController::class, 'find'])->middleware('throttle:30,1,room-join:');
 Route::get('/join/{code}', [RoomController::class, 'joinPage'])->name('rooms.join');
 Route::get('/screen/{code}', [RoomController::class, 'screen'])->name('rooms.screen');
-Route::prefix('rooms/{code}')->middleware('throttle:900,1')->group(function (): void {
+Route::prefix('rooms/{code}')->middleware('throttle:900,1,room-traffic:')->group(function (): void {
     Route::post('screen-presence', [RoomController::class, 'screenPresence']);
     Route::post('broadcast-auth', [RoomController::class, 'broadcastAuth']);
     Route::get('games/{game}/rounds/{round}/audio', [GameController::class, 'audio'])->whereNumber(['game', 'round']);

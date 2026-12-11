@@ -7,6 +7,7 @@ use App\Models\RoomPlayer;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
@@ -153,13 +154,19 @@ class RoomService
 
     public function chiefId(Room $room): ?int
     {
-        $connected = $room->players()->orderBy('connected_since')->orderBy('id')->get()->filter(fn (RoomPlayer $player): bool => $player->connected());
+        return $this->chiefFromPlayers($room, $room->players()->get());
+    }
+
+    /** @param Collection<int, RoomPlayer> $players */
+    private function chiefFromPlayers(Room $room, Collection $players): ?int
+    {
+        $connected = $players->filter(fn (RoomPlayer $player): bool => $player->connected());
 
         if ($room->owner_id !== null && $connected->contains('id', $room->owner_id)) {
             return $room->owner_id;
         }
 
-        return $connected->first()?->id;
+        return $connected->sortBy([['connected_since', 'asc'], ['id', 'asc']])->first()?->id;
     }
 
     public function requireChief(Room $room, RoomPlayer $player): void
@@ -186,13 +193,16 @@ class RoomService
         return $player;
     }
 
-    /** @return list<array<string, mixed>> */
-    public function ranking(Room $room): array
+    /**
+     * @param  Collection<int, RoomPlayer>  $players
+     * @return list<array<string, mixed>>
+     */
+    private function ranking(Collection $players): array
     {
         $rank = 0;
         $previous = null;
         $result = [];
-        foreach ($room->players()->orderByDesc('score')->orderBy('id')->get() as $index => $player) {
+        foreach ($players->sortBy([['score', 'desc'], ['id', 'asc']])->values() as $index => $player) {
             if ($player->score !== $previous) {
                 $rank = $index + 1;
                 $previous = $player->score;
@@ -207,17 +217,19 @@ class RoomService
     public function state(Room $room, ?RoomPlayer $me = null, bool $screen = false): array
     {
         $game = app(GameEngine::class)->view($room, $me, $screen);
-        $me?->refresh();
+        $players = $room->players()->orderBy('id')->get();
+        $occupants = $players->filter(fn (RoomPlayer $player): bool => $player->occupiesPlace());
+        $me = $me === null ? null : $players->find($me->id);
 
         return [
             'serverTime' => app(GameEngine::class)->time(),
             'canChat' => app(RoomChat::class)->available($me, $game),
             'game' => $game,
             'room' => [
-                'code' => $room->code, 'capacity' => 8, 'occupied' => $this->occupied($room), 'chiefId' => $this->chiefId($room),
+                'code' => $room->code, 'capacity' => 8, 'occupied' => $occupants->count(), 'chiefId' => $this->chiefFromPlayers($room, $players),
                 'gameSetup' => $room->game_setup, 'setupRevision' => $room->setup_revision,
-                'audioReady' => $this->audioReady($room), 'pointTarget' => $room->point_target, 'ranking' => $this->ranking($room),
-                'players' => $room->players()->orderBy('id')->get()->filter(fn (RoomPlayer $player): bool => $player->occupiesPlace())->map(fn (RoomPlayer $player): array => $player->publicData())->values()->all(),
+                'audioReady' => $this->audioReady($room), 'pointTarget' => $room->point_target, 'ranking' => $this->ranking($players),
+                'players' => $occupants->map(fn (RoomPlayer $player): array => $player->publicData())->values()->all(),
             ],
             'me' => $me?->publicData(),
         ];

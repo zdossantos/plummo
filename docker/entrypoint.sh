@@ -2,7 +2,7 @@
 set -eu
 cd /var/www/html
 
-# Database migrations are deliberately never run when a container starts.
+# The migration job supplies its Artisan command explicitly.
 case "${1:-web}" in
     web) exec docker-php-entrypoint apache2-foreground ;;
     worker) exec php artisan queue:work --sleep=1 --tries=3 --timeout=60 --memory=256 ;;

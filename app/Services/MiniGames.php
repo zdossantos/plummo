@@ -35,10 +35,12 @@ class MiniGames
         $available = array_values(array_intersect($game->settings['trials'], app(MiniGameScenes::class)->available(count($players))));
         $state = $game->state;
         if ($available === []) {
-            $state['phase'] = 'waiting';
-            $state['previous_phase'] = 'waiting';
-            $state['deadline'] = app(GameEngine::class)->time();
-            app(GameEngine::class)->save($game, ['state' => $state]);
+            if (($state['phase'] ?? null) !== 'waiting') {
+                $state['phase'] = 'waiting';
+                $state['previous_phase'] = 'waiting';
+                $state['deadline'] = app(GameEngine::class)->time();
+                app(GameEngine::class)->save($game, ['state' => $state]);
+            }
 
             return;
         }

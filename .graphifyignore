@@ -1,0 +1,19 @@
+# Dossiers générés et données locales
+/storage/
+/bootstrap/cache/
+/node_modules/
+/vendor/
+/public/
+/resources/js/actions/
+/resources/js/routes/
+/resources/js/wayfinder/
+/graphify-out/
+/test-results/
+/playwright-report/
+.env*
+auth.json
+*.key
+*.pem
+
+# Initialisation de la base MySQL de test
+/docker/mysql/testing.sql

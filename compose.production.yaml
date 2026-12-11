@@ -56,8 +56,18 @@ x-app: &app
     MAIL_MAILER: log
 
 services:
+  migrate:
+    <<: *app
+    restart: "no"
+    user: www-data
+    command: ['php', 'artisan', 'migrate', '--force', '--no-interaction']
+    healthcheck:
+      disable: true
   web:
     <<: *app
+    depends_on: &migrated
+      migrate:
+        condition: service_completed_successfully
     command: web
     expose: ['80']
     healthcheck:
@@ -73,6 +83,7 @@ services:
           memory: 512M
   worker:
     <<: *app
+    depends_on: *migrated
     command: worker
     user: www-data
     healthcheck:
@@ -88,6 +99,7 @@ services:
           memory: 384M
   scheduler:
     <<: *app
+    depends_on: *migrated
     command: scheduler
     user: www-data
     healthcheck:
@@ -103,6 +115,7 @@ services:
           memory: 192M
   reverb:
     <<: *app
+    depends_on: *migrated
     command: reverb
     user: www-data
     expose: ['8080']

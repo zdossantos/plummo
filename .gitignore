@@ -48,3 +48,5 @@ yarn-error.log
 /playwright-report
 
 /tests/Browser/Screenshots
+
+/graphify-out/

@@ -45,11 +45,11 @@ class GameEngine
         if (($settings['allow_repeats'] ?? false) ? $counts['total'] < 1 : $counts['unseen'] < $settings['rounds']) {
             throw ValidationException::withMessages(['packs' => __('rooms.contents_exhausted')]);
         }
-        if ($settings['type'] === 'blind_test' && app(BlindChoices::class)->count() < 8) {
-            throw ValidationException::withMessages(['packs' => __('rooms.blind_catalogue_small')]);
-        }
-        if ($settings['type'] === 'blind_test' && ! app(RoomService::class)->audioReady($room)) {
-            throw ValidationException::withMessages(['audio' => __('rooms.blind_audio_prepare')]);
+        if ($settings['type'] === 'blind_test') {
+            app(BlindChoices::class)->ensureEnoughSongs();
+            if (! app(RoomService::class)->audioReady($room)) {
+                throw ValidationException::withMessages(['audio' => __('rooms.blind_audio_prepare')]);
+            }
         }
         $game = Game::create(['room_id' => $room->id, 'type' => $settings['type'], 'settings' => $settings, 'state' => ['scores' => [], 'number' => 0]]);
         $this->nextRound($room, $game);
@@ -232,7 +232,8 @@ class GameEngine
     private function finishRound(Room $room, Game $game): void
     {
         $state = $game->state;
-        $correct = collect($game->answers())->filter(fn ($answer) => ($answer['choice'] ?? null) === $state['round']['payload']['correct'])->sortBy('at');
+        $correctChoice = (int) $state['round']['payload']['correct'];
+        $correct = collect($game->answers())->filter(fn ($answer) => ($answer['choice'] ?? null) === $correctChoice)->sortBy('at');
         $rank = 1;
         foreach ($correct->groupBy(fn ($answer) => sprintf('%.6f', $answer['at']), true) as $tied) {
             $points = app(Scoring::class)->rapid(count($state['round']['participants']), $rank, $tied->count());
@@ -290,6 +291,9 @@ class GameEngine
         if (($settings['allow_repeats'] ?? false) ? $counts['total'] < $required : $counts['unseen'] < $required) {
             throw ValidationException::withMessages(['packs' => __('rooms.contents_exhausted')]);
         }
+        if ($game->type === 'blind_test') {
+            app(BlindChoices::class)->ensureEnoughSongs();
+        }
         $state = $game->state;
         $state['exhausted'] = false;
         $this->save($game, ['settings' => [...$game->settings, ...$settings], 'state' => $state]);
@@ -322,6 +326,6 @@ class GameEngine
         $round = $state['round'];
         $revealed = $state['phase'] === 'reveal' || $state['phase'] === 'results' || ($state['previous_phase'] === 'reveal' && in_array($state['phase'], ['paused', 'resuming'], true));
 
-        return ['bonuses' => app(GameBonuses::class)->view($game, $me, $screen), 'id' => $game->id, 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target, 'type' => $game->type, 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => ['number' => $state['number'], 'total' => $game->settings['rounds'], 'question' => $game->type === 'blind_test' ? __('rooms.blind_listen') : $round['payload']['question'], 'audio' => $screen && $game->type === 'blind_test' && $game->status === 'active' ? '/rooms/'.$room->code.'/games/'.$game->id.'/rounds/'.$state['number'].'/audio' : null, 'answers' => $revealed ? array_map(fn ($answer) => $answer['choice'], $round['answers']) : [], 'choices' => $round['payload']['choices'], 'correct' => $revealed ? $round['payload']['correct'] : null, 'awards' => $revealed ? $round['awards'] : []], 'me' => $me === null ? null : ['eligible' => $this->eligible($me, $state), 'answered' => isset($round['answers'][$me->id]), 'choice' => $round['answers'][$me->id]['choice'] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
+        return ['bonuses' => app(GameBonuses::class)->view($game, $me, $screen), 'id' => $game->id, 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target, 'type' => $game->type, 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => ['number' => $state['number'], 'total' => $game->settings['rounds'], 'question' => $game->type === 'blind_test' ? __('rooms.blind_listen') : $round['payload']['question'], 'audio' => $screen && $game->type === 'blind_test' && $game->status === 'active' ? '/rooms/'.$room->code.'/games/'.$game->id.'/rounds/'.$state['number'].'/audio' : null, 'answers' => $revealed ? array_map(fn ($answer) => $answer['choice'], $round['answers']) : [], 'choices' => $round['payload']['choices'], 'correct' => $revealed ? (int) $round['payload']['correct'] : null, 'awards' => $revealed ? $round['awards'] : []], 'me' => $me === null ? null : ['eligible' => $this->eligible($me, $state), 'answered' => isset($round['answers'][$me->id]), 'choice' => $round['answers'][$me->id]['choice'] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
     }
 }

@@ -8,7 +8,9 @@ use App\Models\User;
 use App\Services\ContentCatalog;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 uses(DatabaseTransactions::class);
@@ -101,6 +103,27 @@ it('retains the current audio when saving from a stale route-bound content model
     app(ContentController::class)->update($request, $stale);
     expect($content->fresh()->payload['audio_path'])->toBe('audio/current.wav');
     Storage::disk('local')->assertExists('audio/current.wav');
+});
+
+it('deletes the current audio even when the route model predates its replacement', function () {
+    Storage::fake('local');
+    $content = Content::create(['type' => 'blind_test', 'published' => true, 'payload' => ['title' => 'Titre', 'artist' => 'Artiste', 'audio_path' => 'audio/old.wav']]);
+    $stale = $content->fresh();
+    $content->update(['payload' => [...$content->payload, 'audio_path' => 'audio/current.wav']]);
+    Storage::disk('local')->put('audio/current.wav', 'current');
+    $request = Request::create('/admin/contents/'.$content->id, 'DELETE', server: ['HTTP_ACCEPT' => 'application/json']);
+
+    DB::beginTransaction();
+    try {
+        expect(app(ContentController::class)->destroy($request, clone $stale)->getStatusCode())->toBe(204);
+        Storage::disk('local')->assertExists('audio/current.wav');
+    } finally {
+        DB::rollBack();
+    }
+    expect($content->fresh())->not->toBeNull();
+    expect(app(ContentController::class)->destroy($request, $stale)->getStatusCode())->toBe(204);
+    $this->assertModelMissing($content);
+    Storage::disk('local')->assertMissing('audio/current.wav');
 });
 
 it('refuses publication when the audio cannot be stored', function () {

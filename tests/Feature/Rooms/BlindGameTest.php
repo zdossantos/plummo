@@ -113,6 +113,30 @@ it('does not consume a song when its audio disappears before the next round', fu
     $this->assertDatabaseCount('room_content_history', 1);
 });
 
+it('leaves an exhausted blind test paused until eight distinct songs are available again', function () {
+    $room = openRoom();
+    $this->postJson('/rooms/'.$room->code.'/screen-presence', ['audio_ready' => true])->assertOk();
+    [, $token] = enterRoom($room);
+    $pack = blindPack();
+    $this->withCookie('plummo_player_'.$room->code, $token)
+        ->startReadyGame($room, ['type' => 'blind_test', 'packs' => [$pack], 'rounds' => 5, 'duration' => 30])->assertCreated();
+    $game = Game::where('room_id', $room->id)->sole();
+    $song = Content::where('id', '!=', $game->state['round']['content_id'])->firstOrFail();
+    $song->update(['published' => false]);
+    $this->postJson('/rooms/'.$room->code.'/answer', quizAnswer($room, 0))->assertOk();
+    $this->travel(3)->seconds();
+    $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonPath('game.exhausted', true);
+    $settings = ['packs' => [$pack], 'allow_repeats' => false];
+
+    $this->postJson('/rooms/'.$room->code.'/game-recovery', $settings)
+        ->assertUnprocessable()->assertJsonValidationErrors(['packs' => __('rooms.blind_catalogue_small')]);
+    expect($game->refresh()->state['phase'])->toBe('paused');
+    $song->update(['published' => true]);
+    $this->postJson('/rooms/'.$room->code.'/game-recovery', $settings)->assertJsonPath('game.phase', 'resuming');
+    $this->travel(5)->seconds();
+    $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonPath('game.round.number', 2);
+});
+
 it('retires private audio only after committed round replacement or stop', function () {
     $room = openRoom();
     $this->postJson('/rooms/'.$room->code.'/screen-presence', ['audio_ready' => true])->assertOk();

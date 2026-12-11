@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\RoomChanged;
 use App\Models\Content;
 use App\Models\Game;
 use App\Models\Pack;
@@ -8,6 +9,7 @@ use App\Models\Tag;
 use App\Services\BonusClock;
 use App\Services\GameEngine;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Event;
 
 uses(DatabaseTransactions::class);
 beforeEach(function () {
@@ -125,8 +127,13 @@ it('skips an empty vote and waits for enough players before a new round', functi
     RoomPlayer::findOrFail($third)->update(['left_at' => now()]);
     bluffExpire($room);
     expect(Game::latest('id')->firstOrFail()->state['phase'])->toBe('waiting');
+    config(['broadcasting.default' => 'reverb']);
+    Event::fake([RoomChanged::class]);
+    $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.phase', 'waiting');
+    Event::assertNotDispatched(RoomChanged::class);
     RoomPlayer::findOrFail($third)->update(['left_at' => null]);
     $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.round.number', 2)->assertJsonPath('game.phase', 'writing');
+    Event::assertDispatchedTimes(RoomChanged::class, 1);
     expect((int) $room->players()->sum('score'))->toBe(0);
 });
 

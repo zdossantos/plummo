@@ -23,22 +23,15 @@ result = {'deployments': [{'resource_uuid': os.environ['COOLIFY_APPLICATION_UUID
 if os.environ.get('WRONG_RESOURCE'):
     result['deployments'][0]['resource_uuid'] = 'another-app'
 if args[args.index('--request') + 1] == 'GET':
-    marker = 'PLUMMO_MIGRATIONS_OK_' + os.environ['RELEASE_SHA']
-    logs = [{'type': 'stdout', 'output': marker}]
-    if os.environ.get('DELAY_MIGRATION_MARKER') and count == 4:
-        logs = [{'type': 'stdout', 'output': 'Deployment finished; migrations still running'}]
-    if os.environ.get('NO_MIGRATION_MARKER'):
-        logs = [{'type': 'stdout', 'output': 'docker exec web sh -c "echo ' + marker + '"'}]
-    if os.environ.get('MIGRATION_FAILED'):
-        logs = [{'type': 'stdout', 'output': 'Post-deployment command failed.'}]
+    status = os.environ.get('DEPLOYMENT_STATUS', 'finished')
+    if os.environ.get('DELAY_DEPLOYMENT') and count == 4:
+        status = 'in_progress'
     result = {'deployment_uuid': 'test-deployment', 'commit': os.environ['RELEASE_SHA'],
-              'status': os.environ.get('DEPLOYMENT_STATUS', 'finished'), 'logs': json.dumps(logs)}
+              'status': status}
     if os.environ.get('WRONG_DEPLOYMENT'):
         result['deployment_uuid'] = 'another-deployment'
     if os.environ.get('WRONG_COMMIT'):
         result['commit'] = 'c' * 40
-    if os.environ.get('LOGS_HIDDEN'):
-        del result['logs']
 with open(args[args.index('--output') + 1], 'w') as output:
     json.dump(result, output)
 """
@@ -92,13 +85,12 @@ class DeploymentTest(unittest.TestCase):
         image = requests[0]['data']['data'][0]
         self.assertEqual(image['key'], 'APP_IMAGE')
         self.assertTrue(image['is_buildtime'] and image['is_runtime'])
-        self.assertEqual(requests[1]['data'], {'git_commit_sha': 'b' * 40, 'post_deployment_command_container': 'web',
-            'post_deployment_command': r"php artisan migrate --force --no-interaction && printf '%s\n' 'PLUMMO_MIGRATIONS_OK_" + 'b' * 40 + "'"})
+        self.assertEqual(requests[1]['data'], {'git_commit_sha': 'b' * 40,
+            'post_deployment_command': ''})
         self.assertEqual(requests[2]['data'], {'uuid': 'plummo-test', 'force': False})
 
-    def test_requires_migration_success_after_finished_deployment(self):
-        for override in [dict(NO_MIGRATION_MARKER='yes'), dict(MIGRATION_FAILED='yes'),
-                         dict(LOGS_HIDDEN='yes'), dict(DEPLOYMENT_STATUS='failed'),
+    def test_requires_successful_deployment_of_the_exact_commit(self):
+        for override in [dict(DEPLOYMENT_STATUS='failed'),
                          dict(DEPLOYMENT_STATUS='queued'), dict(WRONG_COMMIT='yes'),
                          dict(WRONG_DEPLOYMENT='yes')]:
             with self.subTest(override=override):
@@ -106,11 +98,11 @@ class DeploymentTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(sum(r['method'] == 'POST' for r in requests), 1)
                 self.assertTrue(any(r['method'] == 'GET' for r in requests))
-                if override.get('MIGRATION_FAILED'):
+                if override.get('DEPLOYMENT_STATUS') == 'failed':
                     self.assertEqual(len(requests), 4)
 
-    def test_waits_for_migrations_after_coolify_reports_finished(self):
-        result, requests = self.invoke(DELAY_MIGRATION_MARKER='yes')
+    def test_waits_for_the_compose_deployment_to_finish(self):
+        result, requests = self.invoke(DELAY_DEPLOYMENT='yes')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([r['method'] for r in requests], ['PATCH', 'PATCH', 'POST', 'GET', 'GET'])
 

@@ -27,6 +27,18 @@ docker compose exec web php artisan migrate
 
 Pour développer avec rechargement : garder MySQL/Redis en Docker, puis lancer `composer dev` sur la machine. Après une modification, reconstruire l’image pour actualiser la version Docker.
 
+## Explorer le code avec Graphify
+
+Depuis la racine, avec [uv](https://docs.astral.sh/uv/) installé :
+
+```sh
+uvx --from graphifyy==0.9.110 graphify extract . --code-only
+uvx --from graphifyy==0.9.110 graphify query "RoomService"
+uvx --from graphifyy==0.9.110 graphify cluster-only . --no-label --no-viz
+```
+
+L’extraction analyse le code localement, sans clé API. Le graphe et le rapport sont dans `graphify-out/`, exclu de Git et des images Docker. Relancer l’extraction après une modification du code et vérifier dans les sources les liens suggérés par le graphe. Ce guide s’appuie sur [Graphify](https://github.com/Graphify-Labs/graphify).
+
 ## Vérifications
 
 La CI répartit les tests métier `Feature` sur deux shards Pest et les tests `Browser` sur quatre, chacun avec son propre MySQL et la base `plummo_testing`. Les dix formats des contrôles de composants sont exécutés dans des jobs distincts, en parallèle des contrôles statiques, des tests unitaires et des scènes de bonus. Le check obligatoire `quality` exige la réussite de tous ces jobs, y compris chaque shard.

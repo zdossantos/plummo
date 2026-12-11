@@ -30,8 +30,6 @@ poll_attempts="${COOLIFY_POLL_ATTEMPTS:-90}"
 poll_interval="${COOLIFY_POLL_INTERVAL:-10}"
 [[ "$poll_attempts" =~ ^[0-9]+$ && "$poll_attempts" -ge 1 && "$poll_attempts" -le 120 ]]
 [[ "$poll_interval" =~ ^[0-9]+$ && "$poll_interval" -le 30 ]]
-migration_marker="PLUMMO_MIGRATIONS_OK_$RELEASE_SHA"
-migration_command="php artisan migrate --force --no-interaction && printf '%s\n' '$migration_marker'"
 
 response_file="$(mktemp)"
 trap 'rm -f "$response_file"' EXIT
@@ -53,10 +51,11 @@ request PATCH "applications/$COOLIFY_APPLICATION_UUID/envs/bulk" \
     "$(jq -nc --arg image "$APP_IMAGE" '{data: [{key: "APP_IMAGE", value: $image,
         is_preview: false, is_literal: true, is_buildtime: true, is_runtime: true}]}')"
 
-# Pin the Compose file too, even if main has advanced since this release.
+# Pin the Compose file and clear the legacy hook. Compose starts the app only
+# after its one-shot migration service exits successfully.
 request PATCH "applications/$COOLIFY_APPLICATION_UUID" \
-    "$(jq -nc --arg sha "$RELEASE_SHA" --arg command "$migration_command" \
-        '{git_commit_sha: $sha, post_deployment_command: $command, post_deployment_command_container: "web"}')"
+    "$(jq -nc --arg sha "$RELEASE_SHA" \
+        '{git_commit_sha: $sha, post_deployment_command: ""}')"
 
 request POST deploy \
     "$(jq -nc --arg uuid "$COOLIFY_APPLICATION_UUID" '{uuid: $uuid, force: false}')"
@@ -68,9 +67,6 @@ deployment_uuid="$(jq -er --arg uuid "$COOLIFY_APPLICATION_UUID" \
     '.deployments[] | select(.resource_uuid == $uuid) | .deployment_uuid' "$response_file")"
 [[ "$deployment_uuid" =~ ^[a-zA-Z0-9_-]+$ ]]
 
-# Coolify 4.3 marks FINISHED before running post-deployment commands and can
-# swallow their failures. Require a standalone stdout marker from this release,
-# never the echoed command or the deployment acknowledgement alone.
 for ((attempt = 1; attempt <= poll_attempts; attempt++)); do
     curl --fail --silent --show-error --connect-timeout 10 --max-time 60 \
         --request GET "$api_url/deployments/$deployment_uuid" \
@@ -82,28 +78,15 @@ for ((attempt = 1; attempt <= poll_attempts; attempt++)); do
             echo 'Coolify deployment failed or was cancelled.' >&2
             exit 1
             ;;
-        queued|in_progress|finished) ;;
+        queued|in_progress) ;;
+        finished)
+            jq -e --arg sha "$RELEASE_SHA" '.commit == $sha' "$response_file" >/dev/null
+            echo 'Coolify completed the Compose deployment of the exact release.'
+            exit 0
+            ;;
         *) echo 'Unexpected Coolify deployment status.' >&2; exit 1 ;;
     esac
-    if [[ "$status" == finished ]]; then
-        jq -e --arg sha "$RELEASE_SHA" '.commit == $sha' "$response_file" >/dev/null
-        if ! jq -e '.logs | type == "string"' "$response_file" >/dev/null; then
-            echo 'Migration confirmation requires deployment logs (Coolify token read:sensitive permission).' >&2
-            exit 1
-        fi
-        if jq -e --arg marker "$migration_marker" \
-            '.logs | fromjson | any(.[]; .type == "stdout" and ((.output // "") | split("\n") | any(. == $marker)))' \
-            "$response_file" >/dev/null; then
-            echo 'Coolify deployed the exact release and completed its database migrations.'
-            exit 0
-        fi
-        if jq -e '.logs | fromjson | any(.[]; .output == "Post-deployment command failed.")' \
-            "$response_file" >/dev/null; then
-            echo 'Post-deployment migrations failed.' >&2
-            exit 1
-        fi
-    fi
     if ((attempt < poll_attempts)); then sleep "$poll_interval"; fi
 done
-echo 'Timed out waiting for deployment and successful database migrations. Inspect Coolify; do not retry deployment blindly.' >&2
+echo 'Timed out waiting for the Compose deployment. Inspect Coolify; do not retry deployment blindly.' >&2
 exit 1

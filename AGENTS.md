@@ -15,3 +15,5 @@ Lire PRODUCT.md et docs/metier-plummo.md avant de développer le métier. Le soc
 - À chaque nouveau mini-jeu, intégrer les bonus/malus existants qui ont un effet cohérent dans ce mode, avec leurs règles serveur, effets Vue, sons et tests. Documenter les incompatibilités ; ne pas laisser ce raccordement implicite.
 
 - À chaque ajout ou modification de bonus/malus, livrer les règles et tests, une scène VFX cohérente sur le grand écran, sa version statique en mouvement réduit, un SFX de bibliothèque servi localement avec crédits/licences/recette, et une vidéo avec son pour revue. Suivre docs/bonus-presentation.md ; `bun run test:unit` et `bun run test:bonuses` doivent passer en CI. Une toast seule ne suffit pas.
+
+Si `graphify-out/graph.json` existe, Graphify peut aider à repérer les appels et dépendances. Vérifier les résultats dans les sources. Le README donne les commandes de génération et de recherche.

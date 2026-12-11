@@ -38,9 +38,11 @@ class TribunalGame
         $state = $game->state;
         $players = $this->players($room);
         if (count($players) < 3) {
-            $state['phase'] = 'waiting';
-            $state['deadline'] = app(GameEngine::class)->time();
-            app(GameEngine::class)->save($game, ['state' => $state]);
+            if (($state['phase'] ?? null) !== 'waiting') {
+                $state['phase'] = 'waiting';
+                $state['deadline'] = app(GameEngine::class)->time();
+                app(GameEngine::class)->save($game, ['state' => $state]);
+            }
 
             return;
         }
