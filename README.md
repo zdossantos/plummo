@@ -37,7 +37,7 @@ uvx --from graphifyy==0.9.110 graphify query "RoomService"
 uvx --from graphifyy==0.9.110 graphify cluster-only . --no-label --no-viz
 ```
 
-L’extraction analyse le code localement, sans clé API. Le graphe et le rapport sont dans `graphify-out/`, ignoré par Git. Relancer l’extraction après une modification du code et vérifier dans les sources les liens suggérés par le graphe. Ce guide s’appuie sur [Graphify](https://github.com/Graphify-Labs/graphify).
+L’extraction analyse le code localement, sans clé API. Le graphe et le rapport sont dans `graphify-out/`, exclu de Git et des images Docker. Relancer l’extraction après une modification du code et vérifier dans les sources les liens suggérés par le graphe. Ce guide s’appuie sur [Graphify](https://github.com/Graphify-Labs/graphify).
 
 ## Vérifications
 
