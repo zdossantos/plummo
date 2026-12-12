@@ -1,0 +1,64 @@
+<?php
+
+use App\Models\Content;
+use App\Models\Pack;
+use App\Models\Room;
+use App\Models\Tag;
+use App\Services\GameEngine;
+use App\Services\RoomService;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+require __DIR__.'/../../vendor/autoload.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+if (PHP_SAPI !== 'cli' || ! $app->environment('testing') || $app->configurationIsCached()
+    || DB::connection()->getDatabaseName() !== 'plummo_testing' || DB::connection()->getConfig('host') !== '127.0.0.1') {
+    throw new RuntimeException('An isolated local plummo_testing database is required.');
+}
+
+if ($argv[1] === 'seed') {
+    DB::transaction(function () {
+        $samples = str_repeat("\x01\x01", 8000);
+        $wav = 'RIFF'.pack('V', 36 + strlen($samples)).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, 8000, 16000, 2, 16).'data'.pack('V', strlen($samples)).$samples;
+        Storage::disk('local')->put('audio/e2e.wav', $wav);
+        $tag = Tag::create(['name' => 'Playwright']);
+        Pack::create(['name' => 'Playwright'])->tags()->sync([$tag->id]);
+        foreach (range(1, 24) as $i) {
+            foreach ([
+                'blind_test' => ['title' => 'Track '.$i, 'artist' => 'Band', 'audio_path' => 'audio/e2e.wav'],
+                'bluff' => ['question' => 'Definition '.$i, 'answer' => 'Truth', 'format' => 'definition'],
+                'quiz' => ['question' => 'Question '.$i, 'choices' => ['A', 'B', 'C', 'D'], 'correct' => 0],
+                'social' => ['question' => 'Who orders dessert twice? '.$i],
+                'affinity' => ['question' => 'Destination '.$i, 'choices' => ['Rome', 'Paris', 'Lille', 'Nice']],
+                'impostor' => ['word' => 'Beach '.$i, 'other' => 'Pool '.$i],
+                'phrase' => ['prompt' => 'One day '.$i.','],
+                'drawing' => ['word' => 'Elephant '.$i],
+                'tribunal' => ['question' => 'Should Plummos get holidays? '.$i],
+            ] as $type => $payload) {
+                Content::create(['type' => $type, 'published' => true, 'payload' => $payload])->tags()->sync([$tag->id]);
+            }
+        }
+    });
+    exit;
+}
+
+if ($argv[1] !== 'advance') {
+    throw new InvalidArgumentException;
+}
+
+// Change only the current deadline. Use the same lock, transitions and projection as a poll.
+$rooms = app(RoomService::class);
+$result = $rooms->locked($argv[2], function (Room $room) use ($rooms) {
+    $game = app(GameEngine::class)->active($room);
+    if ($game && isset($game->state['deadline'])) {
+        $game->update(['state' => [...$game->state, 'deadline' => microtime(true) - 0.1]]);
+    } elseif (isset($room->party['deadline'])) {
+        $room->update(['party' => [...$room->party, 'deadline' => microtime(true) - 0.1]]);
+    }
+
+    return $rooms->state($room);
+});
+echo json_encode($result, JSON_THROW_ON_ERROR);

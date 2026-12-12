@@ -60,6 +60,8 @@ docker build --target runtime -t plummo:ci .
 
 Les contrôles de composants `bun run test:viewport` utilisent Chromium sans serveur ni base de données : dix formats, du téléphone 320×568 au grand écran 1920×1080, avec vérification des débordements, du dessin, des lecteurs de réponse, des préparations et règles FR/EN des onze jeux et des couleurs sous le malus dé. Installer Chromium avec `bunx playwright install chromium`. `PHP_BINARY` permet de choisir le binaire PHP ; `VIEWPORT_SCREENSHOTS=1` conserve les captures dans `node_modules/.cache/plummo-viewport`. Les parcours complets restent vérifiés par les tests navigateur avec MySQL.
 
+Pour le [simulateur multijoueur Playwright](docs/soiree/e2e.md), lancer `bun run test:quick` après compilation avec Docker disponible. `bun run test:e2e` joue les 40 tests standard sur une base MySQL éphémère dédiée. Ces deux commandes gèrent elles-mêmes les migrations de cette base.
+
 Les tests métier et navigateur utilisent exclusivement MySQL `plummo_testing`. Démarrer MySQL puis migrer explicitement cette base avant les tests :
 
 ```sh

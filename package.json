@@ -11,6 +11,9 @@
     "format:check": "prettier --check resources/js resources/css vite.config.ts",
     "format": "prettier --write resources/js resources/css vite.config.ts",
     "types:check": "vue-tsc --noEmit",
+    "test:e2e": "bash tests/E2E/run.sh",
+    "test:endurance": "E2E_MINUTES=60 bash tests/E2E/run.sh endurance.spec",
+    "test:quick": "bash tests/E2E/run.sh --grep @quick",
     "test:unit": "bun test tests/Frontend",
     "test:viewport": "vite build --config tests/Viewport/vite.config.mjs && bun tests/Viewport/check.mjs",
     "test:bonuses": "vite build --config tests/BonusPresentation/vite.config.mjs && bun tests/BonusPresentation/check.mjs"

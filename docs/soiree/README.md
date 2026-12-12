@@ -30,3 +30,5 @@ Reprise — lire les quatre journaux et git status, contrôler les diff avant to
 10. Bilan local du 12 décembre. Les 503 tests PHP Feature et Unit passent avec 9 576 assertions. Relance ciblée des sept fichiers navigateur Room, ControllerLayout, Party, PartyMemories, SocialGame, GameReadiness et Viewport réussie (26 tests, 466 assertions). La suite navigateur entière n’a pas été rejouée après les corrections. Pint, PHPStan, TypeScript, Prettier, ESLint, build Vite et Docker runtime passent. Les contrôles dédiés ont validé 55 tests Bun, 38 sons, 164 scènes, 440 vérifications de préparation et règles FR/EN et 200 de mise en page sur dix formats.
 
 Pour reprendre, suivre [la recette](regles.md) sur une instance isolée et charger une seule langue. Mesurer les temps morts et les revanches spontanées avec un vrai groupe. Migration exécutée uniquement sur plummo_testing. Pas de validation sur appareils physiques, de CI distante, de fusion ou de déploiement.
+
+11. [Simulateur E2E multijoueur](e2e.md) ajouté après 3eacd30. Relancer avec `bun run test:quick`. Les trois journaux de développement et les résultats des 40 scénarios standard sont reliés depuis le guide.
