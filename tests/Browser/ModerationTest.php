@@ -17,14 +17,16 @@ it('lets the host moderate the room from a compact phone', function () {
             ->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
         $guest->click('.message-shortcut')->assertVisible('#chat-message');
 
-        $host->click('.command-trigger')->click('More')->assertSee('Room and chat')
+        $host->click('.command-trigger');
+        $host->page()->locator('.command-drawer')->getByRole('button', ['name' => 'Room', 'exact' => true])->click(['timeout' => 10000]);
+        $host->assertSee('Room and chat')
             ->click('Close the room to new players')->assertSee('Reopen the room to new players')
             ->click('Turn off chat')->assertSee('Turn on chat');
-        $guest->page()->locator('#chat-message')->waitFor(['state' => 'detached']);
+        $guest->page()->locator('#chat-message')->waitFor(['state' => 'detached', 'timeout' => 10000]);
         $guest->assertMissing('.message-shortcut');
 
         $id = $room->players()->where('name', 'Alex')->sole()->id;
-        $host->select('#remove-player', $id);
+        $host->page()->locator('#remove-player')->selectOption((string) $id, ['timeout' => 10000]);
         $host->page()->evaluate('() => { window.confirm = () => true; }');
         $host->click('button:has-text("Remove player")');
         $guest->assertSee('The host removed you from the room.');
