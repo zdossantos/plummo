@@ -27,3 +27,13 @@ test('unmount aborts the current request and invalidates its snapshot', () => {
     expect(requests.current(action)).toBe(false);
     expect(requests.busy).toBe(false);
 });
+
+test('only the surviving request can notify the presence scheduler', () => {
+    const requests = new RoomRequests();
+    const presence = requests.begin(true)!;
+    const action = requests.begin(false)!;
+    expect(requests.finish(presence)).toBe(false);
+    expect(requests.pending).toBe(true);
+    expect(requests.finish(action)).toBe(true);
+    expect(requests.pending).toBe(false);
+});

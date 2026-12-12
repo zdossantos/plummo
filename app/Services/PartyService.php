@@ -15,7 +15,7 @@ class PartyService
     /** @return array<int,int> */
     private function scores(Room $room): array
     {
-        return $room->players()->get()->filter(fn (RoomPlayer $p) => $p->connected())->pluck('score', 'id')->all();
+        return $room->connectedPlayers()->pluck('score', 'id')->all();
     }
 
     /** @param array<string,mixed> $data */
@@ -213,7 +213,7 @@ class PartyService
 
             return;
         }
-        if ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target) {
+        if ($room->targetReached()) {
             throw ValidationException::withMessages(['target' => __('rooms.target_reached')]);
         }
         if ($action === 'replay') {

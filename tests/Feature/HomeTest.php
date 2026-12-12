@@ -29,3 +29,13 @@ it('explains how to host or join without creating a room', function () {
             ->where('translations.home.host', 'Open a room')
             ->where('translations.home.join', 'Join a room'));
 });
+
+it('only ships translations used by each page', function (string $url, string $needed, string $unused) {
+    $this->withoutVite()->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('translations.'.$needed)->missing('translations.'.$unused));
+})->with([
+    ['/', 'rooms', 'studio'],
+    ['/guide', 'rooms', 'memories'],
+    ['/join', 'party', 'admin'],
+    ['/admin/login', 'admin', 'rooms'],
+]);

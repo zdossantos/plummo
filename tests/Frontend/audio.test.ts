@@ -124,7 +124,8 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
     const originalFetch = globalThis.fetch;
     let starts = 0;
     let stops = 0;
-    let loads = 0;
+    const loads: string[] = [];
+    const signals = new Set<AbortSignal | null | undefined>();
     const source = {
         buffer: null,
         loop: false,
@@ -156,8 +157,9 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
         }
     }
     globalThis.AudioContext = FakeContext as unknown as typeof AudioContext;
-    globalThis.fetch = (async () => {
-        loads++;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+        loads.push(url);
+        signals.add(init?.signal);
         return new Response(new ArrayBuffer(8));
     }) as typeof fetch;
     try {
@@ -165,7 +167,7 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
             await import('../../resources/js/lib/soundscape');
         const sound = new Soundscape();
         await Promise.all([sound.start(), sound.start()]);
-        expect(loads).toBe(41);
+        expect(loads).toHaveLength(41);
         expect(starts).toBe(1);
         expect(source.loop).toBe(true);
         sound.setVolume(0, false);
@@ -173,6 +175,14 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
         expect(starts).toBe(1);
         sound.close();
         expect(stops).toBe(1);
+
+        const cancelled = new Soundscape();
+        const pending = cancelled.start();
+        cancelled.close();
+        await pending;
+        expect(loads).toHaveLength(41);
+        expect(loads[0]).toBe('/audio/plummo-ambiance.mp3');
+        expect([...signals].every((signal) => signal?.aborted)).toBe(true);
     } finally {
         globalThis.AudioContext = originalContext;
         globalThis.fetch = originalFetch;

@@ -395,7 +395,8 @@ it('keeps the canvas exclusive to the screen and current artist through every ph
     $state['previous_phase'] = 'drawing';
     $game->state = $state;
     $drawing = app(DrawingGame::class);
-    expect($drawing->view($room, $game, null)['round']['canvas'])->toHaveCount(1)
+    expect($drawing->view($room, $game, null, screen: true)['round']['canvas'])->toHaveCount(1)
+        ->and($drawing->view($room, $game, null)['round']['canvas'])->toBe([])
         ->and($drawing->view($room, $game, RoomPlayer::findOrFail($artist))['round']['canvas'])->toHaveCount(1)
         ->and($drawing->view($room, $game, RoomPlayer::findOrFail($guesser))['round']['canvas'])->toBe([]);
     $state['round']['artist'] = $guesser;
@@ -411,7 +412,8 @@ it('restores the artist canvas after reconnecting without exposing it to guesser
     startDrawing($room, $one);
     chooseDrawing($room, $one);
     $this->postJson('/rooms/'.$room->code.'/drawing/stroke', drawingStroke($room))->assertOk();
-    $this->postJson('/rooms/'.$room->code.'/leave')->assertOk();
+    $this->postJson('/rooms/'.$room->code.'/leave')->assertOk()->assertJsonCount(0, 'game.round.canvas')->assertJsonPath('game.me.word', null);
+    $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonCount(0, 'game.round.canvas');
     $this->withCookie('plummo_player_'.$room->code, $two)->postJson('/rooms/'.$room->code.'/presence')->assertJsonCount(0, 'game.round.canvas');
     $this->withCookie('plummo_player_'.$room->code, $one)->postJson('/rooms/'.$room->code.'/return')->assertJsonPath('game.phase', 'resuming')->assertJsonCount(1, 'game.round.canvas');
     $this->travel(5)->seconds();
@@ -432,7 +434,8 @@ it('synchronizes fill and eraser tools with immutable idempotent retries', funct
     $this->postJson($url, $fill)->assertOk()->assertJsonCount(1, 'game.round.canvas');
     $this->postJson($url, [...$fill, 'spans' => [[2, 0, 500]]])->assertConflict();
     $this->postJson($url, drawingStroke($room, ['id' => 2, 'tool' => 'erase']))->assertOk()->assertJsonPath('game.round.canvas.1.tool', 'erase')->assertJsonPath('game.round.canvas.1.color', '#ffffff');
-    $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.round.canvas.0.spans', $fill['spans'])->assertJsonPath('game.round.canvas.1.tool', 'erase');
+    $this->getJson('/rooms/'.$room->code.'/state')->assertOk()->assertJsonPath('game.round.canvas', []);
+    $this->withSession(['plummo.screen' => $room->id])->postJson('/rooms/'.$room->code.'/screen-presence')->assertOk()->assertJsonPath('game.round.canvas.0.spans', $fill['spans'])->assertJsonPath('game.round.canvas.1.tool', 'erase');
     $this->withCookie('plummo_player_'.$room->code, $two)->postJson($url, drawingStroke($room, ['id' => 3, 'tool' => 'fill', 'points' => [[.5, .5]], 'spans' => [[0, 0, 500]]]))->assertForbidden();
     $this->withCookie('plummo_player_'.$room->code, $one)->postJson('/rooms/'.$room->code.'/drawing/undo', drawingAction($room, ['revision' => 0]))->assertOk()->assertJsonCount(1, 'game.round.canvas');
 });

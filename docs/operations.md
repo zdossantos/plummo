@@ -210,3 +210,11 @@ Aucun `migrate:rollback`, effacement de volume ou changement de base automatique
 - [Services ponctuels dans Coolify](https://coolify.io/docs/docs/applications/builds/docker-compose)
 - [Ordre de démarrage dans Docker Compose](https://docs.docker.com/compose/how-tos/startup-order)
 - [Proxy de confiance Laravel](https://laravel.com/framework/docs/13.x/requests#configuring-trusted-proxies)
+
+## Cadence du moteur
+
+Appliquer explicitement la migration `2026_12_13_000000_index_room_deadlines` avant le nouveau planificateur. Elle ajoute une colonne virtuelle et des index sur MySQL 8.4. Mesurer le temps de création des index sur une copie de taille représentative. En cas de retour arrière, rétablir les binaires compatibles avant de retirer la colonne.
+
+`PLUMMO_TICK_WORKERS` vaut 1 par défaut. Les valeurs 2 à 4 répartissent les salons selon le reste de la division de leur identifiant par le nombre de processus. Tous les services doivent partager la même valeur. Les limites actuelles du planificateur (192 Mo, 0,25 CPU) imposent de mesurer sa mémoire, sa charge et les connexions MySQL avant de sélectionner plusieurs processus. La commande manuelle `games:tick --worker=0` traite uniquement sa partition.
+
+`php artisan schedule:list` doit afficher une commande par partition. Le contrôle Docker du planificateur appelle `plummo:readiness`. Il vérifie le schéma et la présence dans le cache partagé d’un cycle réussi de moins de dix secondes pour chaque partition. Si le contrôle échoue, vérifier les erreurs de chaque processus, le cache commun et les migrations. Un salon verrouillé sera réexaminé au passage suivant.

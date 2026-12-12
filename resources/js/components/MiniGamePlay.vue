@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoundDraft } from './useRoundDraft';
 import { Eye } from '@lucide/vue';
 import ConnectionBoard from '@/components/ConnectionBoard.vue';
 import MiniGameScene from '@/components/MiniGameScene.vue';
@@ -69,89 +70,17 @@ const title = computed(() =>
         : props.game.round.question,
 );
 const connection = computed(() => props.game.type === 'connection');
-const explicit = computed(() => props.game.type !== 'mini_games');
-const draft = ref(props.game.me?.draft ?? '');
-const dirty = ref(false);
-const pending = ref(false);
-const failed = ref(false);
-const submitting = ref(false);
-let timer: ReturnType<typeof setTimeout> | undefined;
-const canWrite = computed(
-    () =>
-        props.phone &&
-        props.game.phase === 'writing' &&
-        props.game.me?.eligible &&
-        !props.game.me.submitted,
-);
-function schedule() {
-    if (
-        explicit.value ||
-        timer ||
-        pending.value ||
-        failed.value ||
-        !dirty.value ||
-        !canWrite.value
-    )
-        return;
-    timer = setTimeout(() => {
-        timer = undefined;
-        if (props.busy || props.connected === false) {
-            schedule();
-            return;
-        }
-        void save();
-    }, 300);
-}
-async function save(submit = false, skip = false) {
-    if (
-        !canWrite.value ||
-        props.busy ||
-        pending.value ||
-        props.connected === false
-    )
-        return;
-    clearTimeout(timer);
-    timer = undefined;
-    const text = skip ? '' : draft.value;
-    pending.value = true;
-    submitting.value = submit;
-    failed.value = false;
-    const ok =
-        (await props.send?.('write', {
-            game_id: props.game.id,
-            round: props.game.round.number,
-            text,
-            submit,
-        })) ?? false;
-    pending.value = false;
-    submitting.value = false;
-    if (ok && draft.value === text) dirty.value = false;
-    failed.value = !ok;
-    schedule();
-}
-function input() {
-    dirty.value = true;
-    failed.value = false;
-    schedule();
-}
-watch(
-    () => [props.game.id, props.game.round.number].join(':'),
-    () => {
-        clearTimeout(timer);
-        timer = undefined;
-        draft.value = props.game.me?.draft ?? '';
-        dirty.value = false;
-        failed.value = false;
-    },
-);
-watch(
-    () => props.game.me?.draft,
-    (value) => {
-        if (!dirty.value && !pending.value) draft.value = value ?? '';
-    },
-);
-watch(canWrite, schedule);
-onUnmounted(() => clearTimeout(timer));
+const {
+    canWrite,
+    draft,
+    dirty,
+    failed,
+    input,
+    pending,
+    save,
+    submitting,
+    explicit,
+} = useRoundDraft(props);
 const responders = (index: number) =>
     props.room.players.filter(
         (player) => props.game.round.answers?.[player.id] === index,

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import GameSpotlight from '@/components/GameSpotlight.vue';
-import { gameName } from '@/lib/setup';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { provide, computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import RoomWaiting from '@/components/RoomWaiting.vue';
+import RoomCommands from '@/components/RoomCommands.vue';
+import RoomCodeForm from '@/components/RoomCodeForm.vue';
+import PlayerProfileForm from '@/components/PlayerProfileForm.vue';
+import { useSetupSave } from '@/composables/useSetupSave';
+import { Head, Link } from '@inertiajs/vue3';
+import { provide, computed, onMounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import BonusLaunch from '@/components/BonusLaunch.vue';
 import BonusPocket from '@/components/BonusPocket.vue';
 import BonusReception from '@/components/BonusReception.vue';
 import GamePlummoAvatar from '@/components/GamePlummoAvatar.vue';
-import PlummoPicker from '@/components/PlummoPicker.vue';
 import ChatComposer from '@/components/ChatComposer.vue';
 import {
     Drawer,
@@ -17,14 +19,13 @@ import {
     DrawerDescription,
     DrawerClose,
 } from '@/components/ui/drawer';
-import { X } from '@lucide/vue';
 import PartyLauncher from '@/components/PartyLauncher.vue';
 import PartyShow from '@/components/PartyShow.vue';
 import PartyMission from '@/components/PartyMission.vue';
 import PartyProgress from '@/components/PartyProgress.vue';
 import MemoryControls from '@/components/MemoryControls.vue';
 import { postParty } from '@/lib/party';
-import { RotateCcw, FerrisWheel } from '@lucide/vue';
+import { X, RotateCcw, FerrisWheel } from '@lucide/vue';
 import GamePlay from '@/components/GamePlay.vue';
 import GameSetup from '@/components/GameSetup.vue';
 import GameReadiness from '@/components/GameReadiness.vue';
@@ -37,14 +38,13 @@ import RoomNotice from '@/components/RoomNotice.vue';
 import PhonePointsFeedback from '@/components/PhonePointsFeedback.vue';
 import { useRoom } from '@/composables/useRoom';
 import { useTranslations } from '@/composables/useTranslations';
-import type { Catalog, Player, GameSetupState } from '@/types/rooms';
+import type { Catalog, Player, DrawingSender } from '@/types/rooms';
 const props = defineProps<{
     code: string | null;
     me: Player | null;
     catalog: Catalog;
 }>();
 const { t } = useTranslations('rooms');
-const manual = useForm({ code: '' });
 const {
     room,
     me,
@@ -72,12 +72,21 @@ function sendParty(action: string, data: Record<string, unknown> = {}) {
     });
 }
 provide(postParty, sendParty);
-const name = ref(props.me?.name ?? '');
-const color = ref(props.me?.color ?? 'violet');
-const accessories = ref<string[]>(props.me?.accessories ?? []);
+
+const gameActions = {
+    sendBluff: (action, values) => request('bluff/' + action, 'POST', values),
+    sendTribunal: (action, values) =>
+        request('tribunal/' + action, 'POST', values),
+    sendChain: (_action, values) => request('chain', 'POST', values),
+    sendMini: (_action, values) => request('mini-write', 'POST', values),
+    sendPhrase: (action, values) =>
+        request('phrases/' + action, 'POST', values),
+    sendDrawing: (action, values) =>
+        request('drawing/' + action, 'POST', values),
+} satisfies Record<string, DrawingSender>;
+
 const editing = ref(false);
 const returning = ref(!!props.me);
-const target = ref('');
 const view = ref('play');
 const chatOpen = ref(false);
 const chatDraft = ref('');
@@ -86,30 +95,34 @@ async function sendChat(values: Record<string, unknown>) {
     if (sent && chatDraft.value === values.message) chatDraft.value = '';
     return sent;
 }
-const profileStage = ref(0);
 const ui = useTranslations('interface');
 const chief = computed(
     () =>
         me.value?.status === 'connected' && room.value?.chiefId === me.value.id,
 );
-const pendingSetup = ref<GameSetupState | null>(null);
-const setupFailed = ref(false);
-const savingSetup = ref(false);
-let setupTimer: ReturnType<typeof setTimeout> | undefined;
-const setupPending = computed(() => !!pendingSetup.value || savingSetup.value);
-const allReady = computed(() => {
-    const players =
+const { setupPending, setupFailed, changeSetup, retrySetup } = useSetupSave(
+    computed(() => chief.value && !game.value && !party.value && !closed.value),
+    busy,
+    (settings) => request('game-setup', 'POST', settings, false, true),
+);
+const connectedPlayers = computed(
+    () =>
         room.value?.players.filter((player) => player.status === 'connected') ??
-        [];
-    return (
+        [],
+);
+const guests = computed(() =>
+    connectedPlayers.value.filter(
+        (player) => player.id !== room.value?.chiefId,
+    ),
+);
+const allReady = computed(
+    () =>
         !!room.value?.gameSetup &&
         !setupPending.value &&
-        players.length > 0 &&
-        players.every(
-            (player) => player.id === room.value?.chiefId || player.ready,
-        )
-    );
-});
+        connectedPlayers.value.length > 0 &&
+        guests.value.every((player) => player.ready),
+);
+const hasReady = computed(() => guests.value.some((player) => player.ready));
 const targetReached = computed(
     () =>
         room.value?.pointTarget != null &&
@@ -128,56 +141,12 @@ watch(
         if (ready) changed.value = false;
     },
 );
-function changeSetup(settings: GameSetupState) {
-    pendingSetup.value = JSON.parse(JSON.stringify(settings)) as GameSetupState;
-    setupFailed.value = false;
-    clearTimeout(setupTimer);
-    setupTimer = setTimeout(() => void saveSetup(), 250);
-}
-async function saveSetup() {
-    if (
-        busy.value ||
-        savingSetup.value ||
-        !chief.value ||
-        game.value ||
-        party.value ||
-        !pendingSetup.value
-    )
-        return;
-    savingSetup.value = true;
-    while (pendingSetup.value && chief.value && !game.value && !party.value) {
-        const settings: GameSetupState = pendingSetup.value;
-        const saved = await request(
-            'game-setup',
-            'POST',
-            settings,
-            false,
-            true,
-        );
-        if (!saved) {
-            setupFailed.value = true;
-            break;
-        }
-        if (pendingSetup.value === settings) pendingSetup.value = null;
-    }
-    savingSetup.value = false;
-}
-watch(busy, (value) => {
-    if (!value && !savingSetup.value && !setupFailed.value) void saveSetup();
-});
 watch(
     () => party.value?.phase,
     (phase) => {
         if (phase) view.value = 'play';
     },
 );
-watch([chief, () => game.value?.id, () => party.value?.id], () => {
-    if (!chief.value || game.value || party.value) {
-        pendingSetup.value = null;
-        setupFailed.value = false;
-    }
-});
-onUnmounted(() => clearTimeout(setupTimer));
 function confirmReady(ready: boolean) {
     if (!setupPending.value)
         void request('ready', 'POST', {
@@ -185,11 +154,6 @@ function confirmReady(ready: boolean) {
             revision: room.value?.setupRevision,
         });
 }
-const profile = computed(() => ({
-    name: name.value,
-    color: color.value,
-    accessories: accessories.value,
-}));
 function replaceBonus(itemId: string, replaceId: string | null) {
     if (!game.value) return;
     void request('bonuses/replace', 'POST', {
@@ -199,40 +163,15 @@ function replaceBonus(itemId: string, replaceId: string | null) {
         replace_id: replaceId,
     });
 }
-async function submit() {
+async function submit(profile: Pick<Player, 'name' | 'color' | 'accessories'>) {
     if (
         await request(
             editing.value ? 'me' : 'players',
             editing.value ? 'PATCH' : 'POST',
-            profile.value,
+            profile,
         )
     )
         editing.value = false;
-}
-function edit() {
-    if (!me.value) return;
-    name.value = me.value.name;
-    color.value = me.value.color;
-    accessories.value = [...me.value.accessories];
-    editing.value = true;
-    profileStage.value = 0;
-}
-const removedPlayerId = ref<number | ''>('');
-async function removePlayer() {
-    const player = room.value?.players.find(
-        (player) => player.id === removedPlayerId.value,
-    );
-    if (!player || !window.confirm(t('confirm_remove', { name: player.name })))
-        return;
-    if (await request(`players/${player.id}`, 'DELETE'))
-        removedPlayerId.value = '';
-}
-async function leave() {
-    if (window.confirm(t('confirm_leave'))) await request('leave');
-}
-async function close() {
-    if (window.confirm(t('confirm_close')))
-        await request('', 'DELETE', { confirm: true });
 }
 onMounted(async () => {
     if (props.me) {
@@ -263,9 +202,7 @@ watch(chief, (value) => {
             'chat-open': chatOpen && !!me && !closed && !editing,
         }"
     >
-        <RoomNotice
-            :message="!connected && !closed ? t('reconnect_hint') : error"
-        />
+        <RoomNotice :message="error" />
         <PhonePointsFeedback
             v-if="me && !closed && !editing"
             :game="game"
@@ -276,133 +213,18 @@ watch(chief, (value) => {
             <Link href="/join">{{ t('back') }}</Link>
         </section>
         <div v-else class="phone-scene">
-            <form
-                v-if="!code"
-                class="game-panel justify-center"
-                @submit.prevent="
-                    manual
-                        .transform((data) => ({
-                            code: data.code.trim().toUpperCase(),
-                        }))
-                        .post('/join', { preserveState: false })
-                "
-            >
-                <GameSpotlight type="social" class="welcome-star" />
-                <h1 class="text-4xl">{{ t('join_title') }}</h1>
-                <p>{{ t('phone_hint') }}</p>
-                <label for="room-code" class="font-bold">{{ t('code') }}</label>
-                <input
-                    id="room-code"
-                    v-model="manual.code"
-                    autocomplete="off"
-                    autocapitalize="characters"
-                    maxlength="6"
-                    required
-                    class="text-3xl tracking-widest uppercase"
-                    :aria-invalid="!!manual.errors.code"
-                />
-                <p v-if="manual.errors.code" role="alert">
-                    {{ manual.errors.code }}
-                </p>
-                <Button type="submit" size="lg" :disabled="manual.processing">{{
-                    t('join')
-                }}</Button>
-                <Button
-                    as="a"
-                    variant="ghost"
-                    size="sm"
-                    href="/host"
-                    data-testid="host-room"
-                    >{{ t('host_room') }}</Button
-                >
-                <Link
-                    href="/guide"
-                    class="self-start underline underline-offset-4"
-                    >{{ t('how_to_play') }}</Link
-                >
-            </form>
+            <RoomCodeForm v-if="!code" />
             <p v-else-if="returning" role="status">{{ t('loading') }}</p>
-            <form
+            <PlayerProfileForm
                 v-else-if="!me || editing"
-                class="game-panel"
-                @submit.prevent="
-                    profileStage === 0 ? (profileStage = 1) : submit()
-                "
-            >
-                <p class="text-xs font-bold text-primary">
-                    {{ t('code') }} · {{ code }}
-                </p>
-                <h1 class="text-3xl">{{ t('customize') }}</h1>
-                <div
-                    v-show="profileStage === 0"
-                    class="flex flex-1 flex-col justify-center gap-3"
-                >
-                    <label for="player-name" class="font-bold">{{
-                        t('name')
-                    }}</label>
-                    <input
-                        id="player-name"
-                        v-model="name"
-                        maxlength="30"
-                        required
-                        autocomplete="nickname"
-                    />
-                    <p class="text-sm text-muted-foreground">
-                        {{ t('name_hint') }}
-                    </p>
-                </div>
-                <PlummoPicker
-                    v-show="profileStage === 1"
-                    v-model:color="color"
-                    v-model:accessories="accessories"
-                    :catalog="catalog"
-                />
-                <Button
-                    v-if="!editing && profileStage === 0"
-                    type="button"
-                    variant="outline"
-                    :disabled="busy || !name.trim()"
-                    @click="submit"
-                    >{{ t('enter') }}</Button
-                >
-                <div class="profile-actions flex gap-2">
-                    <Button
-                        v-if="profileStage === 1"
-                        type="button"
-                        variant="outline"
-                        @click="profileStage = 0"
-                        >{{ t('back_name') }}</Button
-                    >
-                    <Button
-                        v-if="editing"
-                        type="button"
-                        variant="ghost"
-                        :disabled="busy"
-                        @click="editing = false"
-                        >{{ t('cancel') }}</Button
-                    >
-                    <Button
-                        type="submit"
-                        class="flex-1"
-                        :disabled="busy || !name.trim()"
-                        >{{
-                            profileStage === 0
-                                ? ui.t('continue')
-                                : busy
-                                  ? t('joining')
-                                  : editing
-                                    ? t('save')
-                                    : t('enter')
-                        }}</Button
-                    >
-                </div>
-                <Link
-                    v-if="!editing && profileStage === 0"
-                    href="/join"
-                    class="text-center text-sm"
-                    >{{ t('back') }}</Link
-                >
-            </form>
+                :code="code"
+                :initial="me ?? props.me"
+                :catalog="catalog"
+                :editing="editing"
+                :busy="busy"
+                @submit="submit"
+                @cancel="editing = false"
+            />
             <template v-else>
                 <div class="phone-status">
                     <span class="text-summary"
@@ -523,23 +345,11 @@ watch(chief, (value) => {
                                 :busy="busy || setupPending"
                                 :can-start="allReady"
                                 :initial-setup="room?.gameSetup"
-                                :has-ready="
-                                    room?.players.some(
-                                        (p) =>
-                                            p.status === 'connected' &&
-                                            p.id !== room?.chiefId &&
-                                            p.ready,
-                                    )
-                                "
+                                :has-ready="hasReady"
                                 :recover="game?.exhausted"
                                 :initial-packs="game?.settings.packs"
                                 :initial-type="game?.type"
-                                :player-count="
-                                    room?.players.filter(
-                                        (player) =>
-                                            player.status === 'connected',
-                                    ).length
-                                "
+                                :player-count="connectedPlayers.length"
                                 @change="changeSetup"
                                 @start="
                                     request(
@@ -575,10 +385,7 @@ watch(chief, (value) => {
                                         v-if="setupFailed"
                                         type="button"
                                         variant="outline"
-                                        @click="
-                                            setupFailed = false;
-                                            saveSetup();
-                                        "
+                                        @click="retrySetup"
                                         >{{ t('retry') }}</Button
                                     >
                                 </template>
@@ -593,46 +400,7 @@ watch(chief, (value) => {
                                 :busy="busy"
                                 phone
                                 :connected="connected"
-                                :send-bluff="
-                                    (action, values) =>
-                                        request(
-                                            'bluff/' + action,
-                                            'POST',
-                                            values,
-                                        )
-                                "
-                                :send-tribunal="
-                                    (action, values) =>
-                                        request(
-                                            'tribunal/' + action,
-                                            'POST',
-                                            values,
-                                        )
-                                "
-                                :send-chain="
-                                    (_action, values) =>
-                                        request('chain', 'POST', values)
-                                "
-                                :send-mini="
-                                    (_action, values) =>
-                                        request('mini-write', 'POST', values)
-                                "
-                                :send-phrase="
-                                    (action, values) =>
-                                        request(
-                                            'phrases/' + action,
-                                            'POST',
-                                            values,
-                                        )
-                                "
-                                :send-drawing="
-                                    (action, values) =>
-                                        request(
-                                            'drawing/' + action,
-                                            'POST',
-                                            values,
-                                        )
-                                "
+                                v-bind="gameActions"
                                 @answer="
                                     request('answer', 'POST', {
                                         choice: $event,
@@ -670,96 +438,21 @@ watch(chief, (value) => {
                                     }}</Button
                                 >
                             </div>
-                            <div
-                                v-if="!game || me.status === 'waiting'"
-                                v-show="!chief || targetReached"
-                                class="game-panel justify-center"
-                            >
-                                <GameSpotlight
-                                    v-if="
-                                        !chief &&
-                                        room?.gameSetup &&
-                                        me.status === 'connected'
-                                    "
-                                    :type="room.gameSetup.type"
-                                    :data-theme-game="room.gameSetup.type"
-                                />
-                                <h1 class="text-3xl">
-                                    {{
-                                        me.status === 'waiting'
-                                            ? t('waiting')
-                                            : chief
-                                              ? t('session_results')
-                                              : room?.gameSetup
-                                                ? t(
-                                                      gameName(
-                                                          room.gameSetup.type,
-                                                      ),
-                                                  )
-                                                : t('waiting_chief')
-                                    }}
-                                </h1>
-                                <p>
-                                    {{
-                                        chief
-                                            ? t('target_reached')
-                                            : me.status === 'waiting'
-                                              ? t('waiting_next')
-                                              : room?.gameSetup &&
-                                                  room.gameSetup.type !==
-                                                      'chain'
-                                                ? t('setup_time', {
-                                                      count: room.gameSetup
-                                                          .rounds,
-                                                      seconds:
-                                                          room.gameSetup
-                                                              .duration,
-                                                  })
-                                                : t('phone_hint')
-                                    }}
-                                </p>
-                                <template
-                                    v-if="
-                                        !game &&
-                                        room &&
-                                        !chief &&
-                                        me.status === 'connected'
-                                    "
-                                >
-                                    <p v-if="room.gameSetup?.bonuses">
-                                        {{ t('bonus_enable') }}
-                                    </p>
-                                    <p v-if="room.gameSetup?.allow_repeats">
-                                        {{ t('setup_repeats') }}
-                                    </p>
-                                    <p
-                                        v-if="changed && !me.ready"
-                                        role="status"
-                                    >
-                                        {{ t('setup_changed') }}
-                                    </p>
-                                    <GameRules
-                                        v-if="room.gameSetup"
-                                        :type="room.gameSetup.type"
-                                        :trials="room.gameSetup.trials"
-                                    />
-                                    <GameReadiness
-                                        :players="room.players"
-                                        :chief-id="room.chiefId"
-                                        :me="me"
-                                        :revision="room.setupRevision"
-                                        :disabled="busy || !room.gameSetup"
-                                        @ready="confirmReady"
-                                    />
-                                </template>
-                                <GamePlummoAvatar
-                                    :connected="connected"
-                                    :game="game"
-                                    :player="me"
-                                    class="phone-plummo"
-                                />
-                            </div>
-
+                            <RoomWaiting
+                                v-if="
+                                    room &&
+                                    (!game || me.status === 'waiting') &&
+                                    (!chief || targetReached)
+                                "
+                                :room="room"
+                                :me="me"
+                                :game="game"
+                                :chief="chief"
+                                :busy="busy"
+                                :connected="connected"
+                                :changed="changed"
+                                @ready="confirmReady"
+                            />
                             <PartyLauncher
                                 v-if="
                                     chief &&
@@ -789,137 +482,22 @@ watch(chief, (value) => {
                         v-if="view === 'ranking' && room"
                         :room="room"
                     />
-                    <div v-if="view === 'more'" class="game-panel">
-                        <div class="room-command-board">
-                            <div class="room-primary-actions">
-                                <h2 class="text-2xl">{{ ui.t('more') }}</h2>
-                                <Button
-                                    v-if="!game"
-                                    variant="outline"
-                                    :disabled="busy"
-                                    @click="edit"
-                                    >{{ t('edit') }}</Button
-                                >
-                            </div>
-                            <div v-if="chief" class="chief-transfer">
-                                <label for="new-chief">{{
-                                    t('transfer_to')
-                                }}</label
-                                ><select id="new-chief" v-model="target">
-                                    <option value="">
-                                        {{ t('transfer_to') }}
-                                    </option>
-                                    <option
-                                        v-for="player in room?.players.filter(
-                                            (player) =>
-                                                player.id !== me?.id &&
-                                                player.status === 'connected',
-                                        )"
-                                        :key="player.id"
-                                        :value="player.id"
-                                    >
-                                        {{ player.name }}
-                                    </option></select
-                                ><Button
-                                    :disabled="busy || !target"
-                                    @click="
-                                        request('chief', 'POST', {
-                                            playerId: Number(target),
-                                        })
-                                    "
-                                    >{{ t('transfer') }}</Button
-                                >
-                            </div>
-                            <div
-                                v-if="chief && room"
-                                class="room-primary-actions"
-                            >
-                                <h2 class="text-xl">
-                                    {{ t('moderation_title') }}
-                                </h2>
-                                <Button
-                                    variant="outline"
-                                    :disabled="busy"
-                                    @click="
-                                        request('moderation', 'PATCH', {
-                                            entry_locked: !room.entryLocked,
-                                        })
-                                    "
-                                    >{{
-                                        t(
-                                            room.entryLocked
-                                                ? 'entry_unlock'
-                                                : 'entry_lock',
-                                        )
-                                    }}</Button
-                                >
-                                <Button
-                                    variant="outline"
-                                    :disabled="busy"
-                                    @click="
-                                        request('moderation', 'PATCH', {
-                                            chat_enabled: !room.chatEnabled,
-                                        })
-                                    "
-                                    >{{
-                                        t(
-                                            room.chatEnabled
-                                                ? 'chat_disable'
-                                                : 'chat_enable',
-                                        )
-                                    }}</Button
-                                >
-                            </div>
-                            <div v-if="chief && room" class="chief-transfer">
-                                <label for="remove-player">{{
-                                    t('remove_player')
-                                }}</label>
-                                <select
-                                    id="remove-player"
-                                    v-model="removedPlayerId"
-                                >
-                                    <option value="">
-                                        {{ t('choose_player') }}
-                                    </option>
-                                    <option
-                                        v-for="player in room.players.filter(
-                                            (player) => player.id !== me?.id,
-                                        )"
-                                        :key="player.id"
-                                        :value="player.id"
-                                    >
-                                        {{ player.name }}
-                                    </option>
-                                </select>
-                                <Button
-                                    variant="outline"
-                                    :disabled="busy || !removedPlayerId"
-                                    @click="removePlayer"
-                                >
-                                    {{ t('remove_player') }}
-                                </Button>
-                            </div>
-                            <div class="room-primary-actions border-t pt-3">
-                                <Button
-                                    variant="outline"
-                                    :disabled="busy"
-                                    @click="leave"
-                                    >{{ t('leave') }}</Button
-                                ><Button
-                                    v-if="
-                                        chief &&
-                                        (!game ||
-                                            game.phase === 'paused' ||
-                                            game.phase === 'results')
-                                    "
-                                    variant="outline"
-                                    :disabled="busy"
-                                    @click="close"
-                                    >{{ t('close') }}</Button
-                                >
-                            </div>
-                        </div>
-                    </div>
+                    <RoomCommands
+                        v-if="view === 'more' && room"
+                        :room="room"
+                        :me-id="me.id"
+                        :chief="chief"
+                        :busy="busy"
+                        :game="game"
+                        @edit="editing = true"
+                        @transfer="
+                            request('chief', 'POST', { playerId: $event })
+                        "
+                        @remove="request('players/' + $event, 'DELETE')"
+                        @moderate="request('moderation', 'PATCH', $event)"
+                        @leave="request('leave')"
+                        @close="request('', 'DELETE', { confirm: true })"
+                    />
                 </template>
             </template>
         </div>

@@ -26,7 +26,7 @@ Deux appareils sont nécessaires même en solo. Aucun compte joueur : entrée pa
 
 La source détaillée des décisions approuvées est [le cadrage métier](docs/metier-plummo.md). Elle fait autorité pour les règles, les scores, les durées et les connexions.
 
-Sept modes en chacun pour soi — Quiz, Blind test, Dessin, Phrases, Mini jeux, Bluff et Tribunal. Le chef règle les manches et peut démarrer par un quiz de cinq questions. Les joueurs connectés confirment leur disponibilité. Le salon conserve les classements et peut avoir un objectif de points. L’administration gère la publication, les imports CSV et Excel, les tags et les packs.
+Treize jeux sont disponibles. Quiz, Blind test, Dessin, Phrases, Mini jeux, Bluff et Tribunal côtoient « Qui serait capable de… ? », « Tu me connais vraiment ? », Imposteur Plummo, Téléphone cassé, Le Confessionnal et La Connexion. Le salon propose aussi les formats Grande soirée et Duel express. Le chef règle les manches et peut démarrer par un quiz de cinq questions. Les joueurs connectés confirment leur disponibilité. Le salon conserve les classements et peut avoir un objectif de points. L’administration gère la publication, les imports CSV et Excel, les tags et les packs.
 
 ## Brand Commitments
 

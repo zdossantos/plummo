@@ -267,3 +267,20 @@ it('rejects a delayed answer from an earlier round or game', function () {
     $this->postJson('/rooms/'.$room->code.'/answer', [...$current, 'game_id' => $current['game_id'] + 1])->assertConflict();
     $this->postJson('/rooms/'.$room->code.'/answer', $current)->assertOk();
 });
+
+it('credits a tied round with one score update scoped to its room', function () {
+    $this->freezeTime();
+    $room = openRoom();
+    [$chief, $token] = enterRoom($room);
+    [$guest, $second] = enterRoom($room, 'Alex');
+    $this->withCookie('plummo_player_'.$room->code, $token)->startReadyGame($room, ['type' => 'quiz', 'packs' => [quizPack()], 'rounds' => 5, 'duration' => 30])->assertCreated();
+    $url = '/rooms/'.$room->code.'/answer';
+    $this->postJson($url, quizAnswer($room, 0))->assertOk();
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $this->withCookie('plummo_player_'.$room->code, $second)->postJson($url, quizAnswer($room, 0))->assertOk()->assertJsonPath('game.phase', 'reveal');
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+    expect($room->players()->pluck('score', 'id')->all())->toEqual([$chief => 65, $guest => 65])
+        ->and($queries->filter(fn ($sql) => preg_match('/^update `?room_players`? set .*score/i', $sql)))->toHaveCount(1);
+});

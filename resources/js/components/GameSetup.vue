@@ -1,36 +1,22 @@
 <script setup lang="ts">
 import GameSpotlight from '@/components/GameSpotlight.vue';
-import { setupKey, stockIssue } from '@/lib/setup';
-import { computed, onMounted, ref, watch, onUnmounted } from 'vue';
 import {
-    ChevronsUpDown,
-    SlidersHorizontal,
-    Cable,
-    Speech,
-    Brain,
-    Music,
-    Pencil,
-    MessageSquare,
-    Check,
-    Shapes,
-    Gavel,
-    VenetianMask,
-    Users,
-    Heart,
-    Fingerprint,
-    GalleryHorizontalEnd,
-} from '@lucide/vue';
-import PagedList from '@/components/PagedList.vue';
-import TextReader from '@/components/TextReader.vue';
-import { useMediaQuery } from '@vueuse/core';
-import {
-    Drawer,
-    DrawerContent,
-    DrawerTitle,
-    DrawerDescription,
-    DrawerClose,
-} from '@/components/ui/drawer';
+    setupKey,
+    stockIssue,
+    gameName,
+    gameModes,
+    setupLabels,
+    estimatedMinutes,
+    requiredContents,
+    setupSelection,
+    usesPacks,
+} from '@/lib/setup';
+import { useGameOptions } from '@/composables/useGameOptions';
+import { computed, ref, watch } from 'vue';
+import { SlidersHorizontal } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import GameModePicker from '@/components/GameModePicker.vue';
+import GameContentPicker from '@/components/GameContentPicker.vue';
 import GameRules from '@/components/GameRules.vue';
 import type { MiniTrial, GameSetupState, GameType } from '@/types/rooms';
 import { useTranslations } from '@/composables/useTranslations';
@@ -51,35 +37,6 @@ const emit = defineEmits<{
     change: [settings: GameSetupState];
 }>();
 const { t } = useTranslations('rooms');
-const choosingPacks = ref(false);
-const choosingGame = ref(false);
-const games = [
-    { type: 'social', label: 'social_name', icon: Users },
-    { type: 'affinity', label: 'affinity_name', icon: Heart },
-    { type: 'impostor', label: 'impostor_name', icon: Fingerprint },
-    { type: 'chain', label: 'chain_name', icon: GalleryHorizontalEnd },
-    { type: 'bluff', label: 'bluff_name', icon: VenetianMask },
-    { type: 'tribunal', label: 'tribunal_name', icon: Gavel },
-    { type: 'quiz', label: 'quiz_name', icon: Brain },
-    { type: 'blind_test', label: 'blind_name', icon: Music },
-    { type: 'drawing', label: 'drawing_short', icon: Pencil },
-    { type: 'mini_games', label: 'mini_name', icon: Shapes },
-    { type: 'connection', label: 'connection_name', icon: Cable },
-    { type: 'confession', label: 'confession_name', icon: Speech },
-    { type: 'phrase', label: 'phrase_short', icon: MessageSquare },
-] as const;
-const orderedGames = computed(() =>
-    [...games].sort(
-        (a, b) =>
-            Number(b.type === gameType.value) -
-            Number(a.type === gameType.value),
-    ),
-);
-const gameLabel = computed(() =>
-    t(games.find((game) => game.type === gameType.value)!.label),
-);
-const desktop = useMediaQuery('(min-width: 768px)');
-const ui = useTranslations('interface');
 const packSummary = computed(() =>
     selected.value.length
         ? selected.value.length === 1
@@ -87,185 +44,55 @@ const packSummary = computed(() =>
             : t('packs_selected', { count: selected.value.length })
         : t('packs_all'),
 );
-const trials = [
-    { id: 'memory', label: 'mini_memory', icon: Brain },
-    { id: 'hide', label: 'mini_hide', icon: Shapes },
-    { id: 'count', label: 'mini_count_name', icon: Check },
-    { id: 'cups', label: 'mini_cups', icon: Shapes },
-    { id: 'author', label: 'mini_author', icon: MessageSquare },
-] as const;
-const selectedTrials = ref<MiniTrial[]>(
-    props.initialSetup?.trials ?? trials.map((trial) => trial.id),
-);
+const trials: MiniTrial[] = ['memory', 'hide', 'count', 'cups', 'author'];
+const selectedTrials = ref<MiniTrial[]>(props.initialSetup?.trials ?? trials);
 const playableTrials = computed(() =>
-    trials.filter(
-        (trial) => trial.id !== 'author' || connectedPlayers.value >= 3,
-    ),
+    trials.filter((id) => id !== 'author' || connectedPlayers.value >= 3),
 );
 const activeTrials = computed(() =>
-    selectedTrials.value.filter((id) =>
-        playableTrials.value.some((trial) => trial.id === id),
-    ),
+    selectedTrials.value.filter((id) => playableTrials.value.includes(id)),
 );
-const packs = ref<{ id: number; name: string }[]>([]);
 const selected = ref<number[]>(
     props.initialPacks ?? props.initialSetup?.packs ?? [],
 );
-const availability = ref<{ total: number; unseen: number } | null>(null);
 const gameType = ref<GameType>(
     props.initialType ?? props.initialSetup?.type ?? 'quiz',
 );
 const variant = ref(props.initialSetup?.variant ?? 'mixed');
 const intimacy = ref(props.initialSetup?.intimacy ?? 'light');
-const settings = ref({
-    connection: { rounds: 5, duration: 20 },
-    confession: { rounds: 1, duration: 15 },
-    social: { rounds: 5, duration: 15 },
-    affinity: { rounds: 1, duration: 15 },
-    impostor: { rounds: 5, duration: 15 },
-    chain: { rounds: 4, duration: 30 },
-    bluff: { rounds: 5, duration: 60 },
-    tribunal: { rounds: 1, duration: 20 },
-    mini_games: { rounds: 10, duration: 20 },
-    quiz: { rounds: 5, duration: 30 },
-    blind_test: { rounds: 10, duration: 30 },
-    drawing: { rounds: 1, duration: 90 },
-    phrase: { rounds: 1, duration: 60 },
-});
+const settings = ref<Record<GameType, { rounds: number; duration: number }>>(
+    structuredClone(gameModes),
+);
 if (props.initialSetup && !props.recover) {
     settings.value[props.initialSetup.type] = {
         rounds: props.initialSetup.rounds,
         duration: props.initialSetup.duration,
     };
 }
-const rounds = computed({
-    get: () => settings.value[gameType.value].rounds,
-    set: (value) => {
-        settings.value[gameType.value].rounds = value;
-    },
-});
-const duration = computed({
-    get: () => settings.value[gameType.value].duration,
-    set: (value) => {
-        settings.value[gameType.value].duration = value;
-    },
-});
-const fetchedPlayers = ref(0);
-const connectedPlayers = computed(
-    () => props.playerCount ?? fetchedPlayers.value,
+const timing = computed(() => settings.value[gameType.value]);
+const tours = computed(() =>
+    ['drawing', 'phrase', 'tribunal', 'affinity'].includes(gameType.value),
 );
-function minimum(type: GameType) {
-    if (type === 'drawing' || type === 'connection') return 2;
-    if (type === 'impostor' || type === 'chain') return 4;
-    return [
-        'phrase',
-        'tribunal',
-        'bluff',
-        'social',
-        'affinity',
-        'confession',
-    ].includes(type)
-        ? 3
-        : 1;
-}
-const playableGames = computed(() =>
-    games.filter((game) => connectedPlayers.value >= minimum(game.type)),
-);
-const labels = computed(() =>
-    [
-        'social',
-        'affinity',
-        'impostor',
-        'chain',
-        'confession',
-        'connection',
-    ].includes(gameType.value)
-        ? {
-              launch: gameType.value + '_name',
-              available: 'tribunal_topics',
-              count:
-                  gameType.value === 'affinity'
-                      ? 'tribunal_tours'
-                      : 'bluff_rounds',
-              duration:
-                  gameType.value === 'connection'
-                      ? 'mini_duration'
-                      : 'social_duration',
-              start: gameType.value + '_start',
-          }
-        : gameType.value === 'bluff'
-          ? {
-                launch: 'launch_bluff',
-                available: 'available_bluffs',
-                count: 'bluff_rounds',
-                duration: 'bluff_duration',
-                start: 'start_bluff',
-            }
-          : gameType.value === 'tribunal'
-            ? {
-                  launch: 'launch_tribunal',
-                  available: 'tribunal_topics',
-                  count: 'tribunal_tours',
-                  duration: 'tribunal_duration',
-                  start: 'start_tribunal',
-              }
-            : gameType.value === 'mini_games'
-              ? {
-                    launch: 'launch_mini',
-                    available: 'mini_selected',
-                    count: 'mini_count',
-                    duration: 'mini_duration',
-                    start: 'start_mini',
-                }
-              : gameType.value === 'phrase'
-                ? {
-                      launch: 'launch_phrase',
-                      available: 'available_phrases',
-                      count: 'phrase_tours',
-                      duration: 'phrase_duration',
-                      start: 'start_phrase',
-                  }
-                : gameType.value === 'drawing'
-                  ? {
-                        launch: 'launch_drawing',
-                        available: 'available_words',
-                        count: 'drawing_tours',
-                        duration: 'drawing_duration',
-                        start: 'start_drawing',
-                    }
-                  : gameType.value === 'quiz'
-                    ? {
-                          launch: 'launch_quiz',
-                          available: 'available_questions',
-                          count: 'question_count',
-                          duration: 'answer_duration',
-                          start: 'start_game',
-                      }
-                    : {
-                          launch: 'launch_blind',
-                          available: 'available_clips',
-                          count: 'clip_count',
-                          duration: 'clip_duration',
-                          start: 'start_blind',
-                      },
-);
+const labels = computed(() => setupLabels(gameType.value));
 const required = computed(() =>
-    gameType.value === 'drawing'
-        ? props.recover || repeats.value
-            ? 3
-            : connectedPlayers.value * rounds.value * 3
-        : props.recover || repeats.value
-          ? 1
-          : gameType.value === 'tribunal' || gameType.value === 'affinity'
-            ? connectedPlayers.value * rounds.value
-            : rounds.value,
+    requiredContents(
+        gameType.value,
+        connectedPlayers.value,
+        timing.value.rounds,
+        !!props.recover || repeats.value,
+    ),
 );
-const distinctSongs = ref<number | null>(null);
 const repeats = ref(props.initialSetup?.allow_repeats ?? false);
 const bonuses = ref(props.initialSetup?.bonuses ?? false);
-const loading = ref(true);
-const error = ref('');
-let controller: AbortController | undefined;
+const {
+    packs,
+    availability,
+    distinctSongs,
+    connectedPlayers,
+    loading,
+    failed,
+    retry,
+} = useGameOptions(props, gameType, selected);
 const count = computed(
     () =>
         (repeats.value
@@ -280,96 +107,44 @@ const shortage = computed(() =>
         required.value,
     ),
 );
-const valid = computed(() =>
-    ['chain', 'confession', 'connection'].includes(gameType.value)
-        ? connectedPlayers.value >= minimum(gameType.value)
-        : gameType.value === 'mini_games'
-          ? connectedPlayers.value >= 1 && activeTrials.value.length > 0
-          : !!availability.value &&
-            !shortage.value &&
-            (props.recover ||
-                connectedPlayers.value >= minimum(gameType.value)) &&
-            (gameType.value !== 'blind_test' ||
-                props.recover ||
-                props.audioReady === true),
-);
-async function load() {
-    controller?.abort();
-    const current = new AbortController();
-    controller = current;
-    loading.value = true;
-    availability.value = null;
-    error.value = '';
-    try {
-        const response = await fetch(`/rooms/${props.code}/game-options`, {
-            method: 'POST',
-            signal: current.signal,
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN':
-                    document.querySelector<HTMLMetaElement>(
-                        'meta[name="csrf-token"]',
-                    )?.content ?? '',
-            },
-            body: JSON.stringify({
-                type: gameType.value,
-                ...(gameType.value !== 'mini_games' && selected.value.length
-                    ? { packs: selected.value }
-                    : {}),
-            }),
-        });
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        if (controller !== current) return;
-        packs.value = data.packs;
-        fetchedPlayers.value = data.connectedPlayers;
-        const retained = selected.value.filter((id) =>
-            packs.value.some((pack) => pack.id === id),
-        );
-        if (retained.length !== selected.value.length) {
-            selected.value = retained;
-            return;
-        }
-        distinctSongs.value = data.distinctSongs;
-        availability.value = data.availability;
-    } catch {
-        if (!current.signal.aborted) error.value = t('room_error');
-    } finally {
-        if (controller === current) loading.value = false;
-    }
-}
-watch(selected, () => void load());
-watch(gameType, () => {
-    selected.value = [];
-    void load();
+const valid = computed(() => {
+    if (
+        !props.recover &&
+        connectedPlayers.value < gameModes[gameType.value].minimum
+    )
+        return false;
+    if (gameType.value === 'mini_games') return activeTrials.value.length > 0;
+    if (!usesPacks(gameType.value)) return true;
+    if (gameType.value === 'blind_test' && !props.recover && !props.audioReady)
+        return false;
+    return !!availability.value && !shortage.value;
 });
 watch(
     () => props.playerCount,
-    () => {
+    (players) => {
         if (
             !props.recover &&
-            !playableGames.value.some((game) => game.type === gameType.value)
+            players !== undefined &&
+            players < gameModes[gameType.value].minimum
         ) {
             previous.value = null;
             gameType.value = 'quiz';
         }
-        void load();
     },
+    { flush: 'sync' },
 );
 const draft = computed<GameSetupState>(() => ({
     type: gameType.value,
     ...(gameType.value === 'connection' ? { variant: variant.value } : {}),
     ...(gameType.value === 'confession' ? { intimacy: intimacy.value } : {}),
-    ...(gameType.value === 'mini_games'
-        ? { trials: activeTrials.value }
-        : {
-              packs: selected.value,
-              allow_repeats: gameType.value !== 'chain' && repeats.value,
-          }),
-    rounds: rounds.value,
-    duration: duration.value,
+    ...setupSelection(
+        gameType.value,
+        selected.value,
+        repeats.value,
+        activeTrials.value,
+    ),
+    rounds: timing.value.rounds,
+    duration: timing.value.duration,
     bonuses: bonuses.value && connectedPlayers.value > 1,
 }));
 const previous = ref<GameSetupState | null>(null);
@@ -395,8 +170,8 @@ function configure() {
 function cancel() {
     const old = previous.value;
     if (!old) return;
-    rounds.value = old.rounds;
-    duration.value = old.duration;
+    timing.value.rounds = old.rounds;
+    timing.value.duration = old.duration;
     selected.value = old.packs ?? [];
     selectedTrials.value = old.trials ?? [];
     repeats.value = !!old.allow_repeats;
@@ -404,16 +179,6 @@ function cancel() {
     if (old.variant) variant.value = old.variant;
     if (old.intimacy) intimacy.value = old.intimacy;
     previous.value = null;
-}
-function choose(type: GameType) {
-    if (
-        type !== gameType.value &&
-        props.hasReady &&
-        !window.confirm(t('setup_switch') + ' ' + t('setup_reset'))
-    )
-        return;
-    gameType.value = type;
-    choosingGame.value = false;
 }
 let published = props.initialSetup ? setupKey(props.initialSetup) : '';
 watch(
@@ -425,8 +190,6 @@ watch(
     },
     { immediate: true, deep: true },
 );
-onMounted(() => void load());
-onUnmounted(() => controller?.abort());
 </script>
 <template>
     <form
@@ -455,25 +218,12 @@ onUnmounted(() => controller?.abort());
                 :class="{ 'setup-summary': !configuring && !recover }"
             >
                 <template v-if="!configuring">
-                    <label class="setup-type" for="game-type">
-                        <span class="font-bold">{{ t('game_type') }}</span>
-                        <Button
-                            id="game-type"
-                            type="button"
-                            variant="outline"
-                            data-choose-game
-                            aria-haspopup="dialog"
-                            :aria-expanded="choosingGame"
-                            :disabled="recover"
-                            @click="choosingGame = true"
-                        >
-                            <component
-                                :is="
-                                    games.find((g) => g.type === gameType)?.icon
-                                "
-                            />{{ gameLabel }}<ChevronsUpDown />
-                        </Button>
-                    </label>
+                    <GameModePicker
+                        v-model="gameType"
+                        :connected-players="connectedPlayers"
+                        :recover="recover"
+                        :has-ready="hasReady"
+                    />
                     <slot v-if="!recover" name="modes" />
                     <Button
                         v-if="!recover"
@@ -485,35 +235,22 @@ onUnmounted(() => controller?.abort());
                     ></template
                 >
                 <template v-if="recover || configuring">
-                    <div
-                        v-if="
-                            gameType !== 'chain' &&
-                            gameType !== 'confession' &&
-                            gameType !== 'connection'
+                    <GameContentPicker
+                        v-if="usesPacks(gameType) || gameType === 'mini_games'"
+                        v-model:selected="selected"
+                        v-model:selected-trials="selectedTrials"
+                        :game-type="gameType"
+                        :packs="packs"
+                        :loading="loading"
+                        :playable-trials="playableTrials"
+                        :summary="
+                            gameType === 'mini_games'
+                                ? t('mini_selected', {
+                                      count: activeTrials.length,
+                                  })
+                                : packSummary
                         "
-                        class="setup-pack-choice col-span-full"
-                    >
-                        <span class="font-bold">{{
-                            t(
-                                gameType === 'mini_games'
-                                    ? 'mini_trials'
-                                    : 'packs_label',
-                            )
-                        }}</span>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            data-choose-packs
-                            @click="choosingPacks = true"
-                            >{{
-                                gameType === 'mini_games'
-                                    ? t('mini_selected', {
-                                          count: activeTrials.length,
-                                      })
-                                    : packSummary
-                            }}</Button
-                        >
-                    </div>
+                    />
                     <label
                         v-if="gameType === 'connection'"
                         style="grid-column: 1/-1"
@@ -562,35 +299,17 @@ onUnmounted(() => controller?.abort());
                             ><span>{{ t(labels.count) }}</span
                             ><input
                                 id="game-rounds"
-                                v-model.number="rounds"
+                                v-model.number="timing.rounds"
                                 type="number"
-                                :min="
-                                    [
-                                        'drawing',
-                                        'phrase',
-                                        'tribunal',
-                                        'affinity',
-                                    ].includes(gameType)
-                                        ? 1
-                                        : 5
-                                "
-                                :max="
-                                    [
-                                        'drawing',
-                                        'phrase',
-                                        'tribunal',
-                                        'affinity',
-                                    ].includes(gameType)
-                                        ? 5
-                                        : 30
-                                "
+                                :min="tours ? 1 : 5"
+                                :max="tours ? 5 : 30"
                                 required
                                 class="w-full" /></label
                         ><label class="setup-field font-bold"
                             ><span>{{ t(labels.duration) }}</span
                             ><input
                                 id="game-duration"
-                                v-model.number="duration"
+                                v-model.number="timing.duration"
                                 type="number"
                                 :min="
                                     ['drawing', 'phrase', 'bluff'].includes(
@@ -623,10 +342,10 @@ onUnmounted(() => controller?.abort());
                 <p v-if="!configuring && !recover" class="font-bold">
                     {{
                         gameType === 'chain'
-                            ? gameLabel
+                            ? t(gameName(gameType))
                             : t('setup_time', {
-                                  count: rounds,
-                                  seconds: duration,
+                                  count: timing.rounds,
+                                  seconds: timing.duration,
                               })
                     }}
                     <span v-if="gameType === 'connection'">
@@ -652,78 +371,7 @@ onUnmounted(() => controller?.abort());
                 >
                     {{
                         t('estimated_minutes', {
-                            count:
-                                gameType === 'confession'
-                                    ? Math.ceil(
-                                          (30 +
-                                              connectedPlayers *
-                                                  (duration + 4)) /
-                                              60,
-                                      )
-                                    : gameType === 'social' ||
-                                        gameType === 'connection'
-                                      ? Math.ceil(
-                                            (rounds *
-                                                (duration +
-                                                    (gameType === 'connection'
-                                                        ? 8
-                                                        : 6))) /
-                                                60,
-                                        )
-                                      : gameType === 'affinity'
-                                        ? Math.ceil(
-                                              (rounds *
-                                                  connectedPlayers *
-                                                  (2 * duration + 6)) /
-                                                  60,
-                                          )
-                                        : gameType === 'impostor'
-                                          ? Math.ceil(
-                                                (rounds *
-                                                    (8 * connectedPlayers +
-                                                        duration +
-                                                        6)) /
-                                                    60,
-                                            )
-                                          : gameType === 'chain'
-                                            ? Math.ceil(
-                                                  (rounds * duration +
-                                                      connectedPlayers * 8) /
-                                                      60,
-                                              )
-                                            : gameType === 'tribunal'
-                                              ? Math.ceil(
-                                                    (rounds *
-                                                        connectedPlayers *
-                                                        (41 + 2 * duration)) /
-                                                        60,
-                                                )
-                                              : Math.ceil(
-                                                    (rounds *
-                                                        (gameType === 'drawing'
-                                                            ? connectedPlayers
-                                                            : 1) *
-                                                        (duration +
-                                                            (gameType ===
-                                                            'bluff'
-                                                                ? (connectedPlayers +
-                                                                      1) *
-                                                                      3 +
-                                                                  33
-                                                                : gameType ===
-                                                                    'phrase'
-                                                                  ? connectedPlayers *
-                                                                        12 +
-                                                                    33
-                                                                  : gameType ===
-                                                                      'drawing'
-                                                                    ? 18
-                                                                    : gameType ===
-                                                                        'mini_games'
-                                                                      ? 34
-                                                                      : 3))) /
-                                                        60,
-                                                ),
+                            count: estimatedMinutes(draft, connectedPlayers),
                         })
                     }}
                 </p>
@@ -733,20 +381,14 @@ onUnmounted(() => controller?.abort());
                 >
                     {{
                         t('drawing_setup_count', {
-                            count: connectedPlayers * rounds,
+                            count: connectedPlayers * timing.rounds,
                             players: connectedPlayers,
-                            tours: rounds,
+                            tours: timing.rounds,
                         })
                     }}
                 </p>
                 <label
-                    v-if="
-                        (configuring || recover) &&
-                        gameType !== 'mini_games' &&
-                        gameType !== 'chain' &&
-                        gameType !== 'confession' &&
-                        gameType !== 'connection'
-                    "
+                    v-if="(configuring || recover) && usesPacks(gameType)"
                     class="flex gap-3 text-sm"
                     ><input v-model="repeats" type="checkbox" />{{
                         t('allow_repeats')
@@ -762,7 +404,7 @@ onUnmounted(() => controller?.abort());
                 <p v-if="gameType === 'tribunal'" class="text-sm">
                     {{
                         t('tribunal_setup_count', {
-                            count: connectedPlayers * rounds,
+                            count: connectedPlayers * timing.rounds,
                             players: connectedPlayers,
                         })
                     }}
@@ -796,10 +438,7 @@ onUnmounted(() => controller?.abort());
                                     !recover &&
                                     connectedPlayers < 2
                                   ? 'drawing_minimum'
-                                  : gameType === 'blind_test' &&
-                                      (distinctSongs ?? 0) < 8
-                                    ? 'blind_catalogue_small'
-                                    : 'contents_exhausted',
+                                  : shortage,
                         )
                     }}
                 </p>
@@ -811,9 +450,9 @@ onUnmounted(() => controller?.abort());
         >
             {{ t('blind_audio_prepare') }}
         </p>
-        <p v-if="error" role="alert">
-            {{ error }}
-            <Button type="button" variant="outline" @click="load">{{
+        <p v-if="failed" role="alert">
+            {{ t('room_error') }}
+            <Button type="button" variant="outline" @click="retry">{{
                 t('retry')
             }}</Button>
         </p>
@@ -827,7 +466,7 @@ onUnmounted(() => controller?.abort());
                 type="submit"
                 :disabled="
                     loading ||
-                    !!error ||
+                    failed ||
                     (gameType === 'mini_games' && !activeTrials.length)
                 "
                 >{{ t('setup_apply') }}</Button
@@ -841,116 +480,5 @@ onUnmounted(() => controller?.abort());
             :disabled="busy || loading || !valid || (!recover && !canStart)"
             >{{ t(recover ? 'recover_game' : labels.start) }}</Button
         >
-        <Drawer
-            v-model:open="choosingGame"
-            :swipe-direction="desktop ? 'right' : 'down'"
-        >
-            <DrawerContent
-                v-if="choosingGame"
-                class="game-drawer setup-game-drawer"
-            >
-                <DrawerTitle>{{ t('game_type') }}</DrawerTitle>
-                <DrawerDescription>{{
-                    t('game_list', {
-                        count: playableGames.length,
-                        total: games.length,
-                    })
-                }}</DrawerDescription>
-                <div class="setup-game-grid">
-                    <Button
-                        v-for="game in orderedGames"
-                        :key="game.type"
-                        :data-theme-game="game.type"
-                        type="button"
-                        variant="outline"
-                        :disabled="connectedPlayers < minimum(game.type)"
-                        :data-game-option="
-                            connectedPlayers >= minimum(game.type)
-                                ? game.type
-                                : undefined
-                        "
-                        :aria-pressed="gameType === game.type"
-                        @click="choose(game.type)"
-                    >
-                        <component :is="game.icon" aria-hidden="true" />
-                        {{ t(game.label)
-                        }}<small v-if="connectedPlayers < minimum(game.type)">{{
-                            t('min_players', { count: minimum(game.type) })
-                        }}</small>
-                        <Check
-                            v-if="gameType === game.type"
-                            class="setup-game-check"
-                            aria-hidden="true"
-                        />
-                    </Button>
-                </div>
-                <DrawerClose as-child
-                    ><Button type="button">{{
-                        ui.t('close')
-                    }}</Button></DrawerClose
-                >
-            </DrawerContent>
-        </Drawer>
-        <Drawer
-            v-model:open="choosingPacks"
-            :swipe-direction="desktop ? 'right' : 'down'"
-        >
-            <DrawerContent
-                v-if="choosingPacks"
-                class="game-drawer setup-pack-drawer"
-            >
-                <DrawerTitle>{{
-                    t(gameType === 'mini_games' ? 'mini_trials' : 'packs_label')
-                }}</DrawerTitle>
-                <DrawerDescription>{{
-                    t(
-                        gameType === 'mini_games'
-                            ? 'mini_trials_hint'
-                            : 'packs_hint',
-                    )
-                }}</DrawerDescription>
-                <div v-if="gameType === 'mini_games'" class="mini-trial-list">
-                    <label v-for="trial in playableTrials" :key="trial.id">
-                        <input
-                            v-model="selectedTrials"
-                            type="checkbox"
-                            :value="trial.id"
-                            :data-mini-trial="trial.id"
-                        />
-                        <component :is="trial.icon" aria-hidden="true" />
-                        <span>{{ t(trial.label) }}</span>
-                    </label>
-                </div>
-                <PagedList v-else :items="packs" :row-height="60">
-                    <template #default="{ item: pack }">
-                        <label
-                            class="flex items-center gap-3 rounded-xl bg-accent/30 px-4 py-3"
-                        >
-                            <input
-                                v-model="selected"
-                                type="checkbox"
-                                :value="pack.id"
-                                :disabled="
-                                    !selected.includes(pack.id) &&
-                                    selected.length >= 3
-                                "
-                            />
-                            <span class="text-summary">{{ pack.name }}</span>
-                            <TextReader :text="pack.name" />
-                        </label>
-                    </template>
-                </PagedList>
-                <p
-                    v-if="
-                        gameType !== 'mini_games' && !loading && !packs.length
-                    "
-                >
-                    {{ t('no_packs') }}
-                </p>
-                <DrawerClose as-child
-                    ><Button>{{ ui.t('close') }}</Button></DrawerClose
-                >
-            </DrawerContent>
-        </Drawer>
     </form>
 </template>

@@ -6,6 +6,7 @@ x-app: &app
     - app-storage:/var/www/html/storage/app
   environment: &environment
     APP_NAME: Plummo
+    PLUMMO_TICK_WORKERS: ${PLUMMO_TICK_WORKERS:-1}
     APP_ENV: production
     APP_KEY: ${APP_KEY:?Set the production application key}
     APP_DEBUG: 'false'
@@ -106,7 +107,7 @@ services:
     command: scheduler
     user: www-data
     healthcheck:
-      test: ['CMD', 'php', '-r', 'exit(str_contains(file_get_contents("/proc/1/cmdline"), "schedule:work") ? 0 : 1);']
+      test: ['CMD', 'php', 'artisan', 'plummo:readiness']
       interval: 15s
       timeout: 5s
       start_period: 20s

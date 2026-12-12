@@ -5,16 +5,18 @@ namespace App\Services;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-final class ChainGame
+final class ChainGame implements GameMode
 {
     /** @param array<string,mixed> $settings */
     public function start(Room $room, array $settings): Game
     {
-        $ids = $room->players()->orderBy('id')->get()->filter(fn (RoomPlayer $p) => $p->connected())->modelKeys();
-        if (count($ids) < 4) {
-            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => 4])]);
+        $ids = $room->connectedPlayers()->modelKeys();
+        $minimum = GameModes::minimum('chain');
+        if (count($ids) < $minimum) {
+            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => $minimum])]);
         }
         $game = Game::create(['room_id' => $room->id, 'type' => 'chain', 'settings' => $settings, 'state' => ['number' => 0]]);
         $state = ['number' => 1, 'scores' => array_fill_keys($ids, 0), 'round' => ['participants' => $ids, 'answers' => [], 'awards' => []], 'chains' => [], 'index' => 0, 'excluded' => [], 'phase' => 'writing', 'previous_phase' => 'writing', 'manual_pause' => false, 'remaining' => 0, 'deadline' => app(GameEngine::class)->time() + 30];
@@ -67,7 +69,8 @@ final class ChainGame
         app(GameEngine::class)->save($game, ['state' => $s]);
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $s = $game->state;
         $now = app(GameEngine::class)->time();
@@ -83,7 +86,7 @@ final class ChainGame
                 return $game;
             }
         } else {
-            if ($s['deadline'] > $now && $room->players()->get()->contains(fn (RoomPlayer $p) => $this->eligible($s, $p) && ! isset($s['round']['answers'][$p->id]))) {
+            if ($s['deadline'] > $now && $online->contains(fn (RoomPlayer $p) => $this->eligible($s, $p) && ! isset($s['round']['answers'][$p->id]))) {
                 return $game;
             }
             if ($s['number'] === 4) {

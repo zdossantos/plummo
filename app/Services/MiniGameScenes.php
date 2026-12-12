@@ -9,7 +9,7 @@ class MiniGameScenes
     /** @return list<string> */
     public function available(int $players): array
     {
-        return array_values(array_filter(self::TRIALS, fn ($trial) => $players >= ($trial === 'author' ? 3 : 1)));
+        return array_values(array_filter(self::TRIALS, fn ($trial) => $players >= ($trial === 'author' ? GameModes::minimum('confession') : 1)));
     }
 
     /** @return array<string, mixed> */

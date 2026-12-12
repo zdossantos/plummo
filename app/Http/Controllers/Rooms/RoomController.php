@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Services\PlummoCatalog;
 use App\Services\RoomService;
+use App\Services\RoomSnapshot;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -25,22 +26,21 @@ class RoomController extends Controller
 
     public function open(Request $request): RedirectResponse
     {
-        $room = Room::whereKey($request->session()->get('plummo.screen'))->first();
-        if ($room !== null) {
-            $room = DB::transaction(function () use ($room): ?Room {
-                $room = Room::whereKey($room->id)->lockForUpdate()->first();
-                if ($room !== null) {
-                    $this->rooms->refreshPresence($room);
-                    if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
-                        $room->delete();
+        $screen = $request->session()->get('plummo.screen');
+        $room = $screen === null ? null : DB::transaction(function () use ($screen): ?Room {
+            $room = Room::whereKey($screen)->lockForUpdate()->first();
+            if ($room === null) {
+                return null;
+            }
+            $this->rooms->refreshPresence($room);
+            if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
+                $room->delete();
 
-                        return null;
-                    }
-                }
+                return null;
+            }
 
-                return $room;
-            });
-        }
+            return $room;
+        }, 3);
         if ($room === null) {
             $room = $this->rooms->create();
             $request->session()->put('plummo.screen', $room->id);
@@ -82,19 +82,21 @@ class RoomController extends Controller
 
     public function state(string $code): JsonResponse
     {
-        return $this->rooms->locked($code, fn (Room $room): JsonResponse => response()->json($this->rooms->state($room)));
+        return response()->json($this->rooms->locked($code, fn (Room $room): RoomSnapshot => $this->rooms->snapshot($room))->toArray());
     }
 
     public function screenPresence(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
+        $state = $this->rooms->locked($code, function (Room $room) use ($request): RoomSnapshot {
             abort_unless($request->session()->get('plummo.screen') === $room->id, 403);
             $request->validate(['audio_ready' => ['sometimes', 'boolean']]);
             $this->rooms->reportAudio($room, $request->boolean('audio_ready'));
             $room->update(['screen_seen_at' => now()]);
 
-            return response()->json($this->rooms->state($room, screen: true));
+            return $this->rooms->snapshot($room, screen: true);
         });
+
+        return $state->response($request);
     }
 
     public function broadcastAuth(Request $request, string $code): mixed

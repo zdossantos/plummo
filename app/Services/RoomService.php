@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Room;
 use App\Models\RoomPlayer;
 use Closure;
+use Illuminate\Database\Eloquent\Collection as Players;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -43,34 +44,35 @@ class RoomService
         abort(503);
     }
 
-    /** @param Closure(Room): mixed $action */
-    public function locked(string $code, Closure $action): mixed
+    /** @param Closure(Room, Players<int, RoomPlayer>): mixed $action */
+    public function locked(string $code, Closure $action, bool $skipBusy = false): mixed
     {
-        $result = DB::transaction(function () use ($code, $action): mixed {
-            $room = Room::where('code', $code)->lockForUpdate()->first();
+        $result = DB::transaction(function () use ($code, $action, $skipBusy): mixed {
+            $room = Room::where('code', $code)->lock($skipBusy ? 'for update skip locked' : true)->first();
             if ($room === null) {
                 return null;
             }
-            $this->refreshPresence($room);
+            $players = $this->refreshPresence($room);
             if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
                 $room->delete();
 
                 return null;
             }
 
-            return $action($room);
+            return $action($room, $players);
         }, 3);
         // Outside the transaction so deleting an expired room is committed even on a 404.
-        abort_if($result === null, 404);
+        abort_if(! $skipBusy && $result === null, 404);
 
         return $result;
     }
 
-    public function refreshPresence(Room $room): void
+    /** @return Players<int, RoomPlayer> Snapshot after expiry, valid until the next player mutation. */
+    public function refreshPresence(Room $room): Players
     {
-        $players = $room->players()->orderBy('id')->get();
+        $players = $room->players()->whereNull('left_at')->orderBy('id')->get();
         foreach ($players as $player) {
-            if ($player->left_at === null && $player->disconnected_at === null && $player->last_seen_at->addSeconds(15)->lte(now())) {
+            if ($player->disconnected_at === null && $player->last_seen_at->addSeconds(15)->lte(now())) {
                 app(GameEngine::class)->withdraw($room, $player);
                 $player->update(['disconnected_at' => $player->last_seen_at->addSeconds(15), 'ready_revision' => null]);
             }
@@ -78,32 +80,54 @@ class RoomService
         if ($players->contains(fn (RoomPlayer $player): bool => $player->connected())) {
             $room->update(['empty_since' => null]);
         } elseif ($room->empty_since === null) {
-            $last = $players->map(fn (RoomPlayer $player) => $player->left_at ?? $player->disconnected_at)->filter()->sort()->last();
+            $last = $players->pluck('disconnected_at')->push($room->players()->latest('left_at')->value('left_at'))->filter()->max();
             $room->update(['empty_since' => $last ?? now()]);
         }
+
+        return $players;
     }
 
     public function prune(): int
     {
         $deleted = 0;
-        foreach (Room::select('id')->lazyById() as $candidate) {
-            $deleted += DB::transaction(function () use ($candidate): int {
-                $room = Room::whereKey($candidate->id)->lockForUpdate()->first();
-                if ($room === null) {
+        $chatExpiry = now()->subSeconds(5)->format('Y-m-d H:i:s.u');
+        $candidates = Room::select('id')->where(fn ($rooms) => $rooms
+            ->where('empty_since', '<=', now()->subMinutes(30))
+            ->orWhereIn('id', RoomPlayer::staleRooms())
+            ->orWhereIn('id', RoomPlayer::select('room_id')->where('chat_sent_at', '<=', $chatExpiry)));
+        $failure = null;
+        foreach ($candidates->lazyById() as $candidate) {
+            try {
+                $deleted += DB::transaction(function () use ($candidate, $chatExpiry): int {
+                    $room = Room::whereKey($candidate->id)->lock('for update skip locked')->first();
+                    if ($room === null) {
+                        return 0;
+                    }
+                    $players = $this->refreshPresence($room);
+                    // Pruning may win the race with the scheduler for a lost connection.
+                    if ($players->contains(fn (RoomPlayer $player) => $player->wasChanged('disconnected_at'))) {
+                        app(GameEngine::class)->tick($room, $players);
+                    }
+                    $room->players()
+                        ->where('chat_sent_at', '<=', $chatExpiry)
+                        ->update(['chat_message' => null, 'chat_sent_at' => null]);
+                    if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
+                        $room->delete();
+
+                        return 1;
+                    }
+
                     return 0;
+                }, 3);
+            } catch (\Throwable $exception) {
+                if ($failure !== null) {
+                    report($failure);
                 }
-                $this->refreshPresence($room);
-                $room->players()
-                    ->where('chat_sent_at', '<=', now()->subSeconds(5)->format('Y-m-d H:i:s.u'))
-                    ->update(['chat_message' => null, 'chat_sent_at' => null]);
-                if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
-                    $room->delete();
-
-                    return 1;
-                }
-
-                return 0;
-            }, 3);
+                $failure = $exception;
+            }
+        }
+        if ($failure !== null) {
+            throw $failure;
         }
 
         return $deleted;
@@ -202,33 +226,18 @@ class RoomService
         return $player;
     }
 
-    /**
-     * @param  Collection<int, RoomPlayer>  $players
-     * @return list<array<string, mixed>>
-     */
-    private function ranking(Collection $players): array
-    {
-        $rank = 0;
-        $previous = null;
-        $result = [];
-        foreach ($players->sortBy([['score', 'desc'], ['id', 'asc']])->values() as $index => $player) {
-            if ($player->score !== $previous) {
-                $rank = $index + 1;
-                $previous = $player->score;
-            }
-            $result[] = [...$player->publicData(), 'rank' => $rank];
-        }
-
-        return $result;
-    }
-
     /** @return array<string, mixed> */
     public function state(Room $room, ?RoomPlayer $me = null, bool $screen = false): array
     {
-        $game = app(GameEngine::class)->view($room, $me, $screen);
+        return $this->snapshot($room, $me, $screen)->toArray();
+    }
+
+    public function snapshot(Room $room, ?RoomPlayer $me = null, bool $screen = false): RoomSnapshot
+    {
+        $game = app(GameEngine::class)->advanceAndView($room, $me, $screen);
         $party = app(PartyService::class);
         if ($party->advance($room, $game)) {
-            $game = app(GameEngine::class)->view($room, $me, $screen);
+            $game = app(GameEngine::class)->advanceAndView($room, $me, $screen);
         }
         $players = $room->players()->orderBy('id')->get();
         // Per-round score changes would reveal who picked the leading candidate.
@@ -243,7 +252,7 @@ class RoomService
 
         $chatVisible = $room->chat_enabled && ($screen || $me?->connected());
 
-        return [
+        return new RoomSnapshot($players, [
             'serverTime' => app(GameEngine::class)->time(),
             'canChat' => $chatVisible && app(RoomChat::class)->available($me, $game),
             'game' => $game,
@@ -253,10 +262,10 @@ class RoomService
                 'party' => $party->view($room, $me, $players, $screen),
                 'memories' => app(PartyMemories::class)->view($room, $me, $screen, $game, $players),
                 'gameSetup' => $room->game_setup, 'setupRevision' => $room->setup_revision,
-                'audioReady' => $this->audioReady($room), 'pointTarget' => $room->point_target, 'ranking' => $this->ranking($players),
+                'audioReady' => $this->audioReady($room), 'pointTarget' => $room->point_target,
                 'players' => $occupants->map(fn (RoomPlayer $player): array => $player->publicData($chatVisible))->values()->all(),
             ],
             'me' => $me?->publicData($chatVisible),
-        ];
+        ]);
     }
 }

@@ -16,7 +16,7 @@ class GameSetup
         $tours = in_array($type, ['drawing', 'phrase', 'tribunal', 'affinity'], true);
 
         return [
-            'type' => ['required', 'in:quiz,blind_test,drawing,phrase,mini_games,tribunal,bluff,social,affinity,impostor,chain,confession,connection'],
+            'type' => ['required', 'in:'.implode(',', GameModes::types())],
             'packs' => ['exclude_if:type,mini_games', 'present', 'array', 'max:3'],
             'packs.*' => ['integer', 'distinct', 'exists:packs,id'],
             'variant' => ['exclude_unless:type,connection', 'sometimes', 'in:mixed,'.implode(',', ConnectionGame::VARIANTS)],
@@ -69,7 +69,7 @@ class GameSetup
     /** @param array<string, mixed> $settings */
     public function requireReady(Room $room, array $settings): void
     {
-        $players = $room->players()->get()->filter(fn (RoomPlayer $player) => $player->connected());
+        $players = $room->connectedPlayers();
         $chiefId = app(RoomService::class)->chiefId($room);
         if ($room->game_setup != self::normalize($settings) || $players->isEmpty() || $players->contains(fn (RoomPlayer $player) => $player->id !== $chiefId && $player->ready_revision !== $room->setup_revision)) {
             throw ValidationException::withMessages(['ready' => __('rooms.ready_required')]);

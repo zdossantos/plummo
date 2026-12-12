@@ -6,9 +6,10 @@ use App\Enums\ContentType;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-class SocialGame
+class SocialGame implements AcceptsChoice
 {
     public const TYPES = ['social', 'affinity', 'impostor'];
 
@@ -19,8 +20,8 @@ class SocialGame
     {
         $type = $settings['type'];
         $players = $this->players($room);
-        if (count($players) < $this->minimum($type)) {
-            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => $this->minimum($type)])]);
+        if (count($players) < GameModes::minimum($type)) {
+            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => GameModes::minimum($type)])]);
         }
         $total = $settings['rounds'] * ($type === 'affinity' ? count($players) : 1);
         $counts = app(RoomContentCatalog::class)->availability($room, ContentType::from($type), $settings['packs']);
@@ -33,11 +34,6 @@ class SocialGame
         return $game;
     }
 
-    private function minimum(string $type): int
-    {
-        return $type === 'impostor' ? 4 : 3;
-    }
-
     /** @return list<int> */
     private function players(Room $room): array
     {
@@ -48,7 +44,7 @@ class SocialGame
     {
         $players = $this->players($room);
         $state = $game->state;
-        if (count($players) < $this->minimum($game->type)) {
+        if (count($players) < GameModes::minimum($game->type)) {
             if (($state['phase'] ?? '') !== 'waiting') {
                 $state['phase'] = 'waiting';
                 app(GameEngine::class)->save($game, ['state' => $state]);
@@ -97,10 +93,10 @@ class SocialGame
         ]]);
     }
 
-    public function answer(Room $room, RoomPlayer $player, int $gameId, int $number, int $choice): void
+    public function answer(Room $room, RoomPlayer $player, int $gameId, int $roundNumber, int $choice): void
     {
         $game = app(GameEngine::class)->tick($room);
-        abort_unless($game && $game->id === $gameId && $game->state['number'] === $number && in_array($game->state['phase'], ['selecting', 'voting'], true), 409);
+        abort_unless($game && $game->id === $gameId && $game->state['number'] === $roundNumber && in_array($game->state['phase'], ['selecting', 'voting'], true), 409);
         $state = $game->state;
         $round = $state['round'];
         abort_unless($player->connected() && in_array($player->id, $round['participants'], true) && ! in_array($player->id, $state['excluded'] ?? [], true), 403);
@@ -123,7 +119,7 @@ class SocialGame
             $state['round']['votes'][$player->id] = $choice;
         }
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     /** @param array<int,int> $totals
@@ -172,24 +168,22 @@ class SocialGame
                 }
             }
         }
-        foreach ($round['awards'] as $id => $points) {
-            $state['scores'][$id] += $points;
-            $room->players()->whereKey($id)->increment('score', $points);
-        }
         $round['votes'] = [];
         $state['round'] = $round;
+        $room->creditRound($state);
         $state['phase'] = 'reveal';
         $state['deadline'] = app(GameEngine::class)->time() + 6;
         app(GameEngine::class)->save($game, ['state' => $state]);
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $state = $game->state;
         $round = $state['round'];
         $time = app(GameEngine::class)->time();
         if ($state['phase'] === 'waiting' || ($state['phase'] === 'reveal' && $state['deadline'] <= $time)) {
-            if ($state['number'] >= $state['total'] || ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target)) {
+            if ($state['number'] >= $state['total'] || $room->targetReached()) {
                 $state['phase'] = 'results';
                 app(GameEngine::class)->save($game, ['state' => $state, 'status' => 'finished']);
             } else {
@@ -201,13 +195,13 @@ class SocialGame
         if ($state['phase'] === 'reveal') {
             return $game;
         }
-        $excluded = array_values(array_unique([...($state['excluded'] ?? []), ...array_diff($round['participants'], $this->players($room))]));
+        $excluded = array_values(array_unique([...($state['excluded'] ?? []), ...array_diff($round['participants'], $online->filter($room->participating(...))->modelKeys())]));
         if ($excluded !== ($state['excluded'] ?? [])) {
             $state['excluded'] = $excluded;
             app(GameEngine::class)->save($game, ['state' => $state]);
         }
         $active = array_diff($round['participants'], $excluded);
-        if (count($active) < $this->minimum($game->type)) {
+        if (count($active) < GameModes::minimum($game->type)) {
             $state['phase'] = 'waiting';
             $state['round']['votes'] = [];
             $state['round']['canceled'] = true;
@@ -228,8 +222,11 @@ class SocialGame
     }
 
     /** @return array<string,mixed> */
-    public function view(Room $room, Game $game, ?RoomPlayer $me): array
+    public function view(Room $room, Game $game, ?RoomPlayer $me, bool $screen = false): array
     {
+        if ($screen) {
+            $me = null;
+        }
         $state = $game->state;
         $round = $state['round'];
         $phase = $state['phase'];
@@ -239,7 +236,7 @@ class SocialGame
         $subject = $round['subject'] ?? null;
 
         return ['id' => $game->id, 'type' => $game->type, 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false,
-            'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target,
+            'targetReached' => $game->status === 'finished' && $room->targetReached(),
             'phase' => $phase, 'deadline' => $state['deadline'], 'scores' => $state['scores'],
             'round' => ['number' => $state['number'], 'total' => $state['total'], 'question' => $round['question'],
                 'candidates' => array_map(fn ($id) => in_array($id, $excluded, true) ? null : $id, $round['participants']),

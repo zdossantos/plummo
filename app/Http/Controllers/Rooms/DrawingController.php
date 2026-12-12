@@ -2,24 +2,26 @@
 
 namespace App\Http\Controllers\Rooms;
 
-use App\Http\Controllers\Controller;
 use App\Models\Room;
+use App\Models\RoomPlayer;
 use App\Services\DrawingGame;
 use App\Services\RoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class DrawingController extends Controller
+class DrawingController extends RoomActionController
 {
-    public function __construct(private RoomService $rooms, private DrawingGame $drawing) {}
+    public function __construct(RoomService $rooms, private DrawingGame $drawing)
+    {
+        parent::__construct($rooms);
+    }
 
     public function action(Request $request, string $code, string $action): JsonResponse
     {
         abort_unless(in_array($action, ['choose', 'guess', 'skip', 'stroke', 'clear', 'undo'], true), 404);
 
-        return $this->rooms->locked($code, function (Room $room) use ($request, $action): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
-            $rules = ['game_id' => ['required', 'integer', 'min:1'], 'round' => ['required', 'integer', 'min:1']];
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request, $action): void {
+            $rules = self::ROUND_RULES;
             if ($action === 'choose') {
                 $rules['choice'] = ['required', 'integer', 'min:0', 'max:2'];
             }
@@ -53,8 +55,6 @@ class DrawingController extends Controller
                 'skip' => $this->drawing->skip($room, $player, $values['game_id'], $values['round']),
                 default => $this->drawing->canvas($room, $player, $action, $values),
             };
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 }

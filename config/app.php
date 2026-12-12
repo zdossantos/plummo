@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'tick_workers' => max(1, min(4, (int) env('PLUMMO_TICK_WORKERS', 1))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { useRoundDraft } from './useRoundDraft';
 import TextReader from '@/components/TextReader.vue';
 import PagedTextField from '@/components/PagedTextField.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
@@ -15,81 +15,17 @@ const props = defineProps<{
     send?: DrawingSender;
 }>();
 const { t } = useTranslations('rooms');
-const draft = ref(props.game.me?.draft ?? '');
-const dirty = ref(false);
-const pending = ref(false);
-const submitting = ref(false);
-const failed = ref(false);
-let timer: ReturnType<typeof setTimeout> | undefined;
-const canWrite = computed(
-    () =>
-        props.phone &&
-        props.game.phase === 'writing' &&
-        props.game.me?.eligible &&
-        !props.game.me.submitted,
-);
-async function sendAction(action: string, values: Record<string, unknown>) {
-    return (
-        (await props.send?.(action, {
-            game_id: props.game.id,
-            round: props.game.round.number,
-            ...values,
-        })) ?? false
-    );
-}
-function schedule() {
-    if (
-        timer ||
-        pending.value ||
-        failed.value ||
-        !dirty.value ||
-        !canWrite.value
-    )
-        return;
-    timer = setTimeout(() => {
-        timer = undefined;
-        if (props.busy || props.connected === false) {
-            schedule();
-            return;
-        }
-        void save();
-    }, 300);
-}
-async function save(submit = false) {
-    if (!canWrite.value || props.busy || pending.value) return;
-    clearTimeout(timer);
-    timer = undefined;
-    const text = draft.value;
-    pending.value = true;
-    submitting.value = submit;
-    failed.value = false;
-    const ok = await sendAction(submit ? 'submit' : 'draft', { suffix: text });
-    pending.value = false;
-    submitting.value = false;
-    if (ok && draft.value === text) dirty.value = false;
-    failed.value = !ok;
-    schedule();
-}
-function input() {
-    dirty.value = true;
-    failed.value = false;
-    schedule();
-}
-watch([() => props.game.id, () => props.game.round.number], () => {
-    clearTimeout(timer);
-    timer = undefined;
-    draft.value = props.game.me?.draft ?? '';
-    dirty.value = false;
-    failed.value = false;
-});
-watch(
-    () => props.game.me?.draft,
-    (value) => {
-        if (!dirty.value && !pending.value) draft.value = value ?? '';
-    },
-);
-watch(canWrite, () => schedule());
-onUnmounted(() => clearTimeout(timer));
+const {
+    canWrite,
+    draft,
+    dirty,
+    failed,
+    input,
+    pending,
+    save,
+    submitting,
+    action: sendAction,
+} = useRoundDraft(props);
 const author = (id?: number) =>
     props.room.ranking.find((player) => player.id === id);
 </script>
@@ -134,10 +70,7 @@ const author = (id?: number) =>
                     class="mt-3"
                     variant="outline"
                     :disabled="busy || pending"
-                    @click="
-                        failed = false;
-                        save();
-                    "
+                    @click="save()"
                     >{{ t('phrase_retry') }}</Button
                 >
                 <Button

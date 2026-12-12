@@ -42,6 +42,7 @@ function resetReader() {
 const anchor = ref<HTMLElement>();
 const truncated = ref(false);
 let observer: ResizeObserver | undefined;
+let frame: number | undefined;
 function measure() {
     const parent = anchor.value?.parentElement;
     const text =
@@ -53,7 +54,14 @@ function measure() {
             text.scrollWidth > text.clientWidth + 1);
 }
 onMounted(() => {
-    observer = new ResizeObserver(measure);
+    // Showing the reader changes the observed layout. Update it outside the resize callback.
+    observer = new ResizeObserver(() => {
+        if (frame !== undefined) return;
+        frame = requestAnimationFrame(() => {
+            frame = undefined;
+            measure();
+        });
+    });
     const parent = anchor.value?.parentElement;
     if (parent) observer.observe(parent);
     const text =
@@ -72,7 +80,10 @@ watch(
         measure();
     },
 );
-onUnmounted(() => observer?.disconnect());
+onUnmounted(() => {
+    observer?.disconnect();
+    if (frame !== undefined) cancelAnimationFrame(frame);
+});
 const reader = ref<HTMLElement>();
 const { width, height } = useElementSize(reader);
 const parts = computed(() => {

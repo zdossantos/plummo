@@ -110,6 +110,7 @@ it('groups duplicates and reserves a truth finder reward without a vote', functi
     bluffExpire($room);
     $truth = collect($game->fresh()->state['round']['entries'])->firstWhere('correct', true)['id'];
     $this->postJson('/rooms/'.$room->code.'/bluff/vote', [...$data, 'choice' => $truth])->assertForbidden();
+    $this->postJson('/rooms/'.$room->code.'/bluff/vote', [...$data, 'choice' => '11111111-1111-4111-8111-111111111111'])->assertForbidden();
     foreach (array_slice($ids, 1) as $id) {
         $this->withCookie('plummo_player_'.$room->code, $tokens[$id])->postJson('/rooms/'.$room->code.'/bluff/vote', [...$data, 'choice' => $truth])->assertOk();
     }

@@ -27,8 +27,9 @@ it('lets the host moderate the room from a compact phone', function () {
 
         $id = $room->players()->where('name', 'Alex')->sole()->id;
         $host->page()->locator('#remove-player')->selectOption((string) $id, ['timeout' => 10000]);
-        $host->page()->evaluate('() => { window.confirm = () => true; }');
+        $host->page()->evaluate('() => { window.confirm = message => { window.removeMessage = message; return true; }; }');
         $host->click('button:has-text("Remove player")');
+        expect($host->page()->evaluate('() => window.removeMessage'))->toBe('Remove Alex from the room?');
         $guest->assertSee('The host removed you from the room.');
         expect($room->players()->findOrFail($id)->removed_at)->not->toBeNull();
 

@@ -40,10 +40,10 @@ it('freezes the observation during pause and resumes at the same scene progress'
     $this->withCookie('plummo_player_'.$room->code, $token);
     $this->startReadyGame($room, miniSettings(['cups']))->assertCreated();
     $this->travel(2)->seconds();
-    $before = app(GameEngine::class)->view($room->refresh(), null, true)['round']['elapsed'];
+    $before = app(GameEngine::class)->advanceAndView($room->refresh(), null, true)['round']['elapsed'];
     $this->postJson('/rooms/'.$room->code.'/game/pause')->assertOk();
     $this->travel(8)->seconds();
-    $frozen = app(GameEngine::class)->view($room->refresh(), null, true);
+    $frozen = app(GameEngine::class)->advanceAndView($room->refresh(), null, true);
     expect($frozen['round']['elapsed'])->toEqualWithDelta($before, 0.05);
     $this->postJson('/rooms/'.$room->code.'/screen-presence')->assertOk();
     $this->postJson('/rooms/'.$room->code.'/presence')->assertOk();
