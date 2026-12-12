@@ -1,3 +1,4 @@
+import { isReaction } from '@/lib/presenterReactions';
 import { usePage } from '@inertiajs/vue3';
 import { onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import type { SharedProps } from '@/types';
@@ -207,7 +208,7 @@ export function usePresenter(props: ScreenProps) {
                 observation.stage,
             );
             if (!cue) return;
-            articulate = frenchMouth(cue.text);
+            articulate = frenchMouth(isReaction(cue.id) ? '' : cue.text);
             void voice.play(cue.id, cue.windowMs).then((started) => {
                 if (!started || !voice?.busy) return;
                 history.played(cue.id, Date.now(), manifest[cue.id].durationMs);

@@ -6,7 +6,7 @@ La voix est facultative et réservée à l’écran en français. Activer le son
 
 Le catalogue éditorial `lang/fr/presenter.json` associe un texte à chaque identifiant. Il ne garantit pas que toutes les situations soient détectables. Voir [les déclencheurs](context.md), [le lecteur](playback.md) et [l’interface](ui.md).
 
-Conserver hors dépôt les MP3 originaux de Simon, nommés FR001.mp3 à FR700.mp3. Vérifier la correspondance avec le texte lors de l’export. Le script contrôle les identifiants, les doublons binaires, le signal, la durée et le décodage. Il applique +3 demi-tons avec Rubber Band R3 sans changer le tempo. Prérequis locaux — Python 3, FFmpeg (variable FFMPEG facultative) et rubberband.
+Conserver hors dépôt les MP3 originaux de Simon, nommés FR001.mp3 à FR770.mp3 pour les annonces. Les [réactions](../015/studio.md) utilisent FR771A.mp3, puis les suffixes A et B pour FR772 à FR800. Leurs légendes sont dans `lang/fr/presenter-reactions.json`. Vérifier la correspondance avec le texte lors de l’export. Le script contrôle les identifiants, les doublons binaires, le signal, la durée et le décodage. Il applique +3 demi-tons avec Rubber Band R3 sans changer le tempo. Prérequis locaux — Python 3, FFmpeg (variable FFMPEG facultative) et rubberband.
 
 ```sh
 python3 scripts/build-presenter.py /chemin/vers/originaux --partial
@@ -18,9 +18,9 @@ Le test local attend au moins une prise d’accueil FR001 à FR009 et décode ch
 
 ## Préparer une livraison
 
-Sans `--partial`, la construction refuse un lot incomplet. Les MP3 et le manifeste dans `public/audio/presenter/fr` sont exclus de Git et du contexte Docker. Avant diffusion, vérifier les droits des prises et les obligations d’attribution. Installer le répertoire validé séparément sur le serveur, par exemple via un volume en lecture seule. Déployer le manifeste avec ses fichiers. Aucun appel à ElevenLabs depuis les parties.
+Sans `--partial` ni `--extend`, la construction refuse un lot incomplet. Les MP3 et le manifeste dans `public/audio/presenter/fr` sont exclus de Git et du contexte Docker. Avant diffusion, vérifier les droits des prises et les obligations d’attribution. Installer le répertoire validé séparément sur le serveur, par exemple via un volume en lecture seule. Déployer le manifeste avec ses fichiers. Aucun appel à ElevenLabs depuis les parties.
 
-## Catalogue de 700 répliques
+## Catalogue historique de 700 répliques
 
 Les [100 prises de la 0.14](../014/README.md) sont sélectionnées directement dans presenterEvents.ts selon les transitions publiques de la soirée. La table de variantes historique reste limitée aux 600 premières prises.
 

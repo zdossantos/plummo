@@ -1,3 +1,4 @@
+import { isReaction } from './presenterReactions';
 import type { PlummoMotion } from './plummo-motion';
 
 type Expression = {
@@ -15,6 +16,15 @@ type Expression = {
 };
 
 export function presenterExpression(id: string | null): Expression {
+    if (id && isReaction(id)) {
+        const reaction = Number(id.slice(2, 5));
+        if (reaction === 800) return { face: 'warm', motion: 'hello' };
+        if (reaction >= 792) return { face: 'proud', motion: 'podium' };
+        if (reaction >= 786) return { face: 'curious', motion: 'wiggle' };
+        if (reaction >= 781) return { face: 'warm', motion: 'resume' };
+        if (reaction >= 776) return { face: 'surprised', motion: 'answer' };
+        return { face: 'playful', motion: 'wiggle' };
+    }
     const n = id && /^FR\d{3}$/.test(id) ? Number(id.slice(2)) : 0;
     if (!n || n > 770) return { face: 'neutral', motion: 'idle' };
     if (n >= 762) return { face: 'playful', motion: 'resume' };

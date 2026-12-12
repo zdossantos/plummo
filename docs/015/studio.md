@@ -1,9 +1,15 @@
 # Studio Plummo 0.15.0
 
-12 décembre 2026. Lot validé FR701–770 et cinq essais FR771–775 uniquement. Référence Simon v4, première interprétation, stabilité 50, similarité 75, sans effet, puis +3 demi-tons à durée constante. Les indications de rire ne sont jamais du texte à prononcer. Pas de génération FR776–800. Originaux et rendus restent en dehors du dépôt. Vérifier les exports avant toute reprise.
+## 12 décembre 2026
 
-Point de reprise. Les 70 phrases et 5 essais sont autorisés. Les onglets Comet ont présenté des informations contradictoires. Le formulaire ne s’est pas chargé dans une nouvelle fenêtre, même après actualisation complète. Pas d’export confirmé ni de clé de synthèse disponible dans le processus. Vérifier l’historique avant de lancer de nouvelles tentatives. Ne jamais saisir les indications françaises des rires telles quelles. Ne pas acheter de crédits supplémentaires.
+Les 30 réactions sont validées. FR771A est le rire étouffé retenu à +3 demi-tons. FR771B reste exclu. Les deux interprétations de FR772 à FR800 sont disponibles. Chaque numéro a un seul sous-titre français. Le pack local contient 700 annonces inchangées et 59 nouvelles prises. Les 70 phrases FR701 à FR770 restent absentes et aucune synthèse supplémentaire n’a été lancée lors de cette intégration.
 
-Le catalogue français contient les textes FR701–770. Les 700 anciens fichiers correspondent toujours au catalogue. Le lecteur ne sélectionne que les clips présents, avec une consigne d’écriture et des invitations aux pronostics issues du lot disponible. Les expressions sont prévues pour les 770 références. Certaines répliques restent en réserve, notamment les commentaires que les données publiques ne permettent pas de justifier.
+Les réactions reprennent les événements publics existants du salon, des manches et du podium. Elles restent désactivées en mode discret. Quand une phrase et une réaction conviennent toutes deux, la probabilité d'une réaction est de 25 % en mode normal et de 45 % en mode animé. Le volume de la voix est multiplié par 0,75 pour une réaction. La même réaction ne se répète pas immédiatement, même avec une autre prise. La bouche suit l'amplitude du son sans articuler la légende.
 
-Après récupération des 70 sources, le script privé lot015/assemble.py, depuis la racine du worktree, ne traite que les identifiants FR701–770. Il assemble et contrôle le manifeste sans remplacer les anciens fichiers. Syntaxe vérifiée, exécution intégrale en attente des sources. Conserver les cinq essais séparément jusqu’à écoute.
+## Compléter le pack
+
+Garder les sources et rendus hors Git. Pour ajouter des originaux Simon v4 (stabilité 50, similarité 75), nommer chaque prise selon le catalogue et exécuter `python3 scripts/build-presenter.py /chemin/vers/ajouts --extend` depuis la racine du dépôt. Le script applique +3 demi-tons à durée constante et refuse les collisions. Le mode `--partial` remplace le manifeste et doit être réservé à un aperçu séparé. Vérifier les fichiers en lançant `bun run build` puis `PRESENTER_PACK=1 bun run test:e2e voice-local.spec.mjs presenter.spec.mjs reactions.spec.mjs`. Le pack complet compterait 829 fichiers.
+
+## Recette locale
+
+Les 700 empreintes SHA-256 sont inchangées. Les 59 MP3 ajoutés sont identiques aux rendus validés. Tests front (122), compilation, types, formatage et lint ciblés réussis. Huit scénarios Playwright sur plummo_testing dont le décodage des 759 fichiers. Après un premier échec du scénario de rire, le test attend la disponibilité audio et la confirmation des réactions avant synchronisation. Trois répétitions supplémentaires réussies avec le pack local. Aucune livraison en production.

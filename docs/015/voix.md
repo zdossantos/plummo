@@ -1,6 +1,6 @@
 # Studio Plummo · 70 phrases validées et 30 intentions
 
-Voix de référence mvhJVdVoTWVUtL4keT7W, +3 demi-tons à durée constante. Les 700 prises de la 0.14 restent utilisables. Synthèse autorisée pour FR701 à FR775 uniquement. FR771 à FR775 sont des essais hors jeu. Les indications entre crochets décrivent une intention à jouer, jamais du texte à prononcer. Pour les sons, essayer quelques prises avant de produire le lot. Garder la priorité au jeu et aux joueurs qui parlent.
+Voix de référence mvhJVdVoTWVUtL4keT7W, +3 demi-tons à durée constante. Les 700 prises de la 0.14 restent utilisables. Les 30 réactions sont validées, avec la première interprétation uniquement pour FR771 et les deux pour FR772–800. Les 70 phrases FR701–770 restent sans enregistrement local. Les indications entre crochets décrivent une intention à jouer, jamais du texte à prononcer. Pour les sons, essayer quelques prises avant de produire le lot. Garder la priorité au jeu et aux joueurs qui parlent.
 
 ## Connexion · consigne et associations
 
