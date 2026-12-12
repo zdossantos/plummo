@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-    Drawer,
-    DrawerContent,
-    DrawerTitle,
-    DrawerDescription,
-    DrawerClose,
-} from '@/components/ui/drawer';
-import { useMediaQuery } from '@vueuse/core';
+import RoomDrawer from '@/components/RoomDrawer.vue';
 import { ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
@@ -27,8 +20,6 @@ const target = ref(props.room.pointTarget ?? 1000);
 const unlimited = ref(props.room.pointTarget === null);
 const extra = ref(500);
 const extending = ref(false);
-const desktop = useMediaQuery('(min-width: 768px)');
-const ui = useTranslations('interface');
 watch(
     () => props.room.pointTarget,
     (value) => {
@@ -100,52 +91,44 @@ function configure(action: 'configure' | 'restart') {
                 >
             </div>
         </div>
-        <Drawer
+        <RoomDrawer
             v-model:open="extending"
-            :swipe-direction="desktop ? 'right' : 'down'"
+            :title="t('extend')"
+            :description="t('extend_hint')"
+            content-class="session-drawer"
         >
-            <DrawerContent v-if="extending" class="game-drawer session-drawer">
-                <DrawerTitle>{{ t('extend') }}</DrawerTitle>
-                <DrawerDescription>{{ t('extend_hint') }}</DrawerDescription>
-                <form
-                    class="grid gap-2"
-                    @submit.prevent="
-                        emit('save', {
-                            action: 'extend',
-                            extra: Number(extra),
-                        });
-                        extending = false;
-                    "
-                >
-                    <label for="session-extra" class="block font-bold">{{
-                        t('extend_label')
-                    }}</label>
+            <form
+                class="grid gap-2"
+                @submit.prevent="
+                    emit('save', {
+                        action: 'extend',
+                        extra: Number(extra),
+                    });
+                    extending = false;
+                "
+            >
+                <label for="session-extra" class="block font-bold">{{
+                    t('extend_label')
+                }}</label>
 
-                    <input
-                        id="session-extra"
-                        v-model="extra"
-                        type="number"
-                        min="1"
-                        max="4294967295"
-                        step="1"
-                        required
-                        class="w-full rounded-xl border border-primary/25 bg-background p-3"
-                    />
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        :disabled="busy"
-                        class="w-full"
-                        >{{ t('extend') }}</Button
-                    >
-                </form>
-
-                <DrawerClose as-child
-                    ><Button variant="secondary">{{
-                        ui.t('close')
-                    }}</Button></DrawerClose
+                <input
+                    id="session-extra"
+                    v-model="extra"
+                    type="number"
+                    min="1"
+                    max="4294967295"
+                    step="1"
+                    required
+                    class="w-full rounded-xl border border-primary/25 bg-background p-3"
+                />
+                <Button
+                    type="submit"
+                    variant="outline"
+                    :disabled="busy"
+                    class="w-full"
+                    >{{ t('extend') }}</Button
                 >
-            </DrawerContent>
-        </Drawer>
+            </form>
+        </RoomDrawer>
     </section>
 </template>

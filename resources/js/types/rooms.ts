@@ -74,7 +74,7 @@ export type GameType =
     | 'connection'
     | 'confession'
     | 'chain';
-export type ConnectionVariant = 'duo' | 'telepathy' | 'original' | 'unanimous';
+type ConnectionVariant = 'duo' | 'telepathy' | 'original' | 'unanimous';
 export type GameSetupState = {
     variant?: ConnectionVariant | 'mixed';
     intimacy?: 'light' | 'bold';
@@ -300,7 +300,7 @@ export type CupSwap = {
     duration: number;
     positions: [number, number];
 };
-export type MiniScene = {
+type MiniScene = {
     residents?: string[];
     people?: { color: string; accessories: string[]; number: number }[];
     events?: { at: number; direction: number; side?: number; color: string }[];
@@ -454,7 +454,7 @@ export type SocialGameState = Omit<
         points: number | null;
     } | null;
 };
-export type ChainEntry = { text: string | null; strokes: number[][][] };
+type ChainEntry = { text: string | null; strokes: number[][][] };
 export type ChainGameState = Omit<
     ChoiceGame,
     'type' | 'phase' | 'me' | 'round'

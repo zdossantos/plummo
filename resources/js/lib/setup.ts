@@ -1,3 +1,4 @@
+import modes from '../../game-modes.json';
 import type { GameType, GameSetupState, MiniTrial } from '@/types/rooms';
 export function stockIssue(
     type: GameType,
@@ -33,21 +34,7 @@ export function gameName(type: GameType) {
 }
 
 // Display order and initial values for the host. Laravel validates the final setup.
-export const gameModes = {
-    social: { minimum: 3, rounds: 5, duration: 15 },
-    affinity: { minimum: 3, rounds: 1, duration: 15 },
-    impostor: { minimum: 4, rounds: 5, duration: 15 },
-    chain: { minimum: 4, rounds: 4, duration: 30 },
-    bluff: { minimum: 3, rounds: 5, duration: 60 },
-    tribunal: { minimum: 3, rounds: 1, duration: 20 },
-    quiz: { minimum: 1, rounds: 5, duration: 30 },
-    blind_test: { minimum: 1, rounds: 10, duration: 30 },
-    drawing: { minimum: 2, rounds: 1, duration: 90 },
-    mini_games: { minimum: 1, rounds: 10, duration: 20 },
-    connection: { minimum: 2, rounds: 5, duration: 20 },
-    confession: { minimum: 3, rounds: 1, duration: 15 },
-    phrase: { minimum: 3, rounds: 1, duration: 60 },
-} satisfies Record<
+export const gameModes = modes satisfies Record<
     GameType,
     { minimum: number; rounds: number; duration: number }
 >;

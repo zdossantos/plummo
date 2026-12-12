@@ -13,9 +13,10 @@ final class ChainGame implements GameMode
     /** @param array<string,mixed> $settings */
     public function start(Room $room, array $settings): Game
     {
-        $ids = $room->players()->orderBy('id')->get()->filter(fn (RoomPlayer $p) => $p->connected())->modelKeys();
-        if (count($ids) < 4) {
-            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => 4])]);
+        $ids = $room->connectedPlayers()->modelKeys();
+        $minimum = GameModes::minimum('chain');
+        if (count($ids) < $minimum) {
+            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => $minimum])]);
         }
         $game = Game::create(['room_id' => $room->id, 'type' => 'chain', 'settings' => $settings, 'state' => ['number' => 0]]);
         $state = ['number' => 1, 'scores' => array_fill_keys($ids, 0), 'round' => ['participants' => $ids, 'answers' => [], 'awards' => []], 'chains' => [], 'index' => 0, 'excluded' => [], 'phase' => 'writing', 'previous_phase' => 'writing', 'manual_pause' => false, 'remaining' => 0, 'deadline' => app(GameEngine::class)->time() + 30];

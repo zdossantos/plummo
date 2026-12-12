@@ -25,22 +25,21 @@ class RoomController extends Controller
 
     public function open(Request $request): RedirectResponse
     {
-        $room = Room::whereKey($request->session()->get('plummo.screen'))->first();
-        if ($room !== null) {
-            $room = DB::transaction(function () use ($room): ?Room {
-                $room = Room::whereKey($room->id)->lockForUpdate()->first();
-                if ($room !== null) {
-                    $this->rooms->refreshPresence($room);
-                    if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
-                        $room->delete();
+        $screen = $request->session()->get('plummo.screen');
+        $room = $screen === null ? null : DB::transaction(function () use ($screen): ?Room {
+            $room = Room::whereKey($screen)->lockForUpdate()->first();
+            if ($room === null) {
+                return null;
+            }
+            $this->rooms->refreshPresence($room);
+            if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
+                $room->delete();
 
-                        return null;
-                    }
-                }
+                return null;
+            }
 
-                return $room;
-            });
-        }
+            return $room;
+        }, 3);
         if ($room === null) {
             $room = $this->rooms->create();
             $request->session()->put('plummo.screen', $room->id);

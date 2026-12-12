@@ -21,7 +21,7 @@ class GameEngine
     public function start(Room $room, array $settings, bool $scheduled = false): Game
     {
         abort_if($this->active($room) !== null, 409);
-        if ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target) {
+        if ($room->targetReached()) {
             throw ValidationException::withMessages(['target' => __('rooms.target_reached')]);
         }
         if (! $scheduled) {

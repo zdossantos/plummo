@@ -64,9 +64,9 @@ class ContentImports
     public function prune(): int
     {
         $count = 0;
-        foreach (ContentImport::where('expires_at', '<=', now())->pluck('id') as $id) {
-            DB::transaction(function () use ($id, &$count): void {
-                $import = ContentImport::whereKey($id)->lockForUpdate()->first();
+        foreach (ContentImport::where('expires_at', '<=', now())->select('id')->lazyById(200) as $candidate) {
+            DB::transaction(function () use ($candidate, &$count): void {
+                $import = ContentImport::whereKey($candidate->id)->lockForUpdate()->first();
                 if ($import && $import->expires_at->isPast()) {
                     $this->cleanFiles($import);
                     $import->delete();

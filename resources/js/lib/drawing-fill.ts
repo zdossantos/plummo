@@ -1,4 +1,4 @@
-export type FillSpan = [number, number, number];
+type FillSpan = [number, number, number];
 /** Horizontal runs on a bounded raster; SVG and the wire share these coordinates. */
 export function floodSpans(
     pixels: Uint8ClampedArray,

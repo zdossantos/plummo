@@ -39,6 +39,18 @@ const emit = defineEmits<{
     answer: [choice: number];
     control: [action: string];
 }>();
+const playerContext = computed(() => ({
+    room: props.room,
+    phone: props.phone,
+    busy: props.busy,
+    connected: props.connected,
+}));
+const roundLabel = computed(() => {
+    const { type } = props.game;
+    if (type === 'mini_games') return 'mini_round';
+    if (type === 'blind_test') return 'blind_round';
+    return type + '_round';
+});
 const { t } = useTranslations('rooms');
 const effects = computed(() =>
     activeBonusEffects(
@@ -161,35 +173,13 @@ const answerSections = computed(() =>
             </p>
             <p v-else>
                 {{
-                    t(
-                        game.type === 'social' ||
-                            game.type === 'affinity' ||
-                            game.type === 'impostor' ||
-                            game.type === 'chain' ||
-                            game.type === 'confession' ||
-                            game.type === 'connection'
-                            ? game.type + '_round'
-                            : game.type === 'bluff'
-                              ? 'bluff_round'
-                              : game.type === 'tribunal'
-                                ? 'tribunal_round'
-                                : game.type === 'phrase'
-                                  ? 'phrase_round'
-                                  : game.type === 'drawing'
-                                    ? 'drawing_round'
-                                    : game.type === 'mini_games'
-                                      ? 'mini_round'
-                                      : game.type === 'quiz'
-                                        ? 'quiz_round'
-                                        : 'blind_round',
-                        {
-                            number:
-                                game.type === 'drawing'
-                                    ? game.round.tour
-                                    : game.round.number,
-                            total: game.round.total,
-                        },
-                    )
+                    t(roundLabel, {
+                        number:
+                            game.type === 'drawing'
+                                ? game.round.tour
+                                : game.round.number,
+                        total: game.round.total,
+                    })
                 }}
             </p>
             <button
@@ -242,10 +232,7 @@ const answerSections = computed(() =>
             v-if="game.type === 'chain' && game.phase !== 'results'"
             v-show="game.phase !== 'paused' && game.phase !== 'resuming'"
             :game="game"
-            :room="room"
-            :phone="phone"
-            :busy="busy"
-            :connected="connected"
+            v-bind="playerContext"
             :send="sendChain"
         />
         <PhrasePlay
@@ -254,10 +241,7 @@ const answerSections = computed(() =>
                 !['results', 'paused', 'resuming'].includes(game.phase)
             "
             :game="game"
-            :room="room"
-            :phone="phone"
-            :busy="busy"
-            :connected="connected"
+            v-bind="playerContext"
             :send="sendPhrase"
         />
         <h1
@@ -335,10 +319,7 @@ const answerSections = computed(() =>
         <DrawingPlay
             v-else-if="game.type === 'drawing'"
             :game="game"
-            :room="room"
-            :phone="phone"
-            :busy="busy"
-            :connected="connected"
+            v-bind="playerContext"
             :server-now="serverNow"
             :send="sendDrawing"
         />
@@ -351,30 +332,21 @@ const answerSections = computed(() =>
             :effects="effects"
             :concealed="concealed"
             :game="game"
-            :room="room"
-            :phone="phone"
-            :busy="busy"
-            :connected="connected"
+            v-bind="playerContext"
             :server-now="serverNow"
             @answer="choose"
         />
         <BluffGamePlay
             v-else-if="game.type === 'bluff'"
             :game="game"
-            :room="room"
-            :phone="phone"
-            :busy="busy"
-            :connected="connected"
+            v-bind="playerContext"
             :server-now="serverNow"
             :send="sendBluff"
         />
         <TribunalGamePlay
             v-else-if="game.type === 'tribunal'"
             :game="game"
-            :room="room"
-            :phone="phone"
-            :busy="busy"
-            :connected="connected"
+            v-bind="playerContext"
             :server-now="serverNow"
             :send="sendTribunal"
             :seconds="timerValue"
@@ -386,10 +358,7 @@ const answerSections = computed(() =>
                 game.type === 'connection'
             "
             :game="game"
-            :room="room"
-            :phone="phone"
-            :busy="busy"
-            :connected="connected"
+            v-bind="playerContext"
             :server-now="serverNow"
             :send="sendMini"
             @answer="emit('answer', $event)"

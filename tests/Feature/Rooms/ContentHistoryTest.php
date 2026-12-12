@@ -79,3 +79,19 @@ it('prefers unseen content even after the chief authorizes repeats', function ()
         }
     }
 });
+
+it('counts available items in one snapshot and records a batch with a single write', function () {
+    [$packs] = historyCatalog();
+    $room = openRoom();
+    $catalog = app(RoomContentCatalog::class);
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $before = $catalog->availability($room, ContentType::Drawing, []);
+    $catalog->reveal($room, ContentType::Drawing, $packs, 3);
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+    expect($before)->toBe(['total' => 3, 'unseen' => 3])
+        ->and($catalog->availability($room, ContentType::Drawing, []))->toBe(['total' => 3, 'unseen' => 0])
+        ->and($queries->filter(fn ($sql) => str_starts_with($sql, 'insert ignore into `room_content_history`')))->toHaveCount(1)
+        ->and($queries->filter(fn ($sql) => str_starts_with($sql, 'select') && str_contains($sql, 'from `contents`')))->toHaveCount(2);
+});

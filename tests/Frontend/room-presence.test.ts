@@ -139,3 +139,16 @@ test('an online signal during an action becomes one immediate trailing read', ()
     room.finish();
     expect(room.delays()).toEqual([2000]);
 });
+
+test('a replaced retry does not mute the next realtime invalidation', () => {
+    const room = setup();
+    room.presence.resume();
+    room.finish(false);
+    room.tick();
+    const action = room.requests.begin(false)!;
+    room.finish(false);
+    room.requests.finish(action);
+    room.presence.settled();
+    room.presence.invalidate();
+    expect(room.delays()).toEqual([150]);
+});

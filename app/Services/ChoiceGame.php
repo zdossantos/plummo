@@ -87,12 +87,12 @@ final class ChoiceGame implements AcceptsChoice
     {
         $state = $game->state;
         if ($state['phase'] === 'answer') {
-            $waiting = $online->filter(fn (RoomPlayer $player) => $this->eligible($player, $state) && ! isset($state['round']['answers'][$player->id]));
+            $waiting = $online->filter(fn (RoomPlayer $player) => $player->eligibleForRound($state) && ! isset($state['round']['answers'][$player->id]));
             if ($state['deadline'] <= $this->engine->time() || $waiting->isEmpty()) {
                 $this->finishRound($room, $game);
             }
         } elseif ($state['phase'] === 'reveal' && $state['deadline'] <= $this->engine->time()) {
-            $targetReached = $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target;
+            $targetReached = $room->targetReached();
             if ($state['number'] >= $game->settings['rounds'] || $targetReached) {
                 app(GameAudio::class)->retire($state['round']['payload']['audio_path'] ?? null);
                 $state['phase'] = 'results';
@@ -105,20 +105,13 @@ final class ChoiceGame implements AcceptsChoice
         return $game;
     }
 
-    /** @param array<string,mixed> $state */
-    private function eligible(RoomPlayer $player, array $state): bool
-    {
-        return $player->connected() && in_array($player->id, $state['round']['participants'], true)
-            && ! in_array($player->id, $state['excluded'] ?? [], true);
-    }
-
     public function answer(Room $room, RoomPlayer $player, int $gameId, int $roundNumber, int $choice): void
     {
         $game = $this->engine->tick($room);
         abort_unless($game !== null && $game->id === $gameId && $game->state['number'] === $roundNumber && $game->state['phase'] === 'answer', 409);
         abort_unless(in_array($game->type, ['quiz', 'blind_test'], true), 409);
         $state = $game->state;
-        abort_unless($this->eligible($player, $state), 403);
+        abort_unless($player->eligibleForRound($state), 403);
         abort_if(isset($state['round']['answers'][$player->id]), 409);
         $state['round']['answers'][$player->id] = ['choice' => $choice, 'at' => $this->engine->time()];
         $this->engine->save($game, ['state' => $state]);
@@ -128,18 +121,8 @@ final class ChoiceGame implements AcceptsChoice
     private function finishRound(Room $room, Game $game): void
     {
         $state = $game->state;
-        $correctChoice = (int) $state['round']['payload']['correct'];
-        $correct = collect($game->answers())->filter(fn ($answer) => ($answer['choice'] ?? null) === $correctChoice)->sortBy('at');
-        $rank = 1;
-        foreach ($correct->groupBy(fn ($answer) => sprintf('%.6f', $answer['at']), true) as $tied) {
-            $points = app(Scoring::class)->rapid(count($state['round']['participants']), $rank, $tied->count());
-            foreach ($tied as $id => $answer) {
-                $state['round']['awards'][$id] = $points;
-                $state['scores'][$id] = ($state['scores'][$id] ?? 0) + $points;
-                $room->players()->whereKey($id)->increment('score', $points);
-            }
-            $rank += $tied->count();
-        }
+        $state['round']['awards'] = app(Scoring::class)->rapidAwards($state['round']);
+        $room->creditRound($state);
         app(PartyService::class)->scored($room, $game, $state['round']);
         $state['phase'] = 'reveal';
         $state['deadline'] = $this->engine->time() + 3;
@@ -156,7 +139,7 @@ final class ChoiceGame implements AcceptsChoice
             'id' => $game->id,
             'settings' => $game->settings,
             'exhausted' => $state['exhausted'] ?? false,
-            'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target,
+            'targetReached' => $game->status === 'finished' && $room->targetReached(),
             'type' => $game->type,
             'phase' => $state['phase'],
             'deadline' => $state['deadline'],
@@ -172,7 +155,7 @@ final class ChoiceGame implements AcceptsChoice
                 'awards' => $revealed ? $round['awards'] : [],
             ],
             'me' => $me === null ? null : [
-                'eligible' => $this->eligible($me, $state),
+                'eligible' => $me->eligibleForRound($state),
                 'answered' => isset($round['answers'][$me->id]),
                 'choice' => $round['answers'][$me->id]['choice'] ?? null,
                 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null,

@@ -108,36 +108,27 @@ export function useRoom(
             if (stopped || !requests.current(ticket)) return false;
             ticket.controller.signal.throwIfAborted();
             connected.value = online.value && response.status < 500;
-            if (response.status === 404) {
-                errorAction = action;
-                closed.value = true;
-                error.value = t('closed');
-                return false;
-            }
-            if (response.status === 410) {
-                errorAction = action;
-                closed.value = true;
-                error.value = t('removed_from_room');
-                return false;
-            }
-            if (response.status === 403) {
-                errorAction = action;
-                error.value = t('forbidden');
-                return false;
-            }
-            if (response.status === 422) {
-                const data = await response.json();
-                ticket.controller.signal.throwIfAborted();
-                if (!requests.current(ticket)) return false;
-                errors.value = data.errors;
-                errorAction = action;
-                error.value =
-                    Object.values(errors.value).flat()[0] ?? t('room_error');
-                return false;
-            }
             if (!response.ok) {
+                const { status } = response;
+                if (status === 422) {
+                    const data = await response.json();
+                    ticket.controller.signal.throwIfAborted();
+                    if (!requests.current(ticket)) return false;
+                    errors.value = data.errors;
+                    error.value =
+                        Object.values(errors.value).flat()[0] ??
+                        t('room_error');
+                } else if (status === 404 || status === 410) {
+                    closed.value = true;
+                    error.value = t(
+                        status === 404 ? 'closed' : 'removed_from_room',
+                    );
+                } else {
+                    error.value = t(
+                        status === 403 ? 'forbidden' : 'room_error',
+                    );
+                }
                 errorAction = action;
-                error.value = t('room_error');
                 return false;
             }
             if (response.status === 204) {

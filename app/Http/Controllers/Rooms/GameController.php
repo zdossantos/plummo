@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Rooms;
 
 use App\Enums\ContentType;
-use App\Http\Controllers\Controller;
 use App\Models\Room;
+use App\Models\RoomPlayer;
 use App\Services\BlindChoices;
 use App\Services\BluffGame;
 use App\Services\ContentCatalog;
@@ -16,63 +16,56 @@ use App\Services\MiniGameScenes;
 use App\Services\RoomContentCatalog;
 use App\Services\RoomService;
 use App\Services\TribunalGame;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-class GameController extends Controller
+class GameController extends RoomActionController
 {
-    public function __construct(private RoomService $rooms, private GameEngine $games) {}
+    public function __construct(RoomService $rooms, private GameEngine $games)
+    {
+        parent::__construct($rooms);
+    }
 
     public function store(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
             $this->rooms->requireChief($room, $player);
             $settings = GameSetup::normalize($request->validate(GameSetup::rules($request, true)));
             $this->games->start($room, $settings);
-
-            return response()->json($this->rooms->state($room, $player), 201);
-        });
+        }, 201);
     }
 
     public function setup(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
             $this->rooms->requireChief($room, $player);
             abort_if($room->party !== null || $this->games->active($room) !== null, 409);
             $settings = GameSetup::normalize($request->validate(GameSetup::rules($request, false)));
             app(GameSetup::class)->configure($room, $settings);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function ready(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
             abort_unless($player->connected(), 403);
             abort_if($room->party !== null || $this->games->active($room) !== null || $room->game_setup === null, 409);
             $values = $request->validate(['ready' => ['required', 'boolean'], 'revision' => ['required', 'integer', 'min:0']]);
             abort_unless($values['revision'] === $room->setup_revision, 409);
             $player->update(['ready_revision' => $values['ready'] ? $room->setup_revision : null]);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function options(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
+        return $this->rooms->locked($code, function (Room $room, Collection $players) use ($request): JsonResponse {
             $this->rooms->requireChief($room, $this->rooms->requirePlayer($room, $request));
             $packs = $request->validate(['type' => ['sometimes', 'in:'.implode(',', GameModes::types())], 'packs' => ['sometimes', 'array', 'max:3'], 'packs.*' => ['integer', 'distinct', 'exists:packs,id']]);
-            $connected = $room->players()->get()->filter(fn ($player) => $player->connected())->count();
-            $games = array_values(array_filter(GameModes::types(), fn ($game) => $connected >= match ($game) {
-                'drawing', 'connection' => 2, 'phrase', 'tribunal', 'bluff', 'social', 'affinity','confession' => 3, 'impostor', 'chain' => 4, default => 1
-            }));
+            $connected = $players->filter(fn (RoomPlayer $player) => $player->connected())->count();
+            $games = array_values(array_filter(GameModes::types(), fn ($game) => $connected >= GameModes::minimum($game)));
             if (in_array($packs['type'] ?? '', ['chain', 'confession', 'connection'], true)) {
                 return response()->json(['games' => $games, 'connectedPlayers' => $connected, 'packs' => [], 'availability' => null, 'distinctSongs' => null]);
             }
@@ -90,26 +83,20 @@ class GameController extends Controller
 
     public function recover(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
             $this->rooms->requireChief($room, $player);
             $settings = $request->validate(['packs' => ['present', 'array', 'max:3'], 'packs.*' => ['integer', 'distinct', 'exists:packs,id'], 'allow_repeats' => ['required', 'boolean']]);
             $this->games->recover($room, $settings);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function answer(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
             $values = $request->validate(['choice' => ['required', 'integer', 'min:0', 'max:'.(match ($this->games->active($room)?->type) {
                 'social', 'affinity', 'impostor' => 8, 'blind_test' => 7, 'mini_games','confession' => 11, default => 3
-            })], 'game_id' => ['required', 'integer', 'min:1'], 'round' => ['required', 'integer', 'min:1']]);
+            })], ...self::ROUND_RULES]);
             $this->games->answer($room, $player, $values['choice'], $values['game_id'], $values['round']);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
@@ -117,16 +104,13 @@ class GameController extends Controller
     {
         abort_unless(in_array($action, ['write', 'vote'], true), 404);
 
-        return $this->rooms->locked($code, function (Room $room) use ($request, $action): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
-            $values = $request->validate(['game_id' => ['required', 'integer', 'min:1'], 'round' => ['required', 'integer', 'min:1'], 'text' => ['nullable', 'string', 'max:120'], 'submit' => [$action === 'write' ? 'required' : 'nullable', 'boolean'], 'choice' => [$action === 'vote' ? 'required' : 'nullable', 'uuid']]);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request, $action): void {
+            $values = $request->validate([...self::ROUND_RULES, 'text' => ['nullable', 'string', 'max:120'], 'submit' => [$action === 'write' ? 'required' : 'nullable', 'boolean'], 'choice' => [$action === 'vote' ? 'required' : 'nullable', 'uuid']]);
             if ($action === 'write') {
                 app(BluffGame::class)->write($room, $player, $values['text'] ?? '', $values['submit'], $values['game_id'], $values['round']);
             } else {
                 app(BluffGame::class)->vote($room, $player, $values['choice'], $values['game_id'], $values['round']);
             }
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
@@ -134,23 +118,17 @@ class GameController extends Controller
     {
         abort_unless(in_array($action, ['finish', 'vote'], true), 404);
 
-        return $this->rooms->locked($code, function (Room $room) use ($request, $action): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
-            $values = $request->validate(['game_id' => ['required', 'integer', 'min:1'], 'round' => ['required', 'integer', 'min:1'], 'choice' => [$action === 'vote' ? 'required' : 'nullable', 'integer', 'min:0', 'max:1']]);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request, $action): void {
+            $values = $request->validate([...self::ROUND_RULES, 'choice' => [$action === 'vote' ? 'required' : 'nullable', 'integer', 'min:0', 'max:1']]);
             app(TribunalGame::class)->action($room, $player, $values['game_id'], $values['round'], $action, $values['choice'] ?? null);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function miniWrite(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
-            $values = $request->validate(['game_id' => ['required', 'integer', 'min:1'], 'round' => ['required', 'integer', 'min:1'], 'text' => ['nullable', 'string', 'max:80'], 'submit' => ['required', 'boolean']]);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
+            $values = $request->validate([...self::ROUND_RULES, 'text' => ['nullable', 'string', 'max:80'], 'submit' => ['required', 'boolean']]);
             app(MiniGames::class)->write($room, $player, $values['game_id'], $values['round'], $values['text'] ?? '', $values['submit']);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
@@ -171,13 +149,10 @@ class GameController extends Controller
     {
         abort_unless(in_array($action, ['pause', 'resume', 'stop', 'lobby'], true), 404);
 
-        return $this->rooms->locked($code, function (Room $room) use ($request, $action): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($action): void {
             $this->rooms->requireChief($room, $player);
             abort_if($room->party !== null && $action === 'lobby', 409);
             $this->games->control($room, $action);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 }

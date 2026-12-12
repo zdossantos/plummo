@@ -43,6 +43,13 @@ class RoomPlayer extends Model
         ];
     }
 
+    /** @param array<string, mixed> $state */
+    public function eligibleForRound(array $state): bool
+    {
+        return $this->connected() && in_array($this->id, $state['round']['participants'] ?? [], true)
+            && ! in_array($this->id, $state['excluded'] ?? [], true);
+    }
+
     public function connected(): bool
     {
         return $this->left_at === null && ! $this->waiting && $this->disconnected_at === null;

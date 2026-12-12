@@ -9,7 +9,7 @@ import variants from './presenterVariants.json';
 import type { PresenterEvent } from './presenterEvents';
 
 export const cooldown = { quiet: 45000, normal: 18000, wild: 7500 };
-export type PresenterLevel = 'off' | keyof typeof cooldown;
+type PresenterLevel = 'off' | keyof typeof cooldown;
 type Manifest = Record<string, { text: string; durationMs: number }>;
 export const voiceFolder = '/audio/presenter/fr';
 

@@ -11,36 +11,32 @@ use Illuminate\Validation\ValidationException;
 
 class TribunalGame implements GameMode
 {
-    /** @return list<int> */
-    private function players(Room $room): array
-    {
-        return array_values($room->players()->orderBy('id')->get()->filter(fn (RoomPlayer $p) => $p->connected())->map(fn (RoomPlayer $player) => $player->id)->all());
-    }
-
     /** @param array<string, mixed> $settings */
     public function start(Room $room, array $settings): Game
     {
-        if (count($this->players($room)) < 3) {
+        $online = $room->connectedPlayers();
+        if ($online->count() < GameModes::minimum('tribunal')) {
             throw ValidationException::withMessages(['type' => __('rooms.tribunal_minimum')]);
         }
         $counts = app(RoomContentCatalog::class)->availability($room, ContentType::Tribunal, $settings['packs']);
-        $required = ($settings['allow_repeats'] ?? false) ? 1 : count($this->players($room)) * $settings['rounds'];
+        $required = ($settings['allow_repeats'] ?? false) ? 1 : $online->count() * $settings['rounds'];
         if (($settings['allow_repeats'] ?? false) ? $counts['total'] < $required : $counts['unseen'] < $required) {
             throw ValidationException::withMessages(['packs' => __('rooms.contents_exhausted')]);
         }
         $game = Game::create(['room_id' => $room->id, 'type' => 'tribunal', 'settings' => $settings, 'state' => ['scores' => [], 'number' => 0, 'tour' => 0, 'queue' => []]]);
-        $this->next($room, $game);
+        $this->next($room, $game, $online);
 
         app(PartyMemories::class)->assignDebate($room, $game);
 
         return $game;
     }
 
-    private function next(Room $room, Game $game): void
+    /** @param Collection<int, RoomPlayer> $online */
+    private function next(Room $room, Game $game, Collection $online): void
     {
         $state = $game->state;
-        $players = $this->players($room);
-        if (count($players) < 3) {
+        $players = $online->modelKeys();
+        if (count($players) < GameModes::minimum('tribunal')) {
             if (($state['phase'] ?? null) !== 'waiting') {
                 $state['phase'] = 'waiting';
                 $state['deadline'] = app(GameEngine::class)->time();
@@ -96,12 +92,6 @@ class TribunalGame implements GameMode
     }
 
     /** @param array<string, mixed> $state */
-    private function eligible(RoomPlayer $player, array $state): bool
-    {
-        return $player->connected() && in_array($player->id, $state['round']['participants'] ?? [], true) && ! in_array($player->id, $state['excluded'] ?? [], true);
-    }
-
-    /** @param array<string, mixed> $state */
     private function speaker(array $state, string $phase): ?int
     {
         if (! in_array($phase, ['speaking_first', 'speaking_second'], true)) {
@@ -139,21 +129,21 @@ class TribunalGame implements GameMode
             }
         }
         if ($phase === 'waiting') {
-            $this->next($room, $game);
+            $this->next($room, $game, $online);
         } elseif (in_array($phase, ['preparing', 'speaking_first', 'speaking_second'], true) && $state['deadline'] <= app(GameEngine::class)->time()) {
             $this->advance($game);
         } elseif ($phase === 'voting') {
-            $waiting = $online->filter(fn (RoomPlayer $p) => $this->eligible($p, $state) && ! in_array($p->id, $state['round']['advocates'], true) && ! isset($state['round']['votes'][$p->id]));
+            $waiting = $online->filter(fn (RoomPlayer $p) => $p->eligibleForRound($state) && ! in_array($p->id, $state['round']['advocates'], true) && ! isset($state['round']['votes'][$p->id]));
             if ($waiting->isEmpty() || $state['deadline'] <= app(GameEngine::class)->time()) {
                 $this->finish($room, $game);
             }
         } elseif ($phase === 'reveal' && $state['deadline'] <= app(GameEngine::class)->time()) {
             app(PartyMemories::class)->closeDebate($room, $game);
-            if ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target) {
+            if ($room->targetReached()) {
                 $state['phase'] = 'results';
                 app(GameEngine::class)->save($game, ['state' => $state, 'status' => 'finished']);
             } else {
-                $this->next($room, $game);
+                $this->next($room, $game, $online);
             }
         }
 
@@ -165,7 +155,7 @@ class TribunalGame implements GameMode
         $game = app(GameEngine::class)->tick($room);
         abort_unless($game !== null && $game->status === 'active' && $game->type === 'tribunal' && $game->id === $id && $game->state['number'] === $number, 409);
         $state = $game->state;
-        abort_unless($this->eligible($player, $state), 403);
+        abort_unless($player->eligibleForRound($state), 403);
         if ($action === 'finish') {
             abort_unless(in_array($state['phase'], ['speaking_first', 'speaking_second'], true), 409);
             abort_unless($this->speaker($state, $state['phase']) === $player->id, 403);
@@ -187,11 +177,8 @@ class TribunalGame implements GameMode
             $count = count(array_filter($state['round']['votes'], fn ($vote) => $vote === $choice));
             $points = app(Scoring::class)->votes($count);
             $state['round']['awards'][$id] = $points;
-            $state['scores'][$id] += $points;
-            if ($points > 0) {
-                $room->players()->whereKey($id)->increment('score', $points);
-            }
         }
+        $room->creditRound($state);
         $state['phase'] = 'reveal';
         $state['deadline'] = app(GameEngine::class)->time() + 6;
         app(GameEngine::class)->save($game, ['state' => $state]);
@@ -207,9 +194,9 @@ class TribunalGame implements GameMode
         $revealed = in_array($phase, ['reveal', 'results'], true);
         $speaker = $this->speaker($state, $phase);
         $counts = array_map(fn ($choice) => count(array_filter($round['votes'], fn ($vote) => $vote === $choice)), [0, 1]);
-        $eligible = $me !== null && $this->eligible($me, $state);
+        $eligible = $me !== null && $me->eligibleForRound($state);
         $camp = $me === null ? false : array_search($me->id, $round['advocates'], true);
 
-        return ['id' => $game->id, 'type' => 'tribunal', 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target, 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => ['number' => $state['number'], 'total' => $state['number'] + count($state['queue']), 'tour' => $state['tour'], 'tours' => $game->settings['rounds'], 'exhibit' => $screen && $exhibit ? ['strokes' => $exhibit['strokes'], 'height' => $exhibit['height']] : null, 'question' => $exhibit ? __('memories.exhibit', ['word' => $exhibit['word']]) : ($round['question'] ?? __('tribunal.topics.'.$round['topic'])), 'advocates' => $round['advocates'], 'speakerId' => $speaker, 'votes' => $revealed && ! $round['canceled'] ? $round['votes'] : [], 'counts' => $revealed && ! $round['canceled'] ? $counts : [], 'awards' => $revealed ? $round['awards'] : [], 'canceled' => $round['canceled']], 'me' => $me === null ? null : ['eligible' => $eligible, 'camp' => $camp === false ? null : $camp, 'canSpeak' => $eligible && $speaker === $me->id && $state['phase'] === $phase, 'canVote' => $eligible && $camp === false && $state['phase'] === 'voting', 'answered' => isset($round['votes'][$me->id]), 'choice' => $round['votes'][$me->id] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
+        return ['id' => $game->id, 'type' => 'tribunal', 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->targetReached(), 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => ['number' => $state['number'], 'total' => $state['number'] + count($state['queue']), 'tour' => $state['tour'], 'tours' => $game->settings['rounds'], 'exhibit' => $screen && $exhibit ? ['strokes' => $exhibit['strokes'], 'height' => $exhibit['height']] : null, 'question' => $exhibit ? __('memories.exhibit', ['word' => $exhibit['word']]) : ($round['question'] ?? __('tribunal.topics.'.$round['topic'])), 'advocates' => $round['advocates'], 'speakerId' => $speaker, 'votes' => $revealed && ! $round['canceled'] ? $round['votes'] : [], 'counts' => $revealed && ! $round['canceled'] ? $counts : [], 'awards' => $revealed ? $round['awards'] : [], 'canceled' => $round['canceled']], 'me' => $me === null ? null : ['eligible' => $eligible, 'camp' => $camp === false ? null : $camp, 'canSpeak' => $eligible && $speaker === $me->id && $state['phase'] === $phase, 'canVote' => $eligible && $camp === false && $state['phase'] === 'voting', 'answered' => isset($round['votes'][$me->id]), 'choice' => $round['votes'][$me->id] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
     }
 }

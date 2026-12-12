@@ -69,8 +69,9 @@ export class RoomPresence {
             this.arm(this.retryDelay);
             return;
         }
-        if (presenceSucceeded) this.retryDelay = 0;
         if (this.cancel) return;
+        // A fresh snapshot or a player action replacing a retry ends the backoff.
+        this.retryDelay = 0;
         this.arm(this.dirty ? 150 : this.drawing() ? 300 : 2000);
     }
 }

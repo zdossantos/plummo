@@ -4,23 +4,22 @@ namespace App\Http\Controllers\Rooms;
 
 use App\Events\RoomChanged;
 use App\Models\Room;
+use App\Models\RoomPlayer;
 use App\Services\GameEngine;
 use App\Services\PartyExtras;
 use App\Services\PartyMemories;
 use App\Services\PartyProgram;
 use App\Services\PartyService;
-use App\Services\RoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class PartyController
+class PartyController extends RoomActionController
 {
-    public function __invoke(Request $request, string $code, RoomService $rooms): JsonResponse
+    public function __invoke(Request $request, string $code): JsonResponse
     {
         $action = $request->validate(['action' => 'required|string|max:60'])['action'];
 
-        return $rooms->locked($code, function (Room $room) use ($request, $action, $rooms): JsonResponse {
-            $player = $rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request, $action): void {
             abort_unless($player->connected(), 403);
             if ($action === 'extra_predict') {
                 $data = $request->validate(['id' => 'required|uuid', 'game_id' => 'required|integer', 'pick' => 'required|integer|min:1']);
@@ -39,8 +38,6 @@ class PartyController
             if (config('broadcasting.default') !== 'null') {
                 event(new RoomChanged($room->code));
             }
-
-            return response()->json($rooms->state($room, $player));
         });
     }
 }

@@ -24,7 +24,12 @@ class RoomContentCatalog
             $query->whereRelation('tags', 'name', 'plummo-family');
         }
 
-        return ['total' => (clone $query)->count(), 'unseen' => $query->whereNotIn('contents.id', $this->history($room))->count()];
+        $counts = $query->leftJoin('room_content_history as seen', fn ($join) => $join
+            ->on('seen.content_id', '=', 'contents.id')->where('seen.room_id', $room->id))
+            ->selectRaw('COUNT(*) AS total, COUNT(*) - COUNT(seen.content_id) AS unseen')
+            ->toBase()->first();
+
+        return ['total' => (int) $counts->total, 'unseen' => (int) $counts->unseen];
     }
 
     /** Select and record exactly the contents that are being revealed by a game.
@@ -52,9 +57,10 @@ class RoomContentCatalog
             if ($contents->count() !== $count) {
                 throw ValidationException::withMessages(['packs' => __('rooms.contents_exhausted')]);
             }
-            foreach ($contents as $content) {
-                DB::table('room_content_history')->insertOrIgnore(['room_id' => $locked->id, 'content_id' => $content->id, 'revealed_at' => now()]);
-            }
+            $revealedAt = now();
+            DB::table('room_content_history')->insertOrIgnore($contents->map(fn (Content $content) => [
+                'room_id' => $locked->id, 'content_id' => $content->id, 'revealed_at' => $revealedAt,
+            ])->all());
 
             return $contents;
         }, 3);

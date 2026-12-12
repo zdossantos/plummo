@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useMediaQuery } from '@vueuse/core';
 import {
     Gamepad2,
     SlidersHorizontal,
@@ -9,13 +8,7 @@ import {
     DoorOpen,
     ArrowLeft,
 } from '@lucide/vue';
-import {
-    Drawer,
-    DrawerContent,
-    DrawerTitle,
-    DrawerDescription,
-    DrawerClose,
-} from '@/components/ui/drawer';
+import RoomDrawer from '@/components/RoomDrawer.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
 const view = defineModel<string>({ required: true });
@@ -24,7 +17,6 @@ defineProps<{ session: boolean; chat: boolean; chatEnabled?: boolean }>();
 const { t } = useTranslations('interface');
 const rooms = useTranslations('rooms');
 const open = ref(false);
-const desktop = useMediaQuery('(min-width: 768px)');
 function choose(next: string) {
     if (next === 'chat') emit('chat');
     else view.value = next;
@@ -58,40 +50,30 @@ function choose(next: string) {
             @click="choose('chat')"
             ><MessageCircle /><span>{{ t('chat') }}</span></Button
         >
-        <Drawer
+        <RoomDrawer
             v-model:open="open"
-            :swipe-direction="desktop ? 'right' : 'down'"
+            :title="t('controls')"
+            :description="t('controls_hint')"
+            content-class="command-drawer"
+            hidden-description
         >
-            <DrawerContent v-if="open" class="game-drawer command-drawer">
-                <DrawerTitle>{{ t('controls') }}</DrawerTitle>
-                <DrawerDescription class="sr-only">{{
-                    t('controls_hint')
-                }}</DrawerDescription>
-                <div class="command-grid">
-                    <Button class="command-play" @click="choose('play')"
-                        ><Gamepad2 />{{ t('play') }}</Button
-                    >
-                    <Button
-                        v-if="session"
-                        variant="outline"
-                        @click="choose('settings')"
-                        ><SlidersHorizontal />{{
-                            rooms.t('setup_scores')
-                        }}</Button
-                    >
-                    <Button variant="outline" @click="choose('ranking')"
-                        ><Trophy />{{ rooms.t('ranking') }}</Button
-                    >
-                    <Button variant="outline" @click="choose('more')"
-                        ><DoorOpen />{{ t('more') }}</Button
-                    >
-                </div>
-                <DrawerClose as-child
-                    ><Button variant="secondary">{{
-                        t('close')
-                    }}</Button></DrawerClose
+            <div class="command-grid">
+                <Button class="command-play" @click="choose('play')"
+                    ><Gamepad2 />{{ t('play') }}</Button
                 >
-            </DrawerContent>
-        </Drawer>
+                <Button
+                    v-if="session"
+                    variant="outline"
+                    @click="choose('settings')"
+                    ><SlidersHorizontal />{{ rooms.t('setup_scores') }}</Button
+                >
+                <Button variant="outline" @click="choose('ranking')"
+                    ><Trophy />{{ rooms.t('ranking') }}</Button
+                >
+                <Button variant="outline" @click="choose('more')"
+                    ><DoorOpen />{{ t('more') }}</Button
+                >
+            </div>
+        </RoomDrawer>
     </div>
 </template>

@@ -2415,21 +2415,6 @@
     pointer-events: none;
     animation: bonus-walk 8s ease-in-out both;
 }
-.bonus-warning {
-    position: absolute;
-    left: 10%;
-    right: 10%;
-    top: 52px;
-    padding: 7px 12px;
-    background: #f3e779;
-    color: #241630;
-    border: 2px solid #1c102b;
-    border-radius: 14px;
-    font-size: 11px;
-    font-weight: 800;
-    pointer-events: none;
-    z-index: 2;
-}
 .bonus-canvas {
     position: relative;
     min-height: 0;
@@ -2812,36 +2797,13 @@
     grid-column: span 2;
     min-width: 0;
 }
-.drawing-tool-picker,
 .drawing-palette {
     grid-column: 1 / -1;
     display: grid;
     gap: 8px;
 }
-.drawing-tool-picker {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .drawing-palette {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-.drawing-tool-picker button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 4px;
-    height: 38px;
-    font-size: 11px;
-}
-.drawing-tool-picker button[aria-pressed='true'] {
-    background: var(--primary);
-    outline: 2px solid var(--paper);
-    outline-offset: 2px;
-}
-.drawing-tool-picker svg {
-    width: 18px;
-    height: 18px;
-    flex: none;
 }
 .drawing-tools .drawing-palette button {
     display: grid;
@@ -2860,9 +2822,6 @@
     width: 20px;
     height: 20px;
     stroke-width: 3;
-}
-.viewport-shell[data-compact] .drawing-tool-picker button {
-    height: 30px;
 }
 .viewport-shell[data-compact] .drawing-tools .drawing-palette button {
     height: 26px;
@@ -2886,9 +2845,6 @@
     .drawing-tools input[type='range'] {
         width: 50px;
         min-width: 0;
-    }
-    .drawing-tool-picker button {
-        height: 30px;
     }
     .drawing-tools .drawing-palette button {
         height: 26px;
@@ -3982,8 +3938,7 @@
     border-style: dashed;
     box-shadow: none;
 }
-.game-panel > .text-reader-trigger,
-.bluff-stage > .text-reader-trigger {
+.game-panel > .text-reader-trigger {
     align-self: center;
     flex: none;
     position: static;

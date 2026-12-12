@@ -3,21 +3,18 @@
 namespace App\Http\Controllers\Rooms;
 
 use App\Events\RoomChanged;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\PlayerAppearanceRequest;
 use App\Models\Room;
+use App\Models\RoomPlayer;
 use App\Services\GameEngine;
 use App\Services\PartyMemories;
-use App\Services\RoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
-class PlayerController extends Controller
+class PlayerController extends RoomActionController
 {
-    public function __construct(private RoomService $rooms) {}
-
     public function store(PlayerAppearanceRequest $request, string $code): JsonResponse
     {
         return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
@@ -29,67 +26,54 @@ class PlayerController extends Controller
 
     public function update(PlayerAppearanceRequest $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
+            abort_if($player->left_at !== null, 403);
             $player->update($request->validated());
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function presence(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player): void {
             if ($player->left_at === null) {
                 $this->rooms->returnPlayer($room, $player);
             }
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function returnToRoom(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->returnPlayer($room, $this->rooms->requirePlayer($room, $request));
-
-            return response()->json($this->rooms->state($room, $player));
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player): void {
+            $this->rooms->returnPlayer($room, $player);
         });
     }
 
     public function leave(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player): void {
             app(PartyMemories::class)->forget($room, $player->id);
             $player->update(['left_at' => now(), 'waiting' => false, 'ready_revision' => null]);
             app(GameEngine::class)->withdraw($room, $player);
             $this->rooms->refreshPresence($room);
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function chief(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $this->rooms->requireChief($room, $this->rooms->requirePlayer($room, $request));
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
+            $this->rooms->requireChief($room, $player);
             $request->validate(['playerId' => ['required', 'integer']], ['playerId.*' => __('rooms.invalid_target')]);
             $target = $room->players()->find($request->integer('playerId'));
-            if ($target === null || ! $target->connected()) {
+            if ($target === null || $target->is($player) || ! $target->connected()) {
                 throw ValidationException::withMessages(['playerId' => __('rooms.invalid_target')]);
             }
             $room->update(['owner_id' => $target->id]);
-
-            return response()->json($this->rooms->state($room, $this->rooms->recognized($room, $request)));
         });
     }
 
     public function moderation(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
-            $player = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($request): void {
             $this->rooms->requireChief($room, $player);
             $settings = $request->validate([
                 'entry_locked' => ['required_without:chat_enabled', 'boolean'],
@@ -102,15 +86,12 @@ class PlayerController extends Controller
             if ($room->wasChanged(['entry_locked', 'chat_enabled'])) {
                 event(new RoomChanged($room->code));
             }
-
-            return response()->json($this->rooms->state($room, $player));
         });
     }
 
     public function remove(Request $request, string $code, int $player): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request, $player): JsonResponse {
-            $chief = $this->rooms->requirePlayer($room, $request);
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $chief) use ($player): void {
             $this->rooms->requireChief($room, $chief);
             $target = $room->players()->find($player);
             if ($target === null || $target->id === $chief->id) {
@@ -126,8 +107,6 @@ class PlayerController extends Controller
                 app(GameEngine::class)->withdraw($room, $target);
                 event(new RoomChanged($room->code));
             }
-
-            return response()->json($this->rooms->state($room, $chief));
         });
     }
 

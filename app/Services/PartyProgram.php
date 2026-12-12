@@ -99,13 +99,7 @@ class PartyProgram
     private function capacity(Room $room, int $count, array $settings, bool $family = false): int
     {
         $type = $settings['type'];
-        $min = match ($type) {
-            'quiz', 'blind_test', 'mini_games' => 1,
-            'drawing', 'connection' => 2,
-            'impostor', 'chain' => 4,
-            default => 3,
-        };
-        if ($count < $min) {
+        if ($count < GameModes::minimum($type)) {
             return 0;
         }
         if ($type === 'mini_games') {

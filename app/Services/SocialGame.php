@@ -20,8 +20,8 @@ class SocialGame implements AcceptsChoice
     {
         $type = $settings['type'];
         $players = $this->players($room);
-        if (count($players) < $this->minimum($type)) {
-            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => $this->minimum($type)])]);
+        if (count($players) < GameModes::minimum($type)) {
+            throw ValidationException::withMessages(['players' => __('rooms.social_minimum', ['count' => GameModes::minimum($type)])]);
         }
         $total = $settings['rounds'] * ($type === 'affinity' ? count($players) : 1);
         $counts = app(RoomContentCatalog::class)->availability($room, ContentType::from($type), $settings['packs']);
@@ -34,11 +34,6 @@ class SocialGame implements AcceptsChoice
         return $game;
     }
 
-    private function minimum(string $type): int
-    {
-        return $type === 'impostor' ? 4 : 3;
-    }
-
     /** @return list<int> */
     private function players(Room $room): array
     {
@@ -49,7 +44,7 @@ class SocialGame implements AcceptsChoice
     {
         $players = $this->players($room);
         $state = $game->state;
-        if (count($players) < $this->minimum($game->type)) {
+        if (count($players) < GameModes::minimum($game->type)) {
             if (($state['phase'] ?? '') !== 'waiting') {
                 $state['phase'] = 'waiting';
                 app(GameEngine::class)->save($game, ['state' => $state]);
@@ -173,12 +168,9 @@ class SocialGame implements AcceptsChoice
                 }
             }
         }
-        foreach ($round['awards'] as $id => $points) {
-            $state['scores'][$id] += $points;
-            $room->players()->whereKey($id)->increment('score', $points);
-        }
         $round['votes'] = [];
         $state['round'] = $round;
+        $room->creditRound($state);
         $state['phase'] = 'reveal';
         $state['deadline'] = app(GameEngine::class)->time() + 6;
         app(GameEngine::class)->save($game, ['state' => $state]);
@@ -191,7 +183,7 @@ class SocialGame implements AcceptsChoice
         $round = $state['round'];
         $time = app(GameEngine::class)->time();
         if ($state['phase'] === 'waiting' || ($state['phase'] === 'reveal' && $state['deadline'] <= $time)) {
-            if ($state['number'] >= $state['total'] || ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target)) {
+            if ($state['number'] >= $state['total'] || $room->targetReached()) {
                 $state['phase'] = 'results';
                 app(GameEngine::class)->save($game, ['state' => $state, 'status' => 'finished']);
             } else {
@@ -209,7 +201,7 @@ class SocialGame implements AcceptsChoice
             app(GameEngine::class)->save($game, ['state' => $state]);
         }
         $active = array_diff($round['participants'], $excluded);
-        if (count($active) < $this->minimum($game->type)) {
+        if (count($active) < GameModes::minimum($game->type)) {
             $state['phase'] = 'waiting';
             $state['round']['votes'] = [];
             $state['round']['canceled'] = true;
@@ -244,7 +236,7 @@ class SocialGame implements AcceptsChoice
         $subject = $round['subject'] ?? null;
 
         return ['id' => $game->id, 'type' => $game->type, 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false,
-            'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target,
+            'targetReached' => $game->status === 'finished' && $room->targetReached(),
             'phase' => $phase, 'deadline' => $state['deadline'], 'scores' => $state['scores'],
             'round' => ['number' => $state['number'], 'total' => $state['total'], 'question' => $round['question'],
                 'candidates' => array_map(fn ($id) => in_array($id, $excluded, true) ? null : $id, $round['participants']),

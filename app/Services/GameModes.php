@@ -29,6 +29,11 @@ final class GameModes
         return array_keys(self::HANDLERS);
     }
 
+    public static function minimum(string $type): int
+    {
+        return config()->integer("game_modes.$type.minimum");
+    }
+
     public static function for(string $type): GameMode
     {
         return app(self::HANDLERS[$type] ?? throw new InvalidArgumentException('Unknown game mode.'));

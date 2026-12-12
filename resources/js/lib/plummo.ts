@@ -75,7 +75,7 @@ export function randomAppearance(
     };
 }
 
-export interface PlummoRig {
+interface PlummoRig {
     version: number;
     sourceHash: string;
     defs: string;

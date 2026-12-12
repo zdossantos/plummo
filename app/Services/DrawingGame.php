@@ -32,7 +32,7 @@ class DrawingGame implements GameMode
     public function start(Room $room, array $settings): Game
     {
         $players = $this->connected($room);
-        if (count($players) < 2) {
+        if (count($players) < GameModes::minimum('drawing')) {
             throw ValidationException::withMessages(['players' => __('rooms.drawing_minimum')]);
         }
         $counts = app(RoomContentCatalog::class)->availability($room, ContentType::Drawing, $settings['packs']);
@@ -139,7 +139,7 @@ class DrawingGame implements GameMode
         }
         if ($state['phase'] === 'reveal') {
             if ($state['deadline'] <= $this->time()) {
-                if ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target) {
+                if ($room->targetReached()) {
                     $state['phase'] = 'results';
                     $this->save($game, $state, 'finished');
                 } else {
@@ -380,7 +380,7 @@ class DrawingGame implements GameMode
         $revealed = in_array($state['phase'], ['reveal', 'results'], true) || ($state['previous_phase'] === 'reveal' && in_array($state['phase'], ['paused', 'resuming'], true));
         $artist = $me?->id === $round['artist'];
 
-        return ['id' => $game->id, 'type' => 'drawing', 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'settings' => $game->settings, 'scores' => $state['scores'], 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target,
+        return ['id' => $game->id, 'type' => 'drawing', 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'settings' => $game->settings, 'scores' => $state['scores'], 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->targetReached(),
             'round' => ['number' => $state['number'], 'total' => $game->settings['rounds'], 'tour' => $state['tour'], 'artistId' => $round['artist'], 'word' => $revealed ? $round['word'] : null, 'guesses' => array_map(fn ($guess) => [...$guess, 'text' => $guess['found'] && ! $revealed ? null : $guess['text']], $round['guesses'] ?? []), 'canvas' => $me === null || $artist ? array_map(fn ($stroke) => array_diff_key($stroke, array_flip(['input_color', 'input_width', 'input_points', 'clumsy'])), $round['canvas']) : [], 'canvasHeight' => $round['canvas_height'] ?? 600, 'revision' => $round['revision'], 'awards' => $round['awards']],
             'me' => $me === null ? null : ['eligible' => $this->eligible($me, $state), 'found' => isset($round['answers'][$me->id]), 'canGuess' => $round['word'] !== null && $this->eligible($me, $state) && ! isset($round['answers'][$me->id]) && in_array($state['phase'], ['drawing', 'artist_missing'], true), 'near' => $round['near'][$me->id] ?? false, 'points' => $round['awards'][$me->id] ?? 0, 'words' => $artist && ($state['phase'] === 'selecting' || ($state['phase'] === 'resuming' && $state['previous_phase'] === 'selecting')) ? $round['words'] : [], 'word' => $artist ? $round['word'] : null, 'canDraw' => $artist && $me->connected() && $state['phase'] === 'drawing', 'canSkip' => $me->connected() && ! $artist && $state['phase'] === 'artist_missing', 'votedSkip' => in_array($me->id, $round['votes'], true)]];
     }

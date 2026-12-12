@@ -17,6 +17,7 @@ uses(DatabaseTransactions::class);
 it('dispatches every playable mode through the same lifecycle and rejects unknown modes', function () {
     $expected = ['quiz', 'blind_test', 'drawing', 'phrase', 'mini_games', 'tribunal', 'bluff', 'social', 'affinity', 'impostor', 'chain', 'confession', 'connection'];
     expect(GameModes::types())->toEqualCanonicalizing($expected);
+    expect(array_keys(config('game_modes', [])))->toEqualCanonicalizing($expected);
     $rules = GameSetup::rules(new Request, true)['type'];
     foreach ($expected as $type) {
         expect(GameModes::for($type))->toBeInstanceOf(GameMode::class)

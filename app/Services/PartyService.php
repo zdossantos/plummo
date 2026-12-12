@@ -213,7 +213,7 @@ class PartyService
 
             return;
         }
-        if ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target) {
+        if ($room->targetReached()) {
             throw ValidationException::withMessages(['target' => __('rooms.target_reached')]);
         }
         if ($action === 'replay') {

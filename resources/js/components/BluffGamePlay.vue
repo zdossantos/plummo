@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoundDraft } from './useRoundDraft';
 import AnswerTexture from '@/components/AnswerTexture.vue';
 import TextReader from '@/components/TextReader.vue';
 import PagedTextField from '@/components/PagedTextField.vue';
@@ -18,89 +19,18 @@ const props = defineProps<{
     send?: DrawingSender;
 }>();
 const { t } = useTranslations('rooms');
-const draft = ref(props.game.me?.draft ?? '');
-const pending = ref(false);
-const submitting = ref(false);
-const dirty = ref(false);
-const failed = ref(false);
-let timer: ReturnType<typeof setTimeout> | undefined;
-const key = computed(() => `${props.game.id}:${props.game.round.number}`);
-const canWrite = computed(
-    () =>
-        props.phone &&
-        props.game.phase === 'writing' &&
-        props.game.me?.eligible &&
-        !props.game.me.submitted,
-);
-async function action(action: string, values: Record<string, unknown>) {
-    return (
-        (await props.send?.(action, {
-            game_id: props.game.id,
-            round: props.game.round.number,
-            ...values,
-        })) ?? false
-    );
-}
-function schedule() {
-    if (
-        timer ||
-        pending.value ||
-        failed.value ||
-        !dirty.value ||
-        !canWrite.value
-    )
-        return;
-    timer = setTimeout(() => {
-        timer = undefined;
-        if (props.busy || props.connected === false) schedule();
-        else void save();
-    }, 300);
-}
-async function save(submit = false) {
-    if (
-        !canWrite.value ||
-        props.busy ||
-        pending.value ||
-        props.connected === false
-    )
-        return;
-    clearTimeout(timer);
-    timer = undefined;
-    const text = draft.value;
-    const current = key.value;
-    pending.value = true;
-    submitting.value = submit;
-    try {
-        const ok = await action('write', { text, submit });
-        if (key.value !== current) return;
-        if (ok && draft.value === text) dirty.value = false;
-        failed.value = !ok;
-    } finally {
-        pending.value = false;
-        submitting.value = false;
-        schedule();
-    }
-}
-function input() {
-    dirty.value = true;
-    failed.value = false;
-    schedule();
-}
-watch(key, () => {
-    clearTimeout(timer);
-    timer = undefined;
-    draft.value = props.game.me?.draft ?? '';
-    dirty.value = false;
-    failed.value = false;
-});
-watch(
-    () => props.game.me?.draft,
-    (value) => {
-        if (!dirty.value && !pending.value) draft.value = value ?? '';
-    },
-);
-watch(canWrite, schedule);
-onUnmounted(() => clearTimeout(timer));
+const {
+    canWrite,
+    draft,
+    dirty,
+    failed,
+    input,
+    pending,
+    save,
+    submitting,
+    action,
+    roundKey: key,
+} = useRoundDraft(props);
 const now = computed(() => props.serverNow ?? Date.now() / 1000);
 const effects = computed(() =>
     activeBonusEffects(
@@ -223,10 +153,7 @@ const answerSections = computed(() =>
                     v-if="failed"
                     type="button"
                     variant="outline"
-                    @click="
-                        failed = false;
-                        save();
-                    "
+                    @click="save()"
                     >{{ t('phrase_retry') }}</Button
                 >
             </form>
