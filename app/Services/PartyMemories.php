@@ -51,12 +51,14 @@ final class PartyMemories
         }
 
         $history = $games->map(static fn (Game $entry) => json_decode($entry->getAttribute('history') ?? '[]', true) ?? [])->all();
-        $awards = app(PartyAwards::class)->best($history, array_values($eligible));
+        $service = app(PartyAwards::class);
+        $awards = $service->best($history, array_values($eligible));
+        $recap = $service->recap($history, array_values($eligible));
         $replay = $room->memories['replay'] ?? null;
         $playing = ($replay['game'] ?? null) === $id;
         $start = $playing ? $replay['at'] : $last->updated_at?->timestamp;
 
-        return [...$extra, 'gameId' => $id, 'awards' => $awards, 'replay' => $playing,
+        return [...$extra, 'gameId' => $id, 'recap' => $recap, 'awards' => $awards, 'replay' => $playing,
             'start' => ($room->memories['skip'] ?? null) === $id ? null : $start];
     }
 

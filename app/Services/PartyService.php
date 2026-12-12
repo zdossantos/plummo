@@ -59,8 +59,14 @@ class PartyService
         abort_unless($p !== null && ($data['id'] ?? null) === $p['id'], 409);
         if ($action === 'rematch') {
             abort_unless($p['phase'] === 'awards' && ($data['game_id'] ?? null) === end($p['game_ids']), 409);
+            $current = $this->scores($room);
+            $encore = ! array_diff_key($p['baseline'], $current)
+                && ! array_diff_key($current, $p['baseline']);
             $this->close($room);
             $this->action($room, $player, 'prepare', ['mode' => $p['mode'], 'finale' => $p['finale'], 'missions' => $p['missions'], 'suspend_target' => true]);
+            if ($encore) {
+                $room->update(['party' => [...$room->party, 'encore' => true]]);
+            }
 
             return;
         }
@@ -221,6 +227,9 @@ class PartyService
             }
             if ($game['phase'] === 'results') {
                 $p['phase'] = count($p['program']) === $p['step'] + 1 ? 'awards' : 'break';
+                if ($p['phase'] === 'break') {
+                    $p['cueSeed'] ??= (string) Str::uuid();
+                }
                 $p['deadline'] = $p['phase'] === 'break' ? $now + 6 : null;
                 $room->update(['party' => $p]);
             }
@@ -268,7 +277,11 @@ class PartyService
                 $reveals[] = ['player' => $id, 'text' => __('party_errors.tasks.'.$p['shown'][$id])];
             }
         }
-        unset($p['order']);
+        if ($p['phase'] === 'break' && isset($p['cueSeed'])) {
+            $playersInGame = array_keys(array_intersect_key($connected, $p['baseline']));
+            $p['interlude'] = (new PartyInterlude)->cue($p['cueSeed'], $p['step'], $playersInGame, $me?->connected() ? $me->id : null);
+        }
+        unset($p['order'], $p['cueSeed']);
         if ($p['phase'] === 'awards' && $p['mode'] === 'coop') {
             $p['coopWon'] = ($p['attempts'] ?? 0) > 0 && ($p['wins'] ?? 0) * 5 >= $p['attempts'] * 3;
         }

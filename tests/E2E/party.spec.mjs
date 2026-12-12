@@ -177,7 +177,7 @@ async function playGame({ party, tv, phones }, type, trial) {
     return { state, successes };
 }
 
-for (const size of [3, 8]) {
+for (const size of [3, 4, 5, 6, 7, 8]) {
     test(
         'Express with ' +
             size +
@@ -192,6 +192,8 @@ for (const size of [3, 8]) {
                 step: 0,
             });
             await expect(tv.locator('[data-phase="break"]')).toBeVisible();
+            await expect(tv.getByTestId('interlude')).toBeVisible();
+            await expect(chief.getByTestId('interlude')).toBeVisible();
             await party.advance();
             const social = await playGame(group, 'social');
             expect(social.state.room.party).toMatchObject({
@@ -235,11 +237,29 @@ for (const size of [3, 8]) {
                     chief.locator('.party-show details'),
                 ).toContainText(mission);
             }
+            if (size === 3) {
+                const guest = phones[2];
+                await guest.locator('.memory-control').click();
+                const album = guest.locator('.memory-drawer');
+                await expect(
+                    album.getByText('Tonight’s highlights'),
+                ).toBeVisible();
+                const [file] = await Promise.all([
+                    guest.waitForEvent('download'),
+                    album
+                        .getByRole('button', { name: 'Save group photo' })
+                        .click(),
+                ]);
+                expect(file.suggestedFilename()).toBe('Plummo.png');
+                expect(await file.failure()).toBeNull();
+                await guest.keyboard.press('Escape');
+            }
             const rematch = await clickAndRead(
                 chief,
                 chief.getByTestId('party-rematch'),
             );
             expect(rematch.room.party.id).not.toBe(id);
+            expect(rematch.room.party.encore).toBe(true);
             expect(rematch.room.party).toMatchObject({
                 phase: 'ready',
                 ready: [],

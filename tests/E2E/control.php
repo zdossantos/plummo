@@ -8,6 +8,7 @@ use App\Services\GameEngine;
 use App\Services\RoomService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -17,6 +18,17 @@ $app->make(Kernel::class)->bootstrap();
 if (PHP_SAPI !== 'cli' || ! $app->environment('testing') || $app->configurationIsCached()
     || DB::connection()->getDatabaseName() !== 'plummo_testing' || DB::connection()->getConfig('host') !== '127.0.0.1') {
     throw new RuntimeException('An isolated local plummo_testing database is required.');
+}
+
+if ($argv[1] === 'new-session') {
+    // All Playwright devices share localhost. Keep throttling within each scenario.
+    if (config('cache.default') !== 'file' || ! getenv('LARAVEL_STORAGE_PATH')) {
+        throw new RuntimeException('An isolated file cache is required.');
+    }
+    foreach (['room-traffic:', 'room-host:', 'room-join:'] as $prefix) {
+        RateLimiter::clear($prefix.sha1('|127.0.0.1'));
+    }
+    exit;
 }
 
 if ($argv[1] === 'seed') {

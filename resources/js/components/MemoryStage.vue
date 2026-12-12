@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
-import { shownAward } from '@/lib/memories';
+import { awardLine, shownAward } from '@/lib/memories';
 import type { GameState, RoomState } from '@/types/rooms';
 const props = defineProps<{
     room: RoomState;
@@ -11,25 +11,7 @@ const props = defineProps<{
 }>();
 const { t } = useTranslations('memories');
 const award = computed(() => shownAward(props.room.memories, props.serverNow));
-const line = computed(() => {
-    const prize = award.value;
-    if (!prize) return '';
-    const participants = props.room.players.filter((player) =>
-        prize.ids.includes(player.id),
-    );
-    if (participants.length !== prize.ids.length) return '';
-    const names = participants.map((p) => p.name).join(', ');
-    return t(
-        (prize.ids.length > 1 ? 'share_' : 'say_') +
-            prize.kind +
-            (prize.value === 1 ? '_one' : ''),
-        {
-            names,
-            value: prize.value,
-            total: prize.total,
-        },
-    );
-});
+const line = computed(() => awardLine(award.value, props.room.players, t));
 </script>
 <template>
     <aside

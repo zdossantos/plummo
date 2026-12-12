@@ -3,6 +3,7 @@ import { computed, inject } from 'vue';
 import { Check, Crown, Flag, Handshake, PartyPopper, Timer } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
+import { podiumDelay } from '@/lib/studio';
 import PartyWheel from '@/components/PartyWheel.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { partyStandings, postParty } from '@/lib/party';
@@ -122,6 +123,13 @@ const title = computed(() => {
                     </div>
                     <h1>{{ title }}</h1>
                     <template v-if="preparing">
+                        <p
+                            v-if="party.encore"
+                            class="eyebrow"
+                            data-testid="encore"
+                        >
+                            {{ t('encore') }}
+                        </p>
                         <p v-if="players.length < minimum">
                             {{ t('minimum', { count: minimum }) }}
                         </p>
@@ -140,6 +148,14 @@ const title = computed(() => {
                         <p v-if="party.missions">{{ t('missions_hint') }}</p>
                     </template>
                     <template v-else>
+                        <p
+                            v-if="party.interlude"
+                            class="cue"
+                            data-testid="interlude"
+                        >
+                            <strong>{{ t('optional') }}</strong>
+                            {{ t('cues.' + party.interlude) }}
+                        </p>
                         <p v-if="party.phase === 'break'" class="counter">
                             <Timer />{{ countdown }}
                         </p>
@@ -222,7 +238,8 @@ const title = computed(() => {
                 <ol v-else class="standings">
                     <li
                         v-for="row in rows"
-                        :key="row.id"
+                        :key="party.phase + '-' + row.id"
+                        :style="{ '--arrival': podiumDelay(row.rank) + 'ms' }"
                         :class="{ first: row.rank === 1 }"
                     >
                         <b>{{ row.rank }}</b>
@@ -327,6 +344,16 @@ h1 {
     gap: 0.45em;
     font-weight: 700;
     color: var(--primary);
+}
+.cue {
+    border-inline-start: 4px solid var(--primary);
+    padding-inline-start: 0.75em;
+    font-size: 1.15em;
+}
+.cue strong {
+    display: block;
+    color: var(--primary);
+    font-size: 0.85em;
 }
 .counter {
     font-size: 2em;
@@ -501,6 +528,18 @@ h1 {
     }
     .party-show[data-phase='wheel'] {
         overflow-y: auto;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tv[data-phase='awards'] .standings li {
+        animation: award 0.4s ease-out var(--arrival) backwards;
+    }
+}
+@keyframes award {
+    from {
+        opacity: 0;
+        translate: 0 12%;
     }
 }
 </style>

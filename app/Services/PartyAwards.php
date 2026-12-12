@@ -49,6 +49,51 @@ final class PartyAwards
     /**
      * @param  array<int, array<int, array<string, mixed>>>  $games
      * @param  list<int>  $eligible
+     * @return array{games: int, rounds: int, leadChanges: int, duel: array{ids: list<int>, changes: int}|null}|null
+     */
+    public function recap(array $games, array $eligible): ?array
+    {
+        $games = array_filter($games);
+        if (! $games) {
+            return null;
+        }
+        $roundCount = $changes = 0;
+        $duel = null;
+        $allowed = array_flip($eligible);
+        foreach ($games as $rounds) {
+            ksort($rounds, SORT_NUMERIC);
+            $roundCount += count($rounds);
+            $previousPair = $roster = [];
+            $swaps = 0;
+            $last = null;
+            foreach ($rounds as $fact) {
+                $scores = array_intersect_key($fact['scores'], $allowed);
+                ksort($scores, SORT_NUMERIC);
+                $ids = array_keys($scores);
+                $leaders = count($scores) > 1 ? array_keys($scores, max($scores)) : [];
+                $leader = count($leaders) === 1 ? (int) $leaders[0] : null;
+                if ($ids === $roster && $last !== null && $leader !== null && $last !== $leader) {
+                    $changes++;
+                    $pair = [min($last, $leader), max($last, $leader)];
+                    $swaps = $pair === $previousPair ? $swaps + 1 : 1;
+                    $previousPair = $pair;
+                    if ($swaps > ($duel['changes'] ?? 1)) {
+                        $duel = ['ids' => $pair, 'changes' => $swaps];
+                    }
+                } elseif ($ids !== $roster || $leader === null) {
+                    $previousPair = [];
+                }
+                $last = $leader;
+                $roster = $ids;
+            }
+        }
+
+        return ['games' => count($games), 'rounds' => $roundCount, 'leadChanges' => $changes, 'duel' => $duel];
+    }
+
+    /**
+     * @param  array<int, array<int, array<string, mixed>>>  $games
+     * @param  list<int>  $eligible
      * @return list<array<string, mixed>>
      */
     public function best(array $games, array $eligible): array

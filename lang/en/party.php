@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'encore' => 'Same crew, fresh start!',
+    'optional' => 'Optional challenge',
+    'cues' => [
+        'pose' => 'Strike the same pose without speaking!',
+        'wave' => 'Start a wave around the table!',
+        'mirror' => 'Face each other and mirror your moves!',
+        'clap' => 'Clap once, all together!',
+        'mime' => 'Guess the secret mime!',
+        'penguin' => 'Act like a penguin!',
+        'robot' => 'Act like a robot!',
+        'cat' => 'Act like a cat!',
+    ],
     'title' => 'Plummo Party Night',
     'description' => 'Choose a format and options for your party.',
     'close' => 'Close',

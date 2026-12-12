@@ -65,6 +65,9 @@ services:
       disable: true
   web:
     <<: *app
+    volumes:
+      - app-storage:/var/www/html/storage/app
+      - presenter:/var/www/html/public/audio/presenter:ro
     depends_on: &migrated
       migrate:
         condition: service_completed_successfully
@@ -133,3 +136,4 @@ services:
 
 volumes:
   app-storage:
+  presenter:

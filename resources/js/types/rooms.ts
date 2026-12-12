@@ -92,6 +92,8 @@ export type Player = {
     status: 'connected' | 'disconnected' | 'waiting' | 'left';
 };
 export type PartyState = {
+    interlude?: string;
+    encore?: boolean;
     id: string;
     mode: 'free' | 'express' | 'coop';
     phase: 'wheel' | 'ready' | 'playing' | 'break' | 'awards' | 'waiting';

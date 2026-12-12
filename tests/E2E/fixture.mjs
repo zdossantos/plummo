@@ -166,6 +166,7 @@ export const test = base.extend({
             return JSON.parse(stdout);
         }
         try {
+            await exec('php', ['tests/E2E/control.php', 'new-session']);
             await use({ open, join, start, state, sync, advance });
             expect(failures).toEqual([]);
         } finally {

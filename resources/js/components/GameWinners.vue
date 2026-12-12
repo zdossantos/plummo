@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { podiumDelay } from '@/lib/studio';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import type { Player } from '@/types/rooms';
@@ -12,7 +13,10 @@ const { t } = useTranslations('rooms');
             :key="player?.id ?? index"
             class="podium-place"
             :class="'podium-slot-' + (index + 1)"
-            :style="{ order: [1, 0, 2][index] }"
+            :style="{
+                order: [1, 0, 2][index],
+                '--arrival': podiumDelay(player?.rank ?? index + 1) + 'ms',
+            }"
             :data-testid="player ? 'winner-avatar' : undefined"
         >
             <PlummoAvatar
@@ -34,3 +38,18 @@ const { t } = useTranslations('rooms');
         </div>
     </div>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .tv-stage .podium-place:has(> svg) {
+        animation: rise-place 0.4s cubic-bezier(0.15, 0.85, 0.35, 1.12)
+            var(--arrival) backwards;
+    }
+}
+@keyframes rise-place {
+    from {
+        opacity: 0;
+        translate: 0 12%;
+    }
+}
+</style>

@@ -77,6 +77,9 @@ it('runs the confirmed program through the ceremony and resets consent for the r
         if ($p['phase'] === 'awards') {
             break;
         }
+        if ($p['phase'] === 'break') {
+            expect($view()['room']['party'])->toHaveKey('interlude')->not->toHaveKey('cueSeed');
+        }
         if ($p['phase'] === 'waiting') {
             $call($guest, compact('id') + ['action' => 'ready'])->assertOk();
             $call($tokens[0], compact('id') + ['action' => 'retry'])->assertOk();

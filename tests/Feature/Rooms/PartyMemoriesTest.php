@@ -24,6 +24,8 @@ it('shows only facts of the current finished game to participants and host and e
     $service = new PartyMemories;
     $result = $service->view($room, $me, false, $view, $players);
     expect($result['awards'][0]['ids'])->toBe([$other])
+        ->and($result['recap'])->toBe(['games' => 1, 'rounds' => 1, 'leadChanges' => 0, 'duel' => null])
+        ->and($service->view($room, $me, false, ['id' => $game->id, 'phase' => 'answer'], $players))->not->toHaveKey('recap')
         ->and($service->view($room, null, false, $view, $players))->toBe([])
         ->and($service->view($room, null, true, $view, $players)['awards'])->toBe($result['awards'])
         ->and($service->view($room, $me, false, ['id' => $game->id, 'phase' => 'answer'], $players)['awards'] ?? [])->toBe([]);
