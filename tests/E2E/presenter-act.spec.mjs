@@ -53,18 +53,18 @@ test('a quiet lobby gets one nap above the invitation, without blocking the QR c
     party,
 }) => {
     const { tv } = await party.open(2);
-    await tv.clock.install();
+    // Keep presence requests on real time while the lobby stays idle.
     await tv.reload();
     await expect(tv.getByTestId('player-dock')).toBeVisible();
-    await tv.clock.fastForward(45200);
     const spot = tv.getByTestId('presenter-act');
-    await expect(spot.locator('[data-act="nap"]')).toBeVisible();
+    await expect(spot.locator('[data-act="nap"]')).toBeVisible({
+        timeout: 55000,
+    });
     const box = await spot.boundingBox();
     const join = await tv.getByTestId('screen-join').boundingBox();
     const intro = await tv.locator('.screen-lobby p').first().boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThan(intro.y);
     expect(box.x + box.width).toBeLessThan(join.x);
-    await tv.clock.fastForward(3100);
     await expect(spot).toHaveCount(0);
 });
