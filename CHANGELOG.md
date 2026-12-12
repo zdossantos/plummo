@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/zdossantos/plummo/compare/plummo-v0.12.0...plummo-v0.13.0) (2026-12-12)
+
+
+### Features
+
+* **presenter:** animer la mascotte et rythmer les manches en musique ([#118](https://github.com/zdossantos/plummo/issues/118)) ([9e735c3](https://github.com/zdossantos/plummo/commit/9e735c3f4da5fe90b9804392ce6717b4b77d941c))
+
 ## [0.12.0](https://github.com/zdossantos/plummo/compare/plummo-v0.11.0...plummo-v0.12.0) (2026-12-12)
 
 
