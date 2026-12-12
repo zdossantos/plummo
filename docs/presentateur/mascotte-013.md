@@ -4,7 +4,7 @@
 
 - Intégration TV et tests en groupe dans ce journal. Réactions à partir des états publics. Aucun changement de règle, de score ni de durée.
 - Animation et regards dans actes.md, articulation dans levres.md, musique dans musique.md.
-- En cours. Vérifier les réactions silencieuses sans pack vocal et la priorité de la parole avec le pack, le mouvement réduit, les formats TV et les contrôles de qualité. Aucune publication en production prévue à cette étape.
+- Vérifications locales terminées. Pour reprendre, vérifier les réactions silencieuses sans pack vocal et la priorité de la parole avec le pack, le mouvement réduit, les formats TV et les contrôles de qualité. Aucune publication en production prévue à cette étape.
 
 Quatre tests de sélection ajoutés avant implémentation (échec initial sur module absent). Les quatre passent. Premier quiz Chromium réussi avec deux joueurs, vérification de la direction, de la disparition et du rechargement. Correction après relecture du minuteur de sieste pour qu’un rafraîchissement HTTP sans changement ne le réarme pas. Relancer sur le build final.
 
@@ -19,6 +19,8 @@ Le présentateur occupe l’espace libre de l’en-tête du grand écran pendant
 
 ## Vérification
 
-111 tests front passés. Types, ESLint, Prettier et build réussis. Décodage de la vidéo de présentation vérifié sur 360 images avec piste audio AAC. Essai sur TV physique à faire pour juger la taille et le volume. Suites longues en cours.
+111 tests front passés. Types, ESLint, Prettier et build réussis. Décodage de la vidéo de présentation vérifié sur 360 images avec piste audio AAC. Essai sur TV physique à faire pour juger la taille et le volume. Suites longues terminées.
 
 Après agrandissement dans le salon, build isolé et 7 scénarios présentateur réussis en 42,6 s sur plummo_testing, pack local activé. Y compris la sieste avec horloge accélérée, la bouche fixe en mouvement réduit et le repli sans fichier. Commande de reprise après build avec le pack installé : PRESENTER_PACK=1 bun run test:e2e presenter-act.spec.mjs voice-local.spec.mjs presenter.spec.mjs. La suite lancée avant cette retouche du salon contient 50 scénarios et le test de sieste a été ajouté séparément.
+
+Bilan du 12 décembre 2026 pour 526cb31. La campagne de 50 scénarios multijoueurs a réussi en 8,6 minutes. Les 7 scénarios ciblés sur le build final incluent le test supplémentaire de sieste. Les deux campagnes se recouvrent. Les contrôles de présentation ont validé 200 cas sur dix formats, 440 cas de préparation et règles FR/EN, 38 sons de bonus et 164 scènes. Les 111 tests front, le typage, ESLint, Prettier et la compilation sont verts. Les voix reposent sur une estimation phonétique, sans horodatage individuel des phonèmes. Aucun nouveau crédit consommé. Reste la revue sur vrai téléviseur et la livraison, sans PR, CI distante ou déploiement à ce stade.
