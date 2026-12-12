@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/zdossantos/plummo/compare/plummo-v0.13.0...plummo-v0.14.0) (2026-12-12)
+
+
+### Features
+
+* **party:** personnaliser les soirées et lancer le Confessionnal ([#120](https://github.com/zdossantos/plummo/issues/120)) ([2e691d0](https://github.com/zdossantos/plummo/commit/2e691d0140c690cb26ca953a635a8e140c3851be))
+
 ## [0.13.0](https://github.com/zdossantos/plummo/compare/plummo-v0.12.0...plummo-v0.13.0) (2026-12-12)
 
 
