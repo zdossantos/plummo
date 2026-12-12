@@ -3704,6 +3704,27 @@
     pointer-events: auto;
 }
 @media (max-width: 599px) and (min-height: 451px) {
+    .controller-active:has(.controller-inventory .bonus-pocket) .phone-status {
+        height: 0;
+        min-height: 0;
+    }
+    .controller-active:has(.controller-inventory .bonus-pocket)
+        .phone-status
+        [data-game-rules].text-reader-trigger {
+        position: absolute;
+        left: 96px;
+        bottom: 56px;
+        z-index: 4;
+        width: 44px;
+        padding: 0 !important;
+        justify-content: center;
+    }
+    .controller-active:has(.controller-inventory .bonus-pocket)
+        .phone-status
+        [data-game-rules]
+        span {
+        display: none;
+    }
     .controller-active:has(.controller-inventory .bonus-pocket) .phone-scene {
         margin-bottom: 112px;
     }
@@ -3718,7 +3739,7 @@
         position: absolute;
         left: 0;
         bottom: 56px;
-        gap: 8px;
+        gap: 4px;
     }
     .controller-active .phone-status .command-trigger,
     .controller-active .phone-status .message-shortcut,
@@ -3741,7 +3762,7 @@
     }
     .controller-active .bonus-pocket {
         padding: 0;
-        gap: 8px;
+        gap: 6px;
         height: 96px;
         min-height: 96px;
     }
@@ -3749,7 +3770,7 @@
     .controller-active .bonus-pocket .bonus-object,
     .controller-active .bonus-pocket .bonus-empty,
     .controller-active .bonus-pocket .bonus-pending {
-        width: clamp(58px, 18vw, 72px);
+        width: clamp(44px, (100vw - 224px) / 2, 72px);
         height: 96px;
         min-height: 96px;
         margin-bottom: 0;
@@ -3760,11 +3781,12 @@
     }
     .controller-active .bonus-pocket .bonus-object .bonus-icon,
     .controller-active .bonus-pending .bonus-icon {
-        width: 54px;
-        height: 54px;
+        width: min(54px, 100%);
+        height: auto;
+        aspect-ratio: 1;
     }
     .controller-active .bonus-pocket .bonus-pending {
-        width: 52px;
+        width: 44px;
         height: 68px;
         min-height: 68px;
         align-self: center;
