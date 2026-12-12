@@ -23,11 +23,35 @@ class PartyService
     {
         $p = $room->party;
         $id = $player->id;
-        if (! in_array($action, ['ready', 'volunteer', 'reveal', 'mission_vote'], true)) {
+        if ($action === 'duel') {
+            abort_unless($p && $p['phase'] === 'break' && ($data['id'] ?? null) === $p['id']
+                && ($data['game_id'] ?? null) === ($p['mode'] === 'duel' ? null : end($p['game_ids'])) && isset($p['duel']), 409);
+            $now = $this->engine->time();
+            abort_unless($p['deadline'] > $now && ! array_diff($p['duel']['pair'], array_keys($this->scores($room))), 409);
+            (new PartyDuel)->submit($p, $id, $data['stage'], (int) $data['pick'], $now);
+            $room->update(['party' => $p]);
+
+            return;
+        }
+        if (! in_array($action, ['ready', 'encore_vote', 'volunteer', 'reveal', 'mission_vote'], true)) {
             app(RoomService::class)->requireChief($room, $player);
         }
         if (in_array($action, ['replay', 'spin'], true)) {
             $this->free($room, $action, (int) ($data['game_id'] ?? 0));
+
+            return;
+        }
+        if ($action === 'challenge') {
+            abort_if($p !== null || $this->engine->active($room) !== null, 409);
+            $choice = $data['option'] ?? null;
+            abort_unless(in_array($choice, [...PartyDuel::KINDS, 'random'], true), 422);
+            $rival = (int) ($data['owner'] ?? 0);
+            abort_unless($rival !== $id && isset($this->scores($room)[$rival]), 409);
+            $this->engine->control($room, 'lobby');
+            $room->update(['party' => [
+                'id' => (string) Str::uuid(), 'mode' => 'duel', 'phase' => 'ready',
+                'rivals' => [$id, $rival], 'ready' => [], 'choice' => $choice,
+            ]]);
 
             return;
         }
@@ -57,19 +81,56 @@ class PartyService
             }
             $this->engine->control($room, 'lobby');
             app(PartyMemories::class)->forget($room);
-            app(GameSetup::class)->reset($room);
-            $room->update(['party' => ['id' => (string) Str::uuid(), 'mode' => $mode, 'phase' => 'ready', ...$plan, 'step' => 0, 'ready' => [], 'game_ids' => [], 'missions' => (bool) ($data['missions'] ?? false), 'finale' => $mode === 'express' && ($data['finale'] ?? false), 'target' => $room->point_target, 'baseline' => []]]);
+            $this->queueProgram($room, $mode, $plan, (bool) ($data['missions'] ?? false), $mode === 'express' && ($data['finale'] ?? false));
 
             return;
         }
         abort_unless($p !== null && ($data['id'] ?? null) === $p['id'], 409);
+        if (in_array($action, ['encore_vote', 'encore_confirm'], true)) {
+            abort_unless($p['phase'] === 'awards' && ($data['game_id'] ?? null) === end($p['game_ids']), 409);
+            $option = $data['option'] ?? null;
+            abort_unless(in_array($option, PartyEncore::OPTIONS, true), 422);
+            $connected = array_keys($this->scores($room));
+            $poll = PartyEncore::summary($p['encoreVotes'] ?? [], $connected, null, $p['mode']);
+            abort_unless(isset($poll['totals'][$option]), 409);
+            if ($action === 'encore_vote') {
+                $p['encoreVotes'][$id] = $option;
+                $room->update(['party' => $p]);
+
+                return;
+            }
+            abort_unless($poll['winner'] === $option, 409);
+            if ($option === 'stop') {
+                $this->close($room);
+
+                return;
+            }
+            $short = $option === 'last';
+            $mode = $short ? $p['mode'] : 'express';
+            $plan = ['program' => ['mini_games'], 'single' => true] + array_intersect_key($p, ['mood' => true]);
+            if (! $short) {
+                $format = $option === 'express' ? 'apero' : 'grande';
+                $mood = $p['mood'] ?? 'friends';
+                $plan = compact('format', 'mood') + $this->program->lineup($room, count($connected), $format, $mood);
+            }
+            $this->close($room);
+            $this->queueProgram($room, $mode, $plan);
+            PlayCounts::encorePrepared();
+
+            return;
+        }
         if ($action === 'rematch') {
             abort_unless($p['phase'] === 'awards' && ($data['game_id'] ?? null) === end($p['game_ids']), 409);
             $current = $this->scores($room);
             $encore = ! array_diff_key($p['baseline'], $current)
                 && ! array_diff_key($current, $p['baseline']);
             $this->close($room);
-            $this->action($room, $player, 'prepare', [...array_intersect_key($p, ['format' => true, 'mood' => true]), 'mode' => $p['mode'], 'finale' => $p['finale'], 'missions' => $p['missions'], 'suspend_target' => true]);
+            if ($p['single'] ?? false) {
+                $this->queueProgram($room, $p['mode'], array_intersect_key($p, ['program' => true, 'single' => true, 'mood' => true]));
+            } else {
+                $this->action($room, $player, 'prepare', [...array_intersect_key($p, ['format' => true, 'mood' => true]), 'mode' => $p['mode'], 'finale' => $p['finale'], 'missions' => $p['missions'], 'suspend_target' => true]);
+            }
+            PlayCounts::encorePrepared();
             if ($encore) {
                 $room->update(['party' => [...$room->party, 'encore' => true]]);
             }
@@ -79,6 +140,23 @@ class PartyService
         if ($action === 'cancel') {
             abort_if($p['phase'] === 'playing', 409);
             $this->close($room);
+
+            return;
+        }
+        if ($p['mode'] === 'duel') {
+            [$host, $rival] = $p['rivals'];
+            $connected = array_keys($this->scores($room));
+            abort_unless($p['phase'] === 'ready' && ! array_diff($p['rivals'], $connected), 409);
+            if ($action === 'ready' && $id === $rival) {
+                $p['ready'] = [$id];
+            } else {
+                abort_unless($action === 'start' && $id === $host && $p['ready'] === [$rival], 409);
+                $kind = $p['choice'] === 'random' ? PartyDuel::KINDS[array_rand(PartyDuel::KINDS)] : $p['choice'];
+                (new PartyDuel)->begin($p, $connected, $kind, $p['rivals']);
+                $p['phase'] = 'break';
+                $p['deadline'] = $this->engine->time() + PartyDuel::INTRO;
+            }
+            $room->update(['party' => $p]);
 
             return;
         }
@@ -101,6 +179,7 @@ class PartyService
                 return;
             case 'next':
                 abort_unless($p['phase'] === 'break' && ($data['game_id'] ?? null) === end($p['game_ids']), 409);
+                unset($p['duel']);
                 $p['deadline'] = 0;
                 break;
             case 'volunteer':
@@ -112,6 +191,17 @@ class PartyService
                 abort(422);
         }
         $room->update(['party' => $p]);
+    }
+
+    /** @param array<string,mixed> $plan */
+    private function queueProgram(Room $room, string $mode, array $plan, bool $missions = false, bool $finale = false): void
+    {
+        app(GameSetup::class)->reset($room);
+        $room->update(['party' => [
+            'id' => (string) Str::uuid(), 'mode' => $mode, 'phase' => 'ready', ...$plan,
+            'step' => 0, 'ready' => [], 'game_ids' => [], 'missions' => $missions,
+            'finale' => $finale, 'target' => $room->point_target, 'baseline' => [],
+        ]]);
     }
 
     private function free(Room $room, string $action, int $gameId): void
@@ -135,6 +225,13 @@ class PartyService
         if (! $options) {
             throw ValidationException::withMessages(['packs' => __('rooms.contents_exhausted')]);
         }
+        $history = Game::whereRoomId($room->id);
+        $recent = [];
+        foreach ((clone $history)->latest('id')->limit(2)->get(['type']) as $recentGame) {
+            $recent[] = $recentGame->type;
+        }
+        $long = $history->where('created_at', '<=', now()->subMinutes(45))->exists();
+        $options = PartyPace::pool($options, $recent, $long);
         $p = ['id' => (string) Str::uuid(), 'mode' => 'free', 'phase' => 'wheel', 'options' => $options, 'choice' => $options[array_rand($options)], 'deadline' => $this->engine->time() + (count($options) > 1 ? 3 : 0)];
         $room->update(['party' => $p]);
     }
@@ -165,6 +262,9 @@ class PartyService
         $scores = $this->scores($room);
         $chief = app(RoomService::class)->chiefId($room);
         $settings = $this->program->preset($p['program'][$p['step']], $p['choice'] ?? $p['trials'][$p['step']] ?? null);
+        if ($p['single'] ?? false) {
+            $settings['rounds'] = 1;
+        }
         if (count($scores) < ($p['mode'] === 'coop' ? 2 : 3) || array_diff(array_keys($scores), $p['ready'], [$chief]) || ! $this->program->available($room, count($scores), $settings)) {
             abort_if($manual, 409);
             $room->update(['party' => [...$p, 'phase' => 'waiting', 'deadline' => null]]);
@@ -218,6 +318,11 @@ class PartyService
             return false;
         }
         $now = $this->engine->time();
+        if ($p['mode'] === 'duel' && array_diff($p['rivals'], array_keys($this->scores($room)))) {
+            $this->close($room);
+
+            return false;
+        }
         if ($p['phase'] === 'playing') {
             if (! $game) {
                 $this->close($room);
@@ -234,7 +339,7 @@ class PartyService
                 }
                 $seconds = match ($p['event'] ?? null) {
                     'oracle' => 15,
-                    null => 6,
+                    null => isset($p['duel']) ? PartyDuel::INTRO : 6,
                     default => 10,
                 };
                 $p['deadline'] = $p['phase'] === 'break' ? $now + $seconds : null;
@@ -242,6 +347,16 @@ class PartyService
             }
         } elseif (in_array($p['phase'], ['break', 'wheel'], true) && $p['deadline'] <= $now && $room->screen_seen_at?->addSeconds(15)->gt(now())) {
             if ($p['phase'] === 'break') {
+                if (isset($p['duel']) && (new PartyDuel)->advance($p, array_keys($this->scores($room)), $now)) {
+                    $room->update(['party' => $p]);
+
+                    return false;
+                }
+                if ($p['mode'] === 'duel') {
+                    $this->close($room);
+
+                    return false;
+                }
                 $p['step']++;
                 if ($p['mode'] === 'express' && $p['step'] === count($p['program']) - 1) {
                     $visuals = array_diff(PartyProgram::VISUAL, [$p['trials'][$p['step'] - 1] ?? null]);
@@ -280,6 +395,10 @@ class PartyService
                 $connected[$id] = true;
             }
         }
+        if ($p['phase'] === 'awards') {
+            $p['poll'] = PartyEncore::summary($p['encoreVotes'] ?? [], array_keys($connected), $screen ? null : $me?->id, $p['mode']);
+        }
+        unset($p['encoreVotes']);
         (new PartyMissions)->project($p, $me, $players, $screen);
         if ($p['phase'] === 'break' && isset($p['cueSeed'])) {
             $playersInGame = array_keys(array_intersect_key($connected, $p['baseline']));

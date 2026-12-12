@@ -24,13 +24,15 @@ it('builds a confirmed line-up with a final wheel even without catalogue or soun
         ->assertJsonPath('room.party.ready', [])->json('room.party');
     $expected = array_fill(0, $size, 'mini_games');
     if (in_array($mood, ['friends', 'bonding'], true)) {
-        $expected[0] = 'confession';
-        expect($party['trials'][0])->toBeNull();
+        $first = array_slice($party['program'], 0, 2);
+        expect($first)->toEqualCanonicalizing(['confession', 'connection'])
+            ->and(array_slice($party['trials'], 0, 2))->toBe([null, null]);
+        [$expected[0], $expected[1]] = $first;
     }
     expect($party['program'])->toBe($expected)
         ->and($party['trials'])->toHaveCount($size - 1);
     foreach ($party['trials'] as $i => $trial) {
-        if ($expected[$i] === 'confession') {
+        if ($expected[$i] !== 'mini_games') {
             continue;
         }
         expect($trial)->toBeIn(PartyProgram::VISUAL)->not->toBe($party['trials'][$i - 1] ?? null);
@@ -111,13 +113,14 @@ it('plays all six events in order and starts the race only after the last break'
 it('offers only valid settings on the wheel, including an optional light confession', function () {
     $room = openRoom();
     $program = app(PartyProgram::class);
-    foreach (['mini_games', 'confession', 'chain', ...array_column(ContentType::cases(), 'value')] as $type) {
+    foreach (['mini_games', 'confession', 'chain', 'connection', ...array_column(ContentType::cases(), 'value')] as $type) {
         $preset = $program->preset($type);
         $request = Request::create('/', 'POST', $preset);
         $validated = validator($preset, GameSetup::rules($request, true))->validate();
         expect(GameSetup::normalize($validated))->toBe($preset);
     }
-    expect($program->options($room, 2, 'quiz'))->not->toContain('confession')
+    expect($program->options($room, 1, 'quiz'))->not->toContain('connection')
+        ->and($program->options($room, 2, 'quiz'))->toContain('connection')->not->toContain('confession')
         ->and($program->options($room, 3, 'quiz'))->toContain('confession')
         ->and($program->preset('confession'))->toMatchArray(['rounds' => 1, 'duration' => 15, 'intimacy' => 'light'])
         ->and($program->lineup($room, 4, 'nuit', 'chaos')['program'])->not->toContain('confession');

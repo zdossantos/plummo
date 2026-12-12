@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reactions } from '@/lib/roomEnergy';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
@@ -28,20 +29,20 @@ function input(event: Event) {
         .join('');
     (event.target as HTMLInputElement).value = message.value;
 }
-async function submit() {
+async function submit(text = message.value) {
     if (
         sending.value ||
         props.busy ||
         !props.connected ||
         !props.canChat ||
         remaining.value ||
-        !message.value.trim()
+        !text.trim()
     )
         return;
     sending.value = true;
     try {
         await props.send({
-            message: message.value,
+            message: text,
             game_id: props.game?.id ?? null,
             round: props.game?.round.number ?? null,
         });
@@ -51,13 +52,30 @@ async function submit() {
 }
 </script>
 <template>
-    <form class="chat-composer" @submit.prevent="submit">
+    <form class="chat-composer" @submit.prevent="submit()">
         <label for="chat-message" class="block font-bold">{{
             t('chat_label')
         }}</label>
         <p id="chat-hint" class="mt-1 text-sm text-muted-foreground">
             {{ canChat ? t('chat_hint') : t('chat_unavailable') }}
         </p>
+        <div
+            v-if="
+                canChat && (!game || ['results', 'reveal'].includes(game.phase))
+            "
+            class="mt-2 grid grid-cols-4 gap-1"
+        >
+            <button
+                v-for="emoji in reactions"
+                :key="emoji"
+                type="button"
+                class="rounded-xl bg-primary/10 py-2 text-2xl active:scale-90 disabled:opacity-40"
+                :disabled="sending || busy || !connected || remaining > 0"
+                @click="submit(emoji)"
+            >
+                {{ emoji }}
+            </button>
+        </div>
         <input
             id="chat-message"
             :value="message"

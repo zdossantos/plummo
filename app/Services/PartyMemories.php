@@ -44,7 +44,7 @@ final class PartyMemories
         $games = Game::where('room_id', $room->id)
             ->whereIn('id', $ceremony ? $ids : [$id])
             ->whereIn('status', ['finished', 'dismissed'])
-            ->orderBy('id')->get(['id', 'updated_at', 'state->highlights as history']);
+            ->orderBy('id')->get(['id', 'updated_at', 'state->highlights as history', 'state->scores as podium']);
         $last = $games->find($id);
         if (! $last instanceof Game) {
             return $extra;
@@ -54,6 +54,22 @@ final class PartyMemories
         $service = app(PartyAwards::class);
         $awards = $service->best($history, array_values($eligible));
         $recap = $service->recap($history, array_values($eligible));
+        if ($ceremony && ! $screen && isset($party['baseline'][$me->id])) {
+            $podiums = $games->map(static fn (Game $entry) => json_decode($entry->getAttribute('podium') ?? '[]', true) ?? [])->all();
+            $extra['personal'] = $service->personal($podiums, array_values($eligible), $me->id);
+            $titles = [];
+            foreach ($awards as $award) {
+                if (in_array($me->id, $award['ids'], true)) {
+                    $titles[] = $award['kind'];
+                }
+            }
+            $connected = $players->filter(fn (RoomPlayer $player) => $player->removed_at === null && $player->connected())->modelKeys();
+            $public = array_intersect_key($party, array_flip(['duelStars', 'tandem', 'rivals', 'oracle']));
+            $titles = array_merge($titles, $service->distinctions($public, array_values($connected), $me->id));
+            $titles[] = $extra['personal']['title'];
+            $extra['personal']['titles'] = $titles;
+            $extra['personal']['title'] = $titles[0];
+        }
         $replay = $room->memories['replay'] ?? null;
         $playing = ($replay['game'] ?? null) === $id;
         $start = $playing ? $replay['at'] : $last->updated_at?->timestamp;

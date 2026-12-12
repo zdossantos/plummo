@@ -57,6 +57,25 @@ if ($argv[1] === 'seed') {
     exit;
 }
 
+// Pin the first draw so the screen reload regression is independent of shuffle.
+if ($argv[1] === 'music-first') {
+    app(RoomService::class)->locked($argv[2], function (Room $room): void {
+        $p = $room->party;
+        if (($p['phase'] ?? null) !== 'ready') {
+            throw new LogicException;
+        }
+        $i = array_search('blind_test', $p['program'], true);
+        if ($i === false) {
+            throw new LogicException;
+        }
+        foreach (['program', 'trials'] as $field) {
+            [$p[$field][0], $p[$field][$i]] = [$p[$field][$i], $p[$field][0]];
+        }
+        $room->update(['party' => $p]);
+    });
+    exit;
+}
+
 if ($argv[1] !== 'advance') {
     throw new InvalidArgumentException;
 }

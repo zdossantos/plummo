@@ -234,3 +234,42 @@ test('A shared wrong quiz answer gets a specific reaction once on TV', async ({
     await expect(caption).toHaveCount(0);
     expect(requests).toHaveLength(1);
 });
+
+test('two phones trigger a French laugh on TV and mute cuts it short', async ({
+    party,
+}) => {
+    const { tv, phones } = await party.open(3);
+    const caption = tv.getByTestId('presenter-caption');
+    const path = '**/audio/presenter/fr/';
+    await tv.route(path + 'manifest.json', async (route) => {
+        const clip =
+            process.env.PRESENTER_PACK === '1'
+                ? (await (await route.fetch()).json()).FR773B
+                : { text: '[Fou rire]', durationMs: 3500 };
+        await route.fulfill({ json: { FR773B: clip } });
+    });
+    if (process.env.PRESENTER_PACK !== '1')
+        await tv.route(path + 'FR773B.mp3', (route) =>
+            route.fulfill({ contentType: 'audio/wav', body: tone(3.5) }),
+        );
+    await frenchScreen(tv);
+    await expect(tv.getByTestId('presenter-settings')).toBeVisible();
+    await tv.locator('.sound-controls button').click();
+    await expect
+        .poll(async () => (await party.state()).room.audioReady)
+        .toBe(true);
+    await Promise.all(
+        phones.slice(0, 2).map(async (p) => {
+            await p.locator('.message-shortcut').click();
+            const button = p.getByRole('button', { name: '😂', exact: true });
+            await button.click();
+            await expect(button).toBeDisabled();
+        }),
+    );
+    await party.sync();
+    await expect(tv.locator('.group-cheer')).toHaveCount(2);
+    await expect(caption).toHaveText('[Fou rire]');
+    await tv.getByTestId('presenter-settings').click();
+    await tv.getByTestId('presenter-level').selectOption('off');
+    await expect(caption).toHaveCount(0, { timeout: 1000 });
+});

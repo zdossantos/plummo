@@ -17,9 +17,12 @@ class RoomContentCatalog
     /** @param list<int> $packIds
      * @return array{total: int, unseen: int}
      */
-    public function availability(Room $room, ContentType $type, array $packIds): array
+    public function availability(Room $room, ContentType $type, array $packIds, bool $family = false): array
     {
         $query = $this->catalog->query($type, $packIds);
+        if ($family || ($room->party['mood'] ?? null) === 'family') {
+            $query->whereRelation('tags', 'name', 'plummo-family');
+        }
 
         return ['total' => (clone $query)->count(), 'unseen' => $query->whereNotIn('contents.id', $this->history($room))->count()];
     }
@@ -37,6 +40,9 @@ class RoomContentCatalog
         return DB::transaction(function () use ($room, $type, $packIds, $count, $allowRepeats): Collection {
             $locked = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
             $query = $this->catalog->query($type, $packIds);
+            if (($locked->party['mood'] ?? null) === 'family') {
+                $query->whereRelation('tags', 'name', 'plummo-family');
+            }
             if (! $allowRepeats) {
                 $query->whereNotIn('contents.id', $this->history($locked));
             } else {

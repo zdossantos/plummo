@@ -4,6 +4,7 @@ import {
     Clapperboard,
     Music,
     Palette,
+    Cable,
     Speech,
     Brain,
     Scale,
@@ -28,6 +29,7 @@ const { t: party } = useTranslations('party');
 const icons = {
     quiz: Brain,
     confession: Speech,
+    connection: Cable,
     blind_test: Music,
     drawing: Palette,
     phrase: MessageCircle,

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import {
+    Cable,
     Speech,
     Brain,
     Music,
@@ -31,6 +32,7 @@ const wheel = computed(() => props.party);
 const icons: Record<string, typeof Brain> = {
     quiz: Brain,
     confession: Speech,
+    connection: Cable,
     blind_test: Music,
     drawing: Pencil,
     phrase: MessageSquare,

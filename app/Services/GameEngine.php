@@ -303,7 +303,7 @@ class GameEngine
             app(GameAudio::class)->retire($state['round']['payload']['audio_path'] ?? null);
             if ($game->type === 'chain') {
                 $state['chains'] = [];
-            } elseif ($game->type === 'confession') {
+            } elseif (in_array($game->type, ['confession', 'connection'], true)) {
                 unset($state['round']['text'],$state['round']['drafts'],$state['queue']);
             } elseif (in_array($game->type, SocialGame::TYPES, true)) {
                 $state['round']['votes'] = [];

@@ -1,0 +1,7 @@
+# Contrôle croisé 0.15.0 · 12 décembre 2026
+
+- Anomalie trouvée à la lecture des transitions. La relance, manuelle ou votée, passe par la fermeture du programme puis une nouvelle préparation. L’observateur attendait une transition directe des prix à la préparation et ne comptait donc jamais la relance.
+- Assertions de régression ajoutées aux deux parcours HTTP avant correction. Les cas couvrent aussi l’arrêt et les confirmations répétées. Exécution réservée au responsable de version pour ne pas partager la base.
+- Correction appliquée. Les deux relances déclenchent explicitement le compteur après la nouvelle préparation. L’écriture reste différée après validation de la transaction, comme les autres compteurs. Aucun identifiant ni bulletin n’est enregistré. Pint, PHPStan ciblés et git diff --check propres.
+- Famille. La liste restreinte évite les jeux de confession et connexion. Le filtrage par étiquette intervient à la fois au calcul de disponibilité et au tirage. La relance conserve l’ambiance. Les dessins, messages et créations libres des participants restent hors validation éditoriale.
+- Chat. Les boutons passent par la même validation serveur et le même délai que les messages, et conservent le brouillon. Les acclamations ne reprennent que les réactions encore visibles des joueurs connectés, et le présentateur les commente uniquement au salon hors soirée. Les deux tests Bun de room-energy.test.ts passent (6 assertions). Aucun build ni accès à la base partagée.

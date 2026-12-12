@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { PartyPopper, Flag, Handshake, Shuffle, X } from '@lucide/vue';
+import { PartyPopper, Flag, Handshake, Shuffle, Swords, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import {
     Drawer,
@@ -16,6 +16,20 @@ import type { RoomState } from '@/types/rooms';
 const props = defineProps<{ room: RoomState; busy: boolean }>();
 const post = inject(postParty)!;
 const { t } = useTranslations('party');
+const { t: extras } = useTranslations('extras');
+const opponents = computed(() =>
+    props.room.players.filter(
+        (p) => p.status === 'connected' && p.id !== props.room.chiefId,
+    ),
+);
+const opponent = ref<number>();
+const kind = ref('random');
+const duel = ref(false);
+function challenge() {
+    duel.value = true;
+    opponent.value = opponents.value[0]?.id;
+    open.value = true;
+}
 const desktop = useMediaQuery('(min-width:768px)');
 const open = ref(false);
 const mode = ref<'express' | 'coop' | 'custom'>('express');
@@ -38,12 +52,17 @@ const count = computed(
 );
 const minimum = computed(() => (mode.value === 'coop' ? 2 : 3));
 function show() {
+    duel.value = false;
     mode.value = count.value === 2 ? 'coop' : 'express';
     suspend.value = false;
     open.value = true;
 }
 async function prepare() {
     open.value = false;
+    if (duel.value) {
+        await post('challenge', { owner: opponent.value, option: kind.value });
+        return;
+    }
     await post('prepare', {
         mode: mode.value === 'coop' ? 'coop' : 'express',
         ...(mode.value === 'custom'
@@ -56,17 +75,29 @@ async function prepare() {
 }
 </script>
 <template>
-    <Button
-        class="party-trigger"
-        variant="secondary"
-        data-testid="party-open"
-        @click="show"
-        ><PartyPopper />{{ t('title') }}</Button
-    >
+    <div class="grid grid-cols-2 gap-2">
+        <Button
+            class="party-trigger"
+            variant="secondary"
+            data-testid="party-open"
+            @click="show"
+            ><PartyPopper />{{ extras('duel.party') }}</Button
+        >
+        <Button
+            class="party-trigger"
+            variant="outline"
+            data-testid="duel-open"
+            :disabled="busy || !opponents.length"
+            @click="challenge"
+            ><Swords />{{ extras('duel.direct') }}</Button
+        >
+    </div>
     <Drawer v-model:open="open" :swipe-direction="desktop ? 'right' : 'down'">
         <DrawerContent v-if="open" class="game-drawer party-drawer">
             <div class="flex items-center justify-between gap-2">
-                <DrawerTitle>{{ t('title') }}</DrawerTitle>
+                <DrawerTitle>{{
+                    duel ? extras('duel.direct') : t('title')
+                }}</DrawerTitle>
                 <DrawerClose as-child
                     ><Button
                         size="icon-sm"
@@ -76,9 +107,47 @@ async function prepare() {
                 ></DrawerClose>
             </div>
             <DrawerDescription class="sr-only">{{
-                t('description')
+                duel ? extras('duel.intro') : t('description')
             }}</DrawerDescription>
-            <div class="party-options">
+            <div v-if="duel" class="party-options">
+                <p>{{ extras('duel.intro') }}</p>
+                <label class="picker"
+                    >{{ extras('duel.opponent') }}
+                    <select v-model="opponent" data-testid="duel-opponent">
+                        <option
+                            v-for="player in opponents"
+                            :key="player.id"
+                            :value="player.id"
+                        >
+                            {{ player.name }}
+                        </option>
+                    </select>
+                </label>
+                <label class="picker"
+                    >{{ extras('duel.kind') }}
+                    <select v-model="kind" data-testid="duel-kind">
+                        <option
+                            v-for="item in [
+                                'random',
+                                'math',
+                                'reflex',
+                                'focus',
+                                'memory',
+                                'odd',
+                                'bluff',
+                            ]"
+                            :key="item"
+                            :value="item"
+                        >
+                            {{ extras('duel.' + item) }}
+                        </option>
+                    </select>
+                </label>
+                <p v-if="kind !== 'random'">
+                    {{ extras('duel.rules.' + kind) }}
+                </p>
+            </div>
+            <div v-else class="party-options">
                 <div class="choices">
                     <Button
                         :variant="mode === 'express' ? 'default' : 'outline'"
@@ -155,6 +224,14 @@ async function prepare() {
                 </p>
             </div>
             <Button
+                v-if="duel"
+                data-testid="duel-invite"
+                :disabled="busy || !opponents.some((p) => p.id === opponent)"
+                @click="prepare"
+                >{{ extras('duel.invite') }}</Button
+            >
+            <Button
+                v-else
                 data-testid="party-prepare"
                 :disabled="
                     busy ||
@@ -170,6 +247,8 @@ async function prepare() {
 <style scoped>
 .party-trigger[data-slot='button'] {
     --control-height: 34px;
+    font-size: clamp(12px, 3.8vw, 15px);
+    min-width: 0;
     --control-padding: 5px 10px;
     --button-depth: 3px;
 }

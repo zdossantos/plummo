@@ -71,9 +71,12 @@ export type GameType =
     | 'social'
     | 'affinity'
     | 'impostor'
+    | 'connection'
     | 'confession'
     | 'chain';
+export type ConnectionVariant = 'duo' | 'telepathy' | 'original' | 'unanimous';
 export type GameSetupState = {
+    variant?: ConnectionVariant | 'mixed';
     intimacy?: 'light' | 'bold';
     type: GameType;
     packs?: number[];
@@ -93,7 +96,34 @@ export type Player = {
     chat: { message: string; expiresAt: number } | null;
     status: 'connected' | 'disconnected' | 'waiting' | 'left';
 };
+export type DuelState = {
+    stage: 'predict' | 'play' | 'result';
+    kind: 'focus' | 'reflex' | 'math' | 'memory' | 'bluff' | 'odd';
+    pair: number[];
+    twist: string;
+    reason: string;
+    eligible: boolean;
+    agentRole: boolean;
+    mine: number | null;
+    sequence?: number[];
+    solution?: number;
+    options?: (number | string)[];
+    go?: number;
+    prompt?: number | string;
+    winners?: number[];
+};
+export type EncoreOption = 'last' | 'express' | 'again' | 'stop';
 export type PartyState = {
+    single?: boolean;
+    poll?: {
+        totals: Partial<Record<EncoreOption, number>>;
+        count: number;
+        choice: EncoreOption | null;
+        winner: EncoreOption | null;
+    };
+    rivals?: number[];
+    duelStars?: Record<number, number>;
+    duel?: DuelState;
     event?: string | null;
     spotlight?: number;
     tandem?: number[];
@@ -104,7 +134,7 @@ export type PartyState = {
     interlude?: string;
     encore?: boolean;
     id: string;
-    mode: 'free' | 'express' | 'coop';
+    mode: 'free' | 'express' | 'coop' | 'duel';
     format?: 'apero' | 'grande' | 'nuit';
     mood?: 'chill' | 'friends' | 'chaos' | 'family' | 'competition' | 'bonding';
     trials?: (string | null)[];
@@ -282,14 +312,17 @@ export type MiniGameState = Omit<
     ChoiceGame,
     'type' | 'phase' | 'round' | 'me'
 > & {
-    type: 'mini_games' | 'confession';
+    type: 'mini_games' | 'confession' | 'connection';
     settings: ChoiceGame['settings'] & {
         trials: MiniTrial[];
         intimacy?: 'light' | 'bold';
     };
     phase: ChoiceGame['phase'] | 'observing' | 'writing' | 'waiting';
     round: Omit<ChoiceGame['round'], 'audio'> & {
-        trial: MiniTrial;
+        trial: MiniTrial | 'connection';
+        variant?: ConnectionVariant;
+        teams?: number[][];
+        responses?: Record<number, string>;
         text: string | null;
         scene: MiniScene | null;
         elapsed: number;

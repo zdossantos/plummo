@@ -152,7 +152,8 @@ const ranking = computed(() => {
                             game.type === 'affinity' ||
                             game.type === 'impostor' ||
                             game.type === 'chain' ||
-                            game.type === 'confession'
+                            game.type === 'confession' ||
+                            game.type === 'connection'
                             ? game.type + '_round'
                             : game.type === 'bluff'
                               ? 'bluff_round'
@@ -365,7 +366,11 @@ const ranking = computed(() => {
             :seconds="timerValue"
         />
         <MiniGamePlay
-            v-else-if="game.type === 'mini_games' || game.type === 'confession'"
+            v-else-if="
+                game.type === 'mini_games' ||
+                game.type === 'confession' ||
+                game.type === 'connection'
+            "
             :game="game"
             :room="room"
             :phone="phone"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { Eye } from '@lucide/vue';
+import ConnectionBoard from '@/components/ConnectionBoard.vue';
 import MiniGameScene from '@/components/MiniGameScene.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import AnswerTexture from '@/components/AnswerTexture.vue';
@@ -67,7 +68,8 @@ const title = computed(() =>
         ? t('mini_author_guess')
         : props.game.round.question,
 );
-const confession = computed(() => props.game.type === 'confession');
+const connection = computed(() => props.game.type === 'connection');
+const explicit = computed(() => props.game.type !== 'mini_games');
 const draft = ref(props.game.me?.draft ?? '');
 const dirty = ref(false);
 const pending = ref(false);
@@ -83,7 +85,7 @@ const canWrite = computed(
 );
 function schedule() {
     if (
-        confession.value ||
+        explicit.value ||
         timer ||
         pending.value ||
         failed.value ||
@@ -167,6 +169,12 @@ const showChoices = computed(
         data-testid="mini-play"
     >
         <h1 class="mini-question">{{ title }}</h1>
+        <ConnectionBoard
+            v-if="connection && game.phase !== 'waiting'"
+            :game="game"
+            :room="room"
+            :phone="phone"
+        />
         <p
             v-if="
                 phone && game.round.trial === 'author' && game.me?.authorNumber
@@ -176,7 +184,7 @@ const showChoices = computed(
             {{ t('mini_your_number', { number: game.me.authorNumber }) }}
         </p>
         <div
-            v-if="!phone && game.phase === 'writing'"
+            v-if="!connection && !phone && game.phase === 'writing'"
             class="mini-author-roster"
         >
             <div v-for="author in authors" :key="author.number">
@@ -189,7 +197,9 @@ const showChoices = computed(
             </div>
         </div>
         <template v-if="game.phase === 'waiting'">
-            <p class="mini-watching" role="status">{{ t('mini_waiting') }}</p>
+            <p class="mini-watching" role="status">
+                {{ t(connection ? 'connection_waiting' : 'mini_waiting') }}
+            </p>
         </template>
         <template v-else-if="game.phase === 'writing'">
             <form
@@ -198,16 +208,22 @@ const showChoices = computed(
                 @submit.prevent="save(true)"
             >
                 <label for="mini-text">{{
-                    t(confession ? 'confession_consent' : 'mini_author_text')
+                    t(
+                        connection
+                            ? 'connection_entry'
+                            : explicit
+                              ? 'confession_consent'
+                              : 'mini_author_text',
+                    )
                 }}</label>
                 <PagedTextField
                     id="mini-text"
                     v-model="draft"
-                    :maxlength="80"
+                    :maxlength="connection ? 32 : 80"
                     :disabled="connected === false || submitting"
                     @input="input"
                 />
-                <p v-if="!confession" class="text-sm" role="status">
+                <p v-if="!explicit" class="text-sm" role="status">
                     {{
                         t(
                             pending
@@ -219,7 +235,7 @@ const showChoices = computed(
                     }}
                 </p>
                 <Button
-                    v-if="failed && !confession"
+                    v-if="failed && !explicit"
                     type="button"
                     variant="outline"
                     :disabled="busy || pending"
@@ -232,14 +248,14 @@ const showChoices = computed(
                         busy ||
                         pending ||
                         connected === false ||
-                        (confession && !draft.trim())
+                        (explicit && !draft.trim())
                     "
                     >{{
-                        t(confession ? 'confession_publish' : 'phrase_submit')
+                        t(explicit ? 'confession_publish' : 'phrase_submit')
                     }}</Button
                 >
                 <Button
-                    v-if="confession"
+                    v-if="explicit"
                     variant="outline"
                     type="button"
                     :disabled="busy || pending || connected === false"
@@ -247,7 +263,7 @@ const showChoices = computed(
                     >{{ t('confession_pass') }}</Button
                 >
             </form>
-            <div v-else class="mini-watching">
+            <div v-else-if="!connection || phone" class="mini-watching">
                 <PlummoAvatar
                     color="honey"
                     :accessories="['wizard-hat']"
@@ -260,7 +276,7 @@ const showChoices = computed(
                                 ? game.me?.submitted
                                     ? 'phrase_submitted'
                                     : 'next_round_wait'
-                                : confession
+                                : explicit
                                   ? 'confession_hint'
                                   : 'mini_author_hint',
                         )
@@ -381,7 +397,7 @@ const showChoices = computed(
                     </div>
                 </div>
             </TransitionGroup>
-            <p v-if="revealed" class="mini-result" role="status">
+            <p v-if="revealed && !connection" class="mini-result" role="status">
                 {{
                     game.round.correct !== null
                         ? t('mini_correct', {

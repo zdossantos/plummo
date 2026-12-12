@@ -1,3 +1,8 @@
+import {
+    isReaction,
+    reactionFamily,
+    reactionTakes,
+} from './presenterReactions';
 import { speechClock } from './presenterMouth';
 import type { Stage } from './presenterMemory';
 import variants from './presenterVariants.json';
@@ -13,7 +18,7 @@ export function parseManifest(input: unknown): Manifest {
     if (!input || typeof input !== 'object') return manifest;
     for (const [id, clip] of Object.entries(input)) {
         if (
-            /^FR\d{3}$/.test(id) &&
+            (/^FR\d{3}$/.test(id) || isReaction(id)) &&
             typeof clip?.text === 'string' &&
             clip.text.trim() &&
             Number.isFinite(clip.durationMs) &&
@@ -106,6 +111,7 @@ export class PresenterHistory {
         if (Number.isFinite(saved?.lastMs)) this.lastMs = saved.lastMs;
     }
     played(id: string, now: number, durationMs = 0) {
+        id = reactionFamily(id);
         this.lastMs = now + durationMs;
         this.recent = [id, ...this.recent.filter((it) => it !== id)].slice(
             0,
@@ -133,7 +139,7 @@ export class PresenterHistory {
         for (const { ids, windowMs } of fresh) {
             const playable = (id: string) =>
                 manifest[id] &&
-                id !== this.recent[0] &&
+                reactionFamily(id) !== this.recent[0] &&
                 fits(manifest[id].durationMs, windowMs, 0);
             let valid: string[] = [];
             if (
@@ -148,13 +154,27 @@ export class PresenterHistory {
                     .flatMap((id) => [id, ...(byAnchor[id] ?? [])])
                     .filter(playable);
                 valid = forStage(valid, stage);
+                if (level !== 'quiet') {
+                    const takes = reactionTakes(ids).filter(playable);
+                    if (
+                        takes.length &&
+                        (!valid.length ||
+                            random() < (level === 'wild' ? 0.45 : 0.25))
+                    )
+                        valid = takes;
+                }
             }
             if (!valid.length) continue;
-            const unused = valid.filter((id) => !this.recent.includes(id));
+            const unused = valid.filter(
+                (id) => !this.recent.includes(reactionFamily(id)),
+            );
             const id = unused.length
                 ? unused[Math.floor(random() * unused.length)]
                 : valid.reduce((a, b) =>
-                      this.recent.indexOf(a) > this.recent.indexOf(b) ? a : b,
+                      this.recent.indexOf(reactionFamily(a)) >
+                      this.recent.indexOf(reactionFamily(b))
+                          ? a
+                          : b,
                   );
             return { id, windowMs, text: manifest[id].text };
         }
@@ -179,6 +199,7 @@ export class PresenterVoice {
     private analyser?: AnalyserNode;
     private frame?: number;
     private volume = 0;
+    private trim = 1;
     private timeout?: ReturnType<typeof setTimeout>;
     constructor(
         private context: AudioContext,
@@ -192,7 +213,7 @@ export class PresenterVoice {
     setVolume(volume: number) {
         this.volume = volume;
         if (!volume) this.stop();
-        else if (this.gain) this.gain.gain.value = volume;
+        else if (this.gain) this.gain.gain.value = volume * this.trim;
     }
     stop() {
         if (!this.request) return;
@@ -245,7 +266,8 @@ export class PresenterVoice {
             const source = this.context.createBufferSource();
             const gain = (this.gain = this.context.createGain());
             const analyser = (this.analyser = this.context.createAnalyser());
-            gain.gain.value = this.volume;
+            this.trim = isReaction(id) ? 0.75 : 1;
+            gain.gain.value = this.volume * this.trim;
             analyser.fftSize = 2048;
             const samples = new Uint8Array(analyser.fftSize);
             const progress = speechClock(
