@@ -973,6 +973,7 @@ for (const language of ['fr', 'en']) {
                         false,
                         `Preparation ${language} ${type} ${width}x${height} details overlap actions`,
                     );
+                    await page.locator('[data-settings]').click();
                     const blocked = [];
                     for (const label of await page
                         .locator('.setup-details label')
@@ -996,6 +997,7 @@ for (const language of ['fr', 'en']) {
                         [],
                         `Preparation ${language} ${type} ${width}x${height} options blocked`,
                     );
+                    await page.locator('[data-apply]').click();
                 }
                 await page.locator('[data-game-rules]').click();
                 await page.locator('.reader-text').waitFor();

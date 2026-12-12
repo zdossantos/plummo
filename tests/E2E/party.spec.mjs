@@ -16,6 +16,7 @@ async function clickAndRead(page, button, endpoint = 'party') {
 async function begin(party, size, mode) {
     const { tv, phones } = await party.open(size);
     const [chief, ...guests] = phones;
+    await chief.getByTestId('other-modes').click();
     await chief.getByTestId('party-open').click();
     await chief
         .getByRole('button', {
@@ -359,6 +360,6 @@ test('two players share one cooperative meter across the quiz and mini-games', a
     });
     await expect(chief.getByTestId('party-start')).toBeDisabled();
     await clickAndRead(chief, chief.getByTestId('party-cancel'));
-    await expect(chief.getByTestId('party-open')).toBeVisible();
+    await expect(chief.getByTestId('other-modes')).toBeVisible();
     expect((await party.state()).room.party).toBeNull();
 });

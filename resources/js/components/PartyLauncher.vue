@@ -15,6 +15,7 @@ import { postParty } from '@/lib/party';
 import type { RoomState } from '@/types/rooms';
 const props = defineProps<{ room: RoomState; busy: boolean }>();
 const post = inject(postParty)!;
+const rooms = useTranslations('rooms');
 const { t } = useTranslations('party');
 const { t: extras } = useTranslations('extras');
 const opponents = computed(() =>
@@ -75,23 +76,31 @@ async function prepare() {
 }
 </script>
 <template>
-    <div class="grid grid-cols-2 gap-2">
-        <Button
-            class="party-trigger"
-            variant="secondary"
-            data-testid="party-open"
-            @click="show"
-            ><PartyPopper />{{ extras('duel.party') }}</Button
+    <details class="other-modes">
+        <summary
+            data-testid="other-modes"
+            class="cursor-pointer py-2 text-center font-bold underline underline-offset-4"
         >
-        <Button
-            class="party-trigger"
-            variant="outline"
-            data-testid="duel-open"
-            :disabled="busy || !opponents.length"
-            @click="challenge"
-            ><Swords />{{ extras('duel.direct') }}</Button
-        >
-    </div>
+            {{ rooms.t('party_other') }}
+        </summary>
+        <div class="grid grid-cols-2 gap-2">
+            <Button
+                class="party-trigger"
+                variant="outline"
+                data-testid="party-open"
+                @click="show"
+                ><PartyPopper />{{ extras('duel.party') }}</Button
+            >
+            <Button
+                class="party-trigger"
+                variant="outline"
+                data-testid="duel-open"
+                :disabled="busy || !opponents.length"
+                @click="challenge"
+                ><Swords />{{ extras('duel.direct') }}</Button
+            >
+        </div>
+    </details>
     <Drawer v-model:open="open" :swipe-direction="desktop ? 'right' : 'down'">
         <DrawerContent v-if="open" class="game-drawer party-drawer">
             <div class="flex items-center justify-between gap-2">
@@ -201,19 +210,24 @@ async function prepare() {
                     </p>
                 </template>
                 <p v-else>{{ t(mode + '_intro') }}</p>
-                <label v-if="mode !== 'coop'"
-                    ><input v-model="finale" type="checkbox" />{{
-                        t('race')
-                    }}</label
-                >
-                <p v-if="mode !== 'coop' && finale" class="text-sm">
-                    {{ t('race_rule') }}
-                </p>
-                <label
-                    ><input v-model="missions" type="checkbox" />{{
-                        t('missions')
-                    }}</label
-                >
+                <details>
+                    <summary class="cursor-pointer font-bold">
+                        {{ rooms.t('party_rules') }}
+                    </summary>
+                    <label v-if="mode !== 'coop'"
+                        ><input v-model="finale" type="checkbox" />{{
+                            t('race')
+                        }}</label
+                    >
+                    <p v-if="mode !== 'coop' && finale" class="text-sm">
+                        {{ t('race_rule') }}
+                    </p>
+                    <label
+                        ><input v-model="missions" type="checkbox" />{{
+                            t('missions')
+                        }}</label
+                    >
+                </details>
                 <label v-if="room.pointTarget !== null"
                     ><input v-model="suspend" type="checkbox" />{{
                         t('suspend', { count: room.pointTarget })
@@ -287,7 +301,7 @@ async function prepare() {
     padding: 6px 10px;
     border: 2px solid var(--ink);
     border-radius: 12px;
-    background: var(--card);
+    background: var(--paper);
     color: var(--ink);
     font-size: 16px;
 }

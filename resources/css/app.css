@@ -3912,3 +3912,179 @@
 [data-compact] .chat-drawer #chat-hint {
     display: none;
 }
+
+.setup-fields.setup-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+}
+.setup-summary .setup-type {
+    grid-template-rows: auto auto;
+}
+.setup-summary button,
+.setup-game-grid [data-slot='button'] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+    height: auto;
+    min-height: 44px;
+}
+.setup-game-grid {
+    gap: 8px;
+    align-content: start;
+}
+.setup-game-grid [data-slot='button'] {
+    min-height: 76px;
+    padding: 6px;
+    gap: 4px;
+}
+.setup-main .setup-field:has(select) {
+    grid-column: 1/-1;
+}
+.readiness-actions button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+    min-height: 44px;
+}
+.game-drawer button[aria-label][data-size='icon-sm'] {
+    background: var(--paper);
+    color: var(--ink);
+}
+.game-drawer select,
+.game-drawer input:not([type='checkbox']) {
+    background: var(--paper);
+    color: var(--ink);
+}
+.viewport-shell[data-compact] .chat-reactions:has(~ #chat-message:focus) {
+    display: none;
+}
+.game-choice.own-phrase {
+    background: var(--paper);
+    color: var(--ink);
+    border-style: dashed;
+    box-shadow: none;
+}
+.game-panel > .text-reader-trigger,
+.bluff-stage > .text-reader-trigger {
+    align-self: center;
+    flex: none;
+    position: static;
+}
+.theme-picker {
+    border: 1px solid currentColor;
+    color: var(--foreground);
+    background: var(--background);
+    border-radius: 1rem;
+    padding: 6px 10px;
+    max-width: 34vw;
+}
+:root:not(.dark)
+    :is(
+        .viewport-shell:has(.admin-nav),
+        main:has(footer .theme-picker),
+        .viewport-shell:has(.theme-picker):not(
+                :has(.phone-status, .profile-actions)
+            )
+    ) {
+    --background: #fff7e6;
+    --foreground: #21182f;
+    --primary: #593290;
+    --primary-foreground: #fff7e6;
+    --muted-foreground: #5f4b73;
+    --card: #f3e8fa;
+    --accent: #e0cfef;
+    background: var(--background);
+    color: var(--foreground);
+}
+.editor-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: 12px;
+    min-height: 0;
+    align-content: start;
+    overflow: auto;
+    flex: 1;
+    padding: 4px;
+}
+.editor-fields > label {
+    min-width: 0;
+    align-content: start;
+}
+.editor-fields select {
+    width: 100%;
+    min-width: 0;
+}
+@media (min-width: 768px) {
+    .editor-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.viewport-shell
+    [data-slot='button']:is([data-variant='default'], :not([data-variant])) {
+    color: var(--primary-foreground);
+}
+.display-screen.no-invitation .screen-lobby {
+    width: 100%;
+}
+.viewport-shell .phone-status .message-shortcut span {
+    display: none;
+}
+.message-shortcut.draft-only svg {
+    opacity: 0.55;
+}
+@media (max-width: 767px) {
+    .viewport-shell:has(.phone-status) .theme-picker {
+        display: none;
+    }
+    .setup-game-grid [data-slot='button'] {
+        font-size: 14px;
+        min-height: 80px;
+    }
+}
+.editor-fields textarea {
+    height: 60px;
+    padding: 6px 10px;
+    line-height: 1.25;
+}
+.editor-fields .field-pages {
+    margin-top: 5px;
+}
+.controller-active .drawing-toolbar {
+    border-top: 2px solid var(--purple);
+    padding-top: 4px;
+}
+.controller-active .phone-points-feedback {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 5px 10px;
+    max-width: 60vw;
+}
+.mini-phone .mini-numbers .choice-face {
+    font-variant-numeric: tabular-nums;
+}
+
+.game-drawer button[data-size='icon-sm'][aria-label] {
+    min-height: 44px;
+    min-width: 44px;
+}
+.phone-scene:has([data-apply]) .other-modes {
+    display: none;
+}
+.setup-main:has(.setup-pack-choice) .setup-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.setup-main .setup-pack-choice {
+    grid-template-rows: auto auto;
+}
+.setup-main .setup-details {
+    gap: 6px;
+}
+.setup-main .setup-fields:has(.setup-pack-choice) {
+    row-gap: 8px;
+}
+@media (max-height: 500px) {
+    .setup-main .setup-details {
+        gap: 4px;
+    }
+}

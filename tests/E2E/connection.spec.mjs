@@ -9,7 +9,9 @@ test('unlikely pairs share a word only after both confirm [compact]', async ({
     } = await party.open(2);
     await chief.locator('[data-choose-game]').click();
     await chief.locator('[data-game-option="connection"]').click();
+    await chief.locator('[data-settings]').click();
     await chief.getByTestId('connection-variant').selectOption('duo');
+    await chief.locator('[data-apply]').click();
     await expect
         .poll(async () => (await party.state()).room.gameSetup?.variant)
         .toBe('duo');

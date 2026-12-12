@@ -10,7 +10,7 @@ it('keeps the message drawer and draft through new game actions until a successf
     try {
         $phone = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 844]])->withLocale('en-US')
             ->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
-        $phone->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->fill('game-rounds', '5');
+        $phone->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->fill('game-rounds', '5')->click('[data-apply]');
         $phone->click('.message-shortcut')->fill('chat-message', 'Un brouillon');
         $phone->assertVisible('.chat-drawer[role="dialog"]');
         $phone->click('.chat-drawer button[aria-label="Close"]');

@@ -2,12 +2,9 @@
 import { Head } from '@inertiajs/vue3';
 import { Monitor, Smartphone } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { useAppearance } from '@/composables/useAppearance';
+import ThemePicker from '@/components/ThemePicker.vue';
 import { useTranslations } from '@/composables/useTranslations';
-import type { Appearance } from '@/types';
 const { t } = useTranslations('home');
-const { appearance, updateAppearance } = useAppearance();
-const themes: Appearance[] = ['light', 'dark', 'system'];
 </script>
 <template>
     <Head :title="t('title')" />
@@ -18,20 +15,6 @@ const themes: Appearance[] = ['light', 'dark', 'system'];
             <span class="text-3xl font-black tracking-tight text-primary"
                 >Plummo</span
             >
-            <div
-                class="flex items-center gap-2"
-                role="group"
-                :aria-label="t('theme')"
-            >
-                <Button
-                    v-for="theme in themes"
-                    :key="theme"
-                    :variant="appearance === theme ? 'default' : 'ghost'"
-                    :aria-pressed="appearance === theme"
-                    @click="updateAppearance(theme)"
-                    >{{ t(theme) }}</Button
-                >
-            </div>
         </header>
         <section
             class="grid flex-1 items-center gap-12 py-16 md:grid-cols-[1.2fr_1fr]"
@@ -80,5 +63,6 @@ const themes: Appearance[] = ['light', 'dark', 'system'];
                 </article>
             </div>
         </section>
+        <footer><ThemePicker /></footer>
     </main>
 </template>

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'import_issues' => 'Afficher seulement les lignes à vérifier',
+    'chosen_tags' => 'Tous ces tags sont requis ({count})',
     'impostor_distinct' => 'Choisis deux mots différents.',
     'social' => 'Qui serait capable de… ?',
     'affinity' => 'Tu me connais ?',

@@ -19,7 +19,8 @@ it('draws from two separate phones and plays every artist before returning to th
         $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
         $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
         $first->click('[data-choose-game]')->click('[data-game-option="drawing"]')->assertSee('Prepare a drawing game');
-        $first->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
+        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
+        $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         $first->page()->locator('button:has-text("Start drawing")')->click(['noWaitAfter' => true]);
@@ -125,7 +126,7 @@ it('draws from two separate phones and plays every artist before returning to th
         $screen->assertSee('Mini-game leaderboard');
         $first->assertSee('Mini-game leaderboard');
         $first->page()->locator('button:has-text("Back to lobby")')->click(['noWaitAfter' => true]);
-        $screen->assertSee('Everyone plays.')->assertSee('Camille')->assertSee('130 Points');
+        $screen->assertVisible('[data-testid="screen-preparation"]')->assertSee('Camille')->assertSee('130 Points');
         $screen->assertNoJavaScriptErrors();
         $first->assertNoJavaScriptErrors();
         $second->assertNoJavaScriptErrors();
@@ -151,8 +152,9 @@ it('darkens only the TV canvas and opponents phones when the artist launches lig
         $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
         $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
         $first->click('[data-choose-game]')->click('[data-game-option="drawing"]')->assertSee('Prepare a drawing game');
-        $first->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
+        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
         $first->click('label:has-text("Prank bonuses")');
+        $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         $first->page()->locator('button:has-text("Start drawing")')->click(['noWaitAfter' => true]);

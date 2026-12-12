@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
-import PageDeck from '@/components/PageDeck.vue';
-import PagedList from '@/components/PagedList.vue';
+
 import TextReader from '@/components/TextReader.vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -22,6 +21,7 @@ type Batch = {
     preview: { rows: ImportRow[]; unused: string[] };
     result: { added: number; published: number; refused: number } | null;
 };
+const issuesOnly = ref(false);
 const props = defineProps<{ batch: Batch | null }>();
 const { t } = useTranslations('admin');
 const showUpload = ref(!props.batch);
@@ -60,7 +60,7 @@ function confirm(published: boolean) {
             class="flex min-h-0 flex-1 flex-col gap-3"
             @submit.prevent="form.post('/admin/imports')"
         >
-            <PageDeck>
+            <div class="min-h-0 flex-1 space-y-4 overflow-auto">
                 <div class="flex flex-col gap-3">
                     <p>{{ t('import_help') }}</p>
                     <label class="grid gap-2"
@@ -104,7 +104,7 @@ function confirm(published: boolean) {
                         >{{ t('audio_help') }}</span
                     ><TextReader :text="t('audio_help')"
                 /></label>
-            </PageDeck>
+            </div>
             <p
                 v-if="Object.keys(form.errors).length"
                 role="alert"
@@ -118,7 +118,7 @@ function confirm(published: boolean) {
             }}</Button>
         </form>
         <section v-else-if="batch" class="flex min-h-0 flex-1 flex-col gap-3">
-            <PageDeck>
+            <div class="min-h-0 flex-1 space-y-4 overflow-auto">
                 <div class="flex flex-col gap-3">
                     <h2>{{ t('import_preview') }}</h2>
                     <div v-if="batch.result" role="status">
@@ -167,47 +167,49 @@ function confirm(published: boolean) {
                         />
                     </div>
                 </div>
-                <PagedList :items="batch.preview.rows" :row-height="240"
-                    ><template #default="{ item: row }"
-                        ><article
-                            class="flex flex-col gap-2 rounded-xl border p-3"
-                        >
-                            <h3>{{ t('import_line', { line: row.line }) }}</h3>
-                            <p class="text-summary">
-                                {{ Object.values(row.values).join(' · ') }}
-                            </p>
-                            <TextReader
-                                :text="
-                                    Object.entries(row.values)
-                                        .map(
-                                            ([key, value]) =>
-                                                key + ': ' + value,
-                                        )
-                                        .join(' · ')
-                                "
-                            /><audio
-                                v-if="row.audio && !batch.result"
-                                controls
-                                preload="none"
-                                :src="`/admin/imports/${batch.id}/audio/${row.line}`"
-                                class="h-8 w-full"
-                            />
-                            <p
-                                v-if="row.errors.length || row.warnings.length"
-                                class="text-summary text-sm"
-                            >
-                                {{
-                                    [...row.errors, ...row.warnings].join(' · ')
-                                }}
-                            </p>
-                            <TextReader
-                                v-if="row.errors.length || row.warnings.length"
-                                :text="
-                                    [...row.errors, ...row.warnings].join(' · ')
-                                "
-                            /></article></template
-                ></PagedList>
-            </PageDeck>
+                <label class="flex gap-2"
+                    ><input v-model="issuesOnly" type="checkbox" />{{
+                        t('import_issues')
+                    }}</label
+                >
+                <article
+                    v-for="row in batch.preview.rows.filter(
+                        (r) =>
+                            !issuesOnly || r.errors.length || r.warnings.length,
+                    )"
+                    :key="row.line"
+                    :class="{ 'border-primary': row.errors.length }"
+                    class="flex flex-col gap-2 rounded-xl border p-3"
+                >
+                    <h3>{{ t('import_line', { line: row.line }) }}</h3>
+                    <p class="text-summary">
+                        {{ Object.values(row.values).join(' · ') }}
+                    </p>
+                    <TextReader
+                        :text="
+                            Object.entries(row.values)
+                                .map(([key, value]) => key + ': ' + value)
+                                .join(' · ')
+                        "
+                    /><audio
+                        v-if="row.audio && !batch.result"
+                        controls
+                        preload="none"
+                        :src="`/admin/imports/${batch.id}/audio/${row.line}`"
+                        class="h-8 w-full"
+                    />
+                    <p
+                        v-if="row.errors.length || row.warnings.length"
+                        class="text-sm wrap-anywhere"
+                    >
+                        {{ [...row.errors, ...row.warnings].join(' · ') }}
+                    </p>
+                    <TextReader
+                        v-if="row.errors.length || row.warnings.length"
+                        :text="[...row.errors, ...row.warnings].join(' · ')"
+                    />
+                </article>
+            </div>
         </section>
     </AdminLayout>
 </template>

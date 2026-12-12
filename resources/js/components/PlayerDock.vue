@@ -89,7 +89,22 @@ onUnmounted(() => clearTimeout(timer));
                     ♛</span
                 >
             </p>
-            <p class="player-score">{{ player.score }} {{ t('score') }}</p>
+            <p
+                v-if="
+                    !player.score &&
+                    !game &&
+                    !room.party &&
+                    room.gameSetup &&
+                    player.id !== room.chiefId &&
+                    player.status === 'connected'
+                "
+                class="player-score"
+            >
+                {{ t(player.ready ? 'ready_yes' : 'ready_waiting') }}
+            </p>
+            <p v-else class="player-score">
+                {{ player.score }} {{ t('score') }}
+            </p>
             <p v-if="player.status === 'disconnected'" class="text-[10px]">
                 {{ t('disconnected') }}
             </p>

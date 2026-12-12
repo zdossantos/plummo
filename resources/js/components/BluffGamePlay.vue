@@ -168,6 +168,14 @@ const status = computed(() =>
                 ? 'answer_saved'
                 : 'bluff_vote',
 );
+const answerSections = computed(() =>
+    order.value
+        .filter(({ index }) => !concealed(index))
+        .map(({ choice, index }) => ({
+            label: String.fromCharCode(65 + index),
+            text: choice,
+        })),
+);
 </script>
 <template>
     <div
@@ -249,6 +257,16 @@ const status = computed(() =>
         </template>
         <template v-else>
             <p class="bluff-directive" role="status">{{ t(status) }}</p>
+            <TextReader
+                v-if="phone && answerSections.length"
+                :key="game.round.number"
+                class="answer-reader"
+                text=""
+                force
+                :sections="answerSections"
+                :trigger-label="t('read_answers')"
+                :upside="has('alphabet')"
+            />
             <TransitionGroup
                 tag="div"
                 name="answer"
@@ -325,13 +343,7 @@ const status = computed(() =>
                         class="bluff-own"
                         >{{ t('bluff_own') }}</span
                     >
-                    <TextReader
-                        v-if="phone && !concealed(index)"
-                        :text="choice"
-                        :force="true"
-                        :upside="has('alphabet')"
-                        :label="String.fromCharCode(65 + index)"
-                    />
+
                     <div v-if="revealed" class="bluff-identities">
                         <div
                             v-if="game.round.entries[index]!.authors.length"

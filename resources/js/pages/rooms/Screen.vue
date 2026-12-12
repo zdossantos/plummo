@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { gameName } from '@/lib/setup';
 import StudioStage from '@/components/StudioStage.vue';
 import MemoryStage from '@/components/MemoryStage.vue';
 import PartyShow from '@/components/PartyShow.vue';
@@ -46,12 +47,25 @@ const { room, game, seconds, serverNow, closed, error, connected } = useRoom(
 );
 const { t } = useTranslations('rooms');
 const party = computed(() => room.value?.party);
+const players = computed(
+    () => room.value?.players.filter((p) => p.status === 'connected') ?? [],
+);
+const guests = computed(() =>
+    players.value.filter((p) => p.id !== room.value?.chiefId),
+);
+const full = computed(
+    () => !!room.value && room.value.occupied >= room.value.capacity,
+);
+const inviting = computed(
+    () => !closed.value && !room.value?.entryLocked && !full.value,
+);
 </script>
 <template>
     <Head :title="t('title')" />
     <ViewportShell
         class="display-screen"
         :data-lobby="(!game && !party) || undefined"
+        :class="{ 'no-invitation': !inviting }"
         display-only
     >
         <RoomNotice :message="error" />
@@ -76,10 +90,10 @@ const party = computed(() => room.value?.party);
             :closed="closed"
         />
         <template #header
-            ><span class="screen-session"
+            ><span v-if="game || party || !inviting" class="screen-session"
                 ><span class="font-bold text-primary">{{ room?.code }}</span
                 ><img
-                    v-if="room && !closed"
+                    v-if="room && inviting"
                     data-testid="screen-header-qr"
                     :src="`/rooms/${room.code}/qr`"
                     :alt="t('qr_alt')" /></span
@@ -103,7 +117,7 @@ const party = computed(() => room.value?.party);
                 :connected="connected"
             />
             <aside
-                v-if="room && !closed && !game && !party"
+                v-if="room && inviting && !game && !party"
                 class="screen-join"
                 data-testid="screen-join"
             >
@@ -127,7 +141,47 @@ const party = computed(() => room.value?.party);
                     :server-now="serverNow"
                 />
                 <section v-else-if="!game" class="screen-lobby">
-                    <div>
+                    <div
+                        v-if="room && (players.length || !inviting)"
+                        data-testid="screen-preparation"
+                    >
+                        <p class="font-bold text-primary">
+                            {{
+                                !inviting
+                                    ? t(full ? 'setup_full' : 'setup_closed')
+                                    : t('setup_title')
+                            }}
+                        </p>
+                        <h1>
+                            {{
+                                room.gameSetup
+                                    ? t(gameName(room.gameSetup.type))
+                                    : t('waiting_chief')
+                            }}
+                        </h1>
+                        <p
+                            v-if="
+                                room.gameSetup &&
+                                room.gameSetup.type !== 'chain'
+                            "
+                        >
+                            {{
+                                t('setup_time', {
+                                    count: room.gameSetup.rounds,
+                                    seconds: room.gameSetup.duration,
+                                })
+                            }}
+                        </p>
+                        <p v-if="guests.length" role="status">
+                            {{
+                                t('ready_count', {
+                                    count: guests.filter((p) => p.ready).length,
+                                    total: guests.length,
+                                })
+                            }}
+                        </p>
+                    </div>
+                    <div v-else>
                         <p class="mb-4 font-bold text-primary">
                             {{ t('screen_intro') }}
                         </p>
@@ -137,7 +191,8 @@ const party = computed(() => room.value?.party);
                         </p>
                         <Button
                             as="a"
-                            size="lg"
+                            size="sm"
+                            variant="ghost"
                             href="/join"
                             data-testid="join-room"
                             >{{ t('join_room') }}</Button

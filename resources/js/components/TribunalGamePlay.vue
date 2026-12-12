@@ -199,6 +199,7 @@ const voters = (index: number) =>
                             />
                         </div>
                         <div
+                            v-if="!phone || !game.me?.canVote"
                             class="tribunal-lectern"
                             :class="{ 'tribunal-lectern-against': index === 1 }"
                         >

@@ -20,12 +20,12 @@ it('selects all available challenges instead of packs and plays the cups from a 
     try {
         $phone = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 844]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
         $phone->click('[data-choose-game]')->click('[data-game-option="mini_games"]')->assertSee('Prepare mini games')->assertDontSee('The packs');
-        $phone->click('[data-choose-packs]')->assertPresent('[data-mini-trial="cups"]')->assertMissing('[data-mini-trial="author"]');
+        $phone->click('[data-settings]')->click('[data-choose-packs]')->assertPresent('[data-mini-trial="cups"]')->assertMissing('[data-mini-trial="author"]');
         expect($phone->page()->evaluate('() => [...document.querySelectorAll("[data-mini-trial]")].every(e => e.checked)'))->toBeTrue();
         foreach (['memory', 'hide', 'count'] as $trial) {
             $phone->click('[data-mini-trial="'.$trial.'"]');
         }
-        $phone->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('1 challenges selected')->fill('game-rounds', '5')->assertMissing('[data-ready]')->click('Start mini games')->assertSee('Watch the big screen!');
+        $phone->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('1 challenges selected')->fill('game-rounds', '5')->click('[data-apply]')->assertMissing('[data-ready]')->click('Start mini games')->assertSee('Watch the big screen!');
         $screen->assertPresent('[data-mini-scene="cups"]')->assertMissing('.page-controls');
         $phone->assertMissing('[data-mini-scene]')->assertSee('Which cup is hiding the Plummo?')->assertEnabled('[data-mini-choice="0"]')->click('[data-mini-choice="0"]');
         $phone->assertSee('The correct answer:')->assertNoJavaScriptErrors();

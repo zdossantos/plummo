@@ -2,9 +2,28 @@
 
 use App\Models\User;
 
-function assertViewportFits($page): void
+function assertViewportFits($page, ?string $scrollPanel = null): void
 {
-    $outside = $page->page()->evaluate('() => Array.from(document.querySelectorAll("button, input, select, textarea, a, [role=dialog]" )).filter(e => { if (!e.checkVisibility() || e.closest("[inert]")) return false; const r=e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.left < -1 || r.top < -1 || r.right > innerWidth+1 || r.bottom > innerHeight+1); }).map(e => e.id || e.getAttribute("aria-label") || e.textContent.trim().slice(0,80))');
+    $selector = json_encode($scrollPanel, JSON_THROW_ON_ERROR);
+    $outside = $page->page()->evaluate(<<<JS
+        () => {
+            const panel = $selector && document.querySelector($selector);
+            const initial = panel?.scrollTop;
+            const outside = Array.from(document.querySelectorAll('button, input, select, textarea, a, [role=dialog]')).filter(e => {
+                if (!e.checkVisibility() || e.closest('[inert]')) return false;
+                const inside = panel?.contains(e);
+                if (inside) e.scrollIntoView({block: 'nearest', behavior: 'instant'});
+                const r = e.getBoundingClientRect();
+                const bounds = inside ? panel.getBoundingClientRect() : null;
+                return r.width > 0 && r.height > 0 && (
+                    r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 ||
+                    (bounds && (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1))
+                );
+            }).map(e => e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0,80));
+            if (panel) panel.scrollTop = initial;
+            return outside;
+        }
+    JS);
     expect($outside)->toBe([]);
     expect($page->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'))->toBeTrue();
 }
@@ -77,15 +96,13 @@ it('shows game preparation together without steps or scroll', function (int $wid
     try {
         $page = visit('/join/'.$room->code, ['viewport' => compact('width', 'height')])->withLocale('en-US');
         $page->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        foreach (['game-type', 'game-rounds', 'game-duration'] as $id) {
-            expect($page->page()->evaluate('() => document.getElementById("'.$id.'").checkVisibility()'))->toBeTrue();
-        }
+        $page->assertPresent('#game-type')->assertMissing('#game-rounds')->assertMissing('#game-duration');
         $page->assertDontSee('Continue')->assertSee('Start quiz');
         assertViewportFits($page);
         $page->click('[data-choose-game]')->assertPresent('[data-slot="drawer-content"][data-state="open"]');
-        assertViewportFits($page);
+        assertViewportFits($page, '.setup-game-grid');
         $page->assertPresent('[data-game-option="quiz"][aria-pressed="true"]')->assertMissing('[data-game-option="phrase"]')->assertMissing('[data-game-option="drawing"]')->click('[data-game-option="quiz"]')->assertSee('Prepare a quiz');
-        $page->click('[data-choose-packs]')->assertPresent('[data-slot="drawer-content"][data-state="open"]');
+        $page->click('[data-settings]')->assertPresent('#game-duration')->assertPresent('#game-rounds')->click('[data-choose-packs]')->assertPresent('[data-slot="drawer-content"][data-state="open"]');
         assertViewportFits($page);
         $page->assertNoJavaScriptErrors();
     } finally {
@@ -129,11 +146,11 @@ it('keeps administration forms and navigation inside a small phone viewport', fu
         $page->fill('admin-email', $admin->email)->fill('admin-password', 'password')->click('Sign in')->assertSee('Welcome to Plummo administration.');
         assertViewportFits($page);
         $page->click('.admin-nav a[href="/admin/contents"]')->click('Add content');
-        assertViewportFits($page);
-        $page->click('.page-deck:visible > .page-controls > button[aria-label="Next"]');
+        $page->assertPresent('.editor-fields #choice-3');
+        assertViewportFits($page, '.editor-fields');
         $long = str_repeat('😀 long question ', 25);
-        $page->fill('textarea:visible', $long);
-        assertViewportFits($page);
+        $page->fill('.editor-fields label textarea:not([id^="choice-"])', $long);
+        assertViewportFits($page, '.editor-fields');
         $page->assertNoJavaScriptErrors();
     } finally {
         $admin->delete();

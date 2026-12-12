@@ -5,6 +5,7 @@ test('a custom party shares one stable programme before all players confirm', as
 }) => {
     const { tv, phones } = await party.open(3);
     const [host, ...guests] = phones;
+    await host.getByTestId('other-modes').click();
     await host.getByTestId('party-open').click();
     await host.getByTestId('party-custom').click();
     await host.getByTestId('party-format').selectOption('nuit');

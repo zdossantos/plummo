@@ -5,6 +5,7 @@ test('Apéro invites a group challenge then keeps the prediction private through
 }) => {
     const { tv, phones } = await party.open(3);
     const [host, a, b] = phones;
+    await host.getByTestId('other-modes').click();
     await host.getByTestId('party-open').click();
     await host.getByTestId('party-custom').click();
     await host.getByTestId('party-format').selectOption('apero');

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useForm, router } from '@inertiajs/vue3';
+import { Link, useForm, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import PagedList from '@/components/PagedList.vue';
 import TextReader from '@/components/TextReader.vue';
-import PageDeck from '@/components/PageDeck.vue';
+
 import AdminLayout from '@/components/AdminLayout.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
@@ -55,8 +55,21 @@ function remove(pack: Pack) {
             class="flex min-h-0 flex-1 flex-col gap-3"
             @submit.prevent="submit"
         >
-            <PageDeck
-                ><label for="pack-name" class="grid gap-2"
+            <p
+                v-if="form.tag_ids.length"
+                class="max-h-20 overflow-auto wrap-anywhere"
+                role="status"
+            >
+                {{ t('chosen_tags', { count: form.tag_ids.length }) }} ·
+                {{
+                    tags
+                        .filter((tag) => form.tag_ids.includes(tag.id))
+                        .map((tag) => tag.name)
+                        .join(' + ')
+                }}
+            </p>
+            <div class="editor-fields">
+                <label for="pack-name" class="grid gap-2"
                     >{{ t('name')
                     }}<input
                         id="pack-name"
@@ -66,24 +79,29 @@ function remove(pack: Pack) {
                         class="rounded-xl border bg-background p-3"
                 /></label>
                 <fieldset
-                    class="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border p-4"
+                    class="col-span-full grid gap-2 rounded-xl border p-3"
                 >
                     <legend class="px-2">{{ t('required_tags') }}</legend>
-                    <p v-if="!tags.length">{{ t('no_tags') }}</p>
-                    <PagedList :items="tags" :row-height="72"
-                        ><template #default="{ item: tag }">
-                            <label class="flex items-center gap-2"
-                                ><input
-                                    v-model="form.tag_ids"
-                                    type="checkbox"
-                                    :value="tag.id" /><span
-                                    class="text-summary flex-1 min-w-0"
-                                    >{{ tag.name }}</span
-                                ><TextReader :text="tag.name"
-                            /></label> </template
-                    ></PagedList>
+                    <Link
+                        v-if="!tags.length"
+                        class="underline"
+                        href="/admin/tags"
+                        >{{ t('no_tags') }} · {{ t('tags') }}</Link
+                    >
+                    <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        <label
+                            v-for="tag in tags"
+                            :key="tag.id"
+                            class="flex items-center gap-2 wrap-anywhere"
+                            ><input
+                                v-model="form.tag_ids"
+                                type="checkbox"
+                                :value="tag.id"
+                            />{{ tag.name }}</label
+                        >
+                    </div>
                 </fieldset>
-            </PageDeck>
+            </div>
             <div
                 v-if="Object.keys(form.errors).length"
                 role="alert"

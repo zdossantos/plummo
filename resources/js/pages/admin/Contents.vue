@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import PagedList from '@/components/PagedList.vue';
+
 import TextReader from '@/components/TextReader.vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/components/AdminLayout.vue';
@@ -111,34 +111,35 @@ function title(content: Content) {
         >
             {{ t('no_content') }}
         </p>
-        <PagedList v-else :items="contents.data" :row-height="110"
-            ><template #default="{ item: content }">
-                <li
-                    class="flex items-center justify-between gap-2 rounded-2xl border p-3"
-                >
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm text-muted-foreground">
-                            {{ t(content.type) }} ·
-                            {{ t(content.published ? 'published' : 'draft') }}
-                        </p>
-                        <Link
-                            :href="`/admin/contents/${content.id}/edit`"
-                            class="block truncate text-lg font-bold underline"
-                            >{{ title(content) }}</Link
-                        >
-                        <TextReader :text="String(title(content))" />
-                        <p class="text-summary text-xs text-muted-foreground">
-                            {{
-                                content.tags.map((tag) => tag.name).join(' · ')
-                            }}
-                        </p>
-                    </div>
-                    <Button variant="outline" @click="remove(content)">{{
-                        t('delete')
-                    }}</Button>
-                </li>
-            </template></PagedList
+        <ul
+            v-else
+            class="grid min-h-0 flex-1 content-start gap-2 overflow-auto"
         >
+            <li
+                v-for="content in contents.data"
+                :key="content.id"
+                class="flex items-center justify-between gap-2 rounded-2xl border p-3"
+            >
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm text-muted-foreground">
+                        {{ t(content.type) }} ·
+                        {{ t(content.published ? 'published' : 'draft') }}
+                    </p>
+                    <Link
+                        :href="`/admin/contents/${content.id}/edit`"
+                        class="block truncate text-lg font-bold underline"
+                        >{{ title(content) }}</Link
+                    >
+                    <TextReader :text="String(title(content))" />
+                    <p class="text-summary text-xs text-muted-foreground">
+                        {{ content.tags.map((tag) => tag.name).join(' · ') }}
+                    </p>
+                </div>
+                <Button variant="outline" @click="remove(content)">{{
+                    t('delete')
+                }}</Button>
+            </li>
+        </ul>
         <div class="mt-2 flex items-center justify-between gap-4">
             <Link
                 v-if="contents.prev_page_url"

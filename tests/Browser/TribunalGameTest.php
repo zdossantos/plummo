@@ -34,7 +34,7 @@ it('keeps the tribunal passive on TV and playable without scroll on compact phon
             $page = visit('/join/'.$room->code, ['viewport' => ['width' => $width, 'height' => $height]])->withLocale('en-US')->fill('player-name', $name)->click('Continue')->click('Enter the room')->assertSee($name);
             $pages[$room->players()->latest('id')->firstOrFail()->id] = $page;
         }
-        reset($pages)->refresh()->click('[data-choose-game]')->click('[data-game-option="tribunal"]')->assertSee('Prepare the tribunal')->assertSee('Content packs')->click('[data-choose-packs]')->check($pack->name)->click('Close')->assertDontSee('{count}');
+        reset($pages)->refresh()->click('[data-choose-game]')->click('[data-game-option="tribunal"]')->assertSee('Prepare the tribunal')->click('[data-settings]')->assertSee('Content packs')->click('[data-choose-packs]')->check($pack->name)->click('Close')->click('[data-apply]')->assertDontSee('{count}');
         foreach ($pages as $controller) {
             confirmReadyPhone($controller, $room);
         }

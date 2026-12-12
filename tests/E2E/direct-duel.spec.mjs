@@ -8,6 +8,7 @@ test('[compact] two players choose, confirm and finish a direct duel back in the
         phones: [host, rival],
     } = await party.open(2);
     await expect(rival.getByTestId('duel-open')).toHaveCount(0);
+    await host.getByTestId('other-modes').click();
     await host.getByTestId('duel-open').click();
     await host.getByTestId('duel-kind').selectOption('math');
     await host.getByTestId('duel-invite').click();
@@ -32,6 +33,6 @@ test('[compact] two players choose, confirm and finish a direct duel back in the
     await party.sync();
     await expect(tv.getByTestId('duel-result')).toBeInViewport();
     expect((await party.advance()).room.party).toBeNull();
-    await expect(host.getByTestId('duel-open')).toBeInViewport();
+    await expect(host.getByTestId('other-modes')).toBeInViewport();
     await expect(tv.getByTestId('duel')).toHaveCount(0);
 });

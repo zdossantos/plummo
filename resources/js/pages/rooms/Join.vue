@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { gameName } from '@/lib/setup';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { provide, computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -108,6 +109,19 @@ const allReady = computed(() => {
         )
     );
 });
+const changed = ref(false);
+watch(
+    () => room.value?.setupRevision,
+    (next, last) => {
+        changed.value = !!last && !!next && !game.value;
+    },
+);
+watch(
+    () => me.value?.ready,
+    (ready) => {
+        if (ready) changed.value = false;
+    },
+);
 function changeSetup(settings: GameSetupState) {
     pendingSetup.value = JSON.parse(JSON.stringify(settings)) as GameSetupState;
     setupFailed.value = false;
@@ -243,7 +257,9 @@ watch(chief, (value) => {
             'chat-open': chatOpen && !!me && !closed && !editing,
         }"
     >
-        <RoomNotice :message="error" />
+        <RoomNotice
+            :message="!connected && !closed ? t('reconnect_hint') : error"
+        />
         <PhonePointsFeedback
             v-if="me && !closed && !editing"
             :game="game"
@@ -286,8 +302,8 @@ watch(chief, (value) => {
                 }}</Button>
                 <Button
                     as="a"
-                    variant="secondary"
-                    size="lg"
+                    variant="ghost"
+                    size="sm"
                     href="/host"
                     data-testid="host-room"
                     >{{ t('host_room') }}</Button
@@ -334,13 +350,21 @@ watch(chief, (value) => {
                     v-model:accessories="accessories"
                     :catalog="catalog"
                 />
+                <Button
+                    v-if="!editing && profileStage === 0"
+                    type="button"
+                    variant="outline"
+                    :disabled="busy || !name.trim()"
+                    @click="submit"
+                    >{{ t('enter') }}</Button
+                >
                 <div class="profile-actions flex gap-2">
                     <Button
                         v-if="profileStage === 1"
                         type="button"
                         variant="outline"
                         @click="profileStage = 0"
-                        >{{ t('back') }}</Button
+                        >{{ t('back_name') }}</Button
                     >
                     <Button
                         v-if="editing"
@@ -375,10 +399,20 @@ watch(chief, (value) => {
             <template v-else>
                 <div class="phone-status">
                     <span class="text-summary"
-                        >{{ me.name }} · {{ me.score }} {{ t('score') }}</span
+                        >{{ me.name
+                        }}<template v-if="me.score || room?.ranking[0]?.score">
+                            · {{ me.score }} {{ t('score') }}</template
+                        ></span
                     ><span class="text-primary">{{ code }}</span>
                     <MemoryControls
-                        v-if="room && me.status !== 'left' && view === 'play'"
+                        v-if="
+                            room &&
+                            me.status !== 'left' &&
+                            view === 'play' &&
+                            (!game ||
+                                game.phase === 'results' ||
+                                game.phase === 'paused')
+                        "
                         :room="room"
                         :game="game"
                         :me="me"
@@ -485,6 +519,14 @@ watch(chief, (value) => {
                                 :busy="busy || setupPending"
                                 :can-start="allReady"
                                 :initial-setup="room?.gameSetup"
+                                :has-ready="
+                                    room?.players.some(
+                                        (p) =>
+                                            p.status === 'connected' &&
+                                            p.id !== room?.chiefId &&
+                                            p.ready,
+                                    )
+                                "
                                 :recover="game?.exhausted"
                                 :initial-packs="game?.settings.packs"
                                 :initial-type="game?.type"
@@ -609,6 +651,7 @@ watch(chief, (value) => {
                                     }}</Button
                                 >
                                 <Button
+                                    variant="outline"
                                     data-testid="party-spin"
                                     :disabled="busy"
                                     @click="sendParty('spin')"
@@ -633,14 +676,32 @@ watch(chief, (value) => {
                                             ? t('waiting')
                                             : chief
                                               ? t('session_results')
-                                              : t('waiting_chief')
+                                              : room?.gameSetup
+                                                ? t(
+                                                      gameName(
+                                                          room.gameSetup.type,
+                                                      ),
+                                                  )
+                                                : t('waiting_chief')
                                     }}
                                 </h1>
                                 <p>
                                     {{
                                         chief
                                             ? t('target_reached')
-                                            : t('phone_hint')
+                                            : me.status === 'waiting'
+                                              ? t('waiting_next')
+                                              : room?.gameSetup &&
+                                                  room.gameSetup.type !==
+                                                      'chain'
+                                                ? t('setup_time', {
+                                                      count: room.gameSetup
+                                                          .rounds,
+                                                      seconds:
+                                                          room.gameSetup
+                                                              .duration,
+                                                  })
+                                                : t('phone_hint')
                                     }}
                                 </p>
                                 <template
@@ -651,6 +712,18 @@ watch(chief, (value) => {
                                         me.status === 'connected'
                                     "
                                 >
+                                    <p v-if="room.gameSetup?.bonuses">
+                                        {{ t('bonus_enable') }}
+                                    </p>
+                                    <p v-if="room.gameSetup?.allow_repeats">
+                                        {{ t('setup_repeats') }}
+                                    </p>
+                                    <p
+                                        v-if="changed && !me.ready"
+                                        role="status"
+                                    >
+                                        {{ t('setup_changed') }}
+                                    </p>
                                     <GameRules
                                         v-if="room.gameSetup"
                                         :type="room.gameSetup.type"
@@ -672,12 +745,7 @@ watch(chief, (value) => {
                                     class="phone-plummo"
                                 />
                             </div>
-                            <p
-                                v-if="chief && !game && !party"
-                                class="text-xs text-muted-foreground"
-                            >
-                                {{ t('chief_hint') }}
-                            </p>
+
                             <PartyLauncher
                                 v-if="chief && !game && room && !party"
                                 :room="room"
@@ -711,22 +779,35 @@ watch(chief, (value) => {
                                     :disabled="busy"
                                     @click="edit"
                                     >{{ t('edit') }}</Button
+                                >
+                            </div>
+                            <div v-if="chief" class="chief-transfer">
+                                <label for="new-chief">{{
+                                    t('transfer_to')
+                                }}</label
+                                ><select id="new-chief" v-model="target">
+                                    <option value="">
+                                        {{ t('transfer_to') }}
+                                    </option>
+                                    <option
+                                        v-for="player in room?.players.filter(
+                                            (player) =>
+                                                player.id !== me?.id &&
+                                                player.status === 'connected',
+                                        )"
+                                        :key="player.id"
+                                        :value="player.id"
+                                    >
+                                        {{ player.name }}
+                                    </option></select
                                 ><Button
-                                    variant="outline"
-                                    :disabled="busy"
-                                    @click="leave"
-                                    >{{ t('leave') }}</Button
-                                ><Button
-                                    v-if="
-                                        chief &&
-                                        (!game ||
-                                            game.phase === 'paused' ||
-                                            game.phase === 'results')
+                                    :disabled="busy || !target"
+                                    @click="
+                                        request('chief', 'POST', {
+                                            playerId: Number(target),
+                                        })
                                     "
-                                    variant="outline"
-                                    :disabled="busy"
-                                    @click="close"
-                                    >{{ t('close') }}</Button
+                                    >{{ t('transfer') }}</Button
                                 >
                             </div>
                             <div
@@ -798,33 +879,23 @@ watch(chief, (value) => {
                                     {{ t('remove_player') }}
                                 </Button>
                             </div>
-                            <div v-if="chief" class="chief-transfer">
-                                <label for="new-chief">{{
-                                    t('transfer_to')
-                                }}</label
-                                ><select id="new-chief" v-model="target">
-                                    <option value="">
-                                        {{ t('transfer_to') }}
-                                    </option>
-                                    <option
-                                        v-for="player in room?.players.filter(
-                                            (player) =>
-                                                player.id !== me?.id &&
-                                                player.status === 'connected',
-                                        )"
-                                        :key="player.id"
-                                        :value="player.id"
-                                    >
-                                        {{ player.name }}
-                                    </option></select
+                            <div class="room-primary-actions border-t pt-3">
+                                <Button
+                                    variant="outline"
+                                    :disabled="busy"
+                                    @click="leave"
+                                    >{{ t('leave') }}</Button
                                 ><Button
-                                    :disabled="busy || !target"
-                                    @click="
-                                        request('chief', 'POST', {
-                                            playerId: Number(target),
-                                        })
+                                    v-if="
+                                        chief &&
+                                        (!game ||
+                                            game.phase === 'paused' ||
+                                            game.phase === 'results')
                                     "
-                                    >{{ t('transfer') }}</Button
+                                    variant="outline"
+                                    :disabled="busy"
+                                    @click="close"
+                                    >{{ t('close') }}</Button
                                 >
                             </div>
                         </div>

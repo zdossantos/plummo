@@ -31,11 +31,12 @@ it('launches a collective bonus in one click while phone and screen stay inside 
     try {
         $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
         $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
-        $first->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->assertSee('Prank bonuses');
         expect($first->page()->evaluate('() => { const label = [...document.querySelectorAll(".setup-details label")].find(e => e.textContent.includes("Prank bonuses")); const r = label.getBoundingClientRect(); return label.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }'))->toBeTrue();
         $first->click('label:has-text("Prank bonuses")');
         $first->fill('game-rounds', '5')->fill('game-duration', '60');
+        $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         $first->page()->locator('button:has-text("Start quiz")')->click(['noWaitAfter' => true]);
@@ -142,8 +143,9 @@ it('changes a held drawing stroke at paint activation and expiry without losing 
         $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
         $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
         $first->click('[data-choose-game]')->click('[data-game-option="drawing"]');
-        $first->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->assertSee('Prank bonuses')->click('label:has-text("Prank bonuses")');
+        $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         $first->click('button:has-text("Start drawing")');
@@ -194,9 +196,10 @@ it('keeps collective overlays usable and accepts only one of two simultaneous la
     try {
         $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
         $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
-        $first->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->assertSee('Prank bonuses')->click('label:has-text("Prank bonuses")');
         $first->fill('game-rounds', '5')->fill('game-duration', '60');
+        $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         $first->page()->locator('button:has-text("Start quiz")')->click(['noWaitAfter' => true]);
@@ -284,8 +287,9 @@ it('temporarily hides artists on opponents phones and restores all eight answers
         $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
         $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
         $first->click('[data-choose-game]')->click('[data-game-option="blind_test"]');
-        $first->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->click('label:has-text("Prank bonuses")')->fill('game-rounds', '5')->fill('game-duration', '60');
+        $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         $first->page()->locator('button:has-text("Start blind test")')->click(['noWaitAfter' => true]);

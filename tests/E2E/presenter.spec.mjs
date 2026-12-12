@@ -121,6 +121,7 @@ test('Express presenter recovers from missing audio and respects reduced motion 
     await sound.click();
     await expect(sound).toHaveAttribute('aria-pressed', 'true');
     await Promise.all([tv.waitForResponse('**/screen-presence'), party.sync()]);
+    await chief.getByTestId('other-modes').click();
     await chief.getByTestId('party-open').click();
     await chief.getByRole('button', { name: 'Express', exact: true }).click();
     const missing = tv.waitForResponse('**/audio/presenter/fr/FR021.mp3');
