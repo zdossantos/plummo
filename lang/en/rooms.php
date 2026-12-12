@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'removed_player' => 'Removed player',
+    'removed_from_room' => 'The host removed you from the room.',
+    'remove_player' => 'Remove player',
+    'choose_player' => 'Choose a player',
+    'confirm_remove' => 'Remove :name from the room?',
+    'how_to_play' => 'How to play',
+    'moderation_title' => 'Room and chat',
+    'entry_lock' => 'Close the room to new players',
+    'entry_unlock' => 'Reopen the room to new players',
+    'chat_disable' => 'Turn off chat',
+    'chat_enable' => 'Turn on chat',
+    'entry_locked' => 'The host has closed the room to new players. Ask them to reopen it.',
     'rules_flow' => 'How it works',
     'rules_play' => 'How to play',
     'rules_bonuses' => 'Bonuses / pranks',

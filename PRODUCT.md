@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-À choisir plus tard avec le porteur du projet. Le travail actuel concerne le métier, les parcours et la préparation des maquettes.
+Laravel pour les règles et les autorisations, Vue et Inertia pour les interfaces, MySQL pour les données persistantes, Redis et Reverb pour le temps réel. Le jeu reste utilisable par synchronisation HTTP quand Reverb est indisponible.
 
 ## Users
 
@@ -26,7 +26,7 @@ Deux appareils sont nécessaires même en solo. Aucun compte joueur : entrée pa
 
 La source détaillée des décisions approuvées est [le cadrage métier](docs/metier-plummo.md). Elle fait autorité pour les règles, les scores, les durées et les connexions.
 
-Première version : quiz, blind test, dessin à deviner et phrase à compléter, en chacun pour soi. Classements par mini-jeu et global ; objectif de points facultatif. Administration avec ajout individuel et imports Excel et CSV, tags et packs dynamiques.
+Sept modes en chacun pour soi — Quiz, Blind test, Dessin, Phrases, Mini jeux, Bluff et Tribunal. Le chef règle les manches et peut démarrer par un quiz de cinq questions. Les joueurs connectés confirment leur disponibilité. Le salon conserve les classements et peut avoir un objectif de points. L’administration gère la publication, les imports CSV et Excel, les tags et les packs.
 
 ## Brand Commitments
 

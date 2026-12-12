@@ -331,6 +331,35 @@ for (const [width, height] of formats.filter(
             [],
             `${mode} ${width}x${height}: controls outside viewport`,
         );
+        if (width < 1000) {
+            const covered = await page.evaluate(() => {
+                const rules = document
+                    .querySelector('[data-game-rules]')
+                    .getBoundingClientRect();
+                return [
+                    ...document.querySelectorAll(
+                        '.game-phase-bar > p:first-child, .game-question h1, [data-testid="drawing-word"]',
+                    ),
+                ]
+                    .filter((element) => {
+                        const rect = element.getBoundingClientRect();
+                        return (
+                            rect.width &&
+                            rect.height &&
+                            rect.left < rules.right &&
+                            rect.right > rules.left &&
+                            rect.top < rules.bottom &&
+                            rect.bottom > rules.top
+                        );
+                    })
+                    .map((element) => element.textContent.trim());
+            });
+            assert.deepEqual(
+                covered,
+                [],
+                `${mode} ${width}x${height}: Rules overlaps game text`,
+            );
+        }
         if (width < 600 && height > 450) {
             const hud = await page.evaluate(() => {
                 const rect = (selector) => {

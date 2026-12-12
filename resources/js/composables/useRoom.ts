@@ -92,6 +92,12 @@ export function useRoom(
                 error.value = t('closed');
                 return false;
             }
+            if (response.status === 410) {
+                errorAction = action;
+                closed.value = true;
+                error.value = t('removed_from_room');
+                return false;
+            }
             if (response.status === 403) {
                 errorAction = action;
                 error.value = t('forbidden');

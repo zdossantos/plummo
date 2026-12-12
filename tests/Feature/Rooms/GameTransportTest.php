@@ -32,3 +32,12 @@ it('broadcasts only an invalidation and processes deadlines without a phone requ
     $this->assertDatabaseHas('games', ['room_id' => $room->id, 'status' => 'active']);
     expect(Game::where('room_id', $room->id)->sole()->state['phase'])->toBe('reveal');
 });
+
+it('reports when the shared scheduler heartbeat exceeds its validity', function () {
+    $this->freezeTime();
+    $this->artisan('plummo:readiness')->expectsOutputToContain('Scheduler')->assertFailed();
+    $this->artisan('games:tick')->assertSuccessful();
+    $this->artisan('plummo:readiness')->assertSuccessful();
+    $this->travel(11)->seconds();
+    $this->artisan('plummo:readiness')->expectsOutputToContain('Scheduler')->assertFailed();
+});

@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'removed_player' => 'Joueur retiré',
+    'removed_from_room' => 'Le chef t’a retiré du salon.',
+    'remove_player' => 'Retirer un joueur',
+    'choose_player' => 'Choisis un joueur',
+    'confirm_remove' => 'Retirer :name du salon ?',
+    'how_to_play' => 'Comment jouer ?',
+    'moderation_title' => 'Salon et chat',
+    'entry_lock' => 'Fermer les nouvelles entrées',
+    'entry_unlock' => 'Rouvrir les entrées',
+    'chat_disable' => 'Désactiver le chat',
+    'chat_enable' => 'Activer le chat',
+    'entry_locked' => 'Le chef a fermé les nouvelles entrées. Demande-lui de rouvrir le salon.',
     'rules_flow' => 'Déroulement',
     'rules_play' => 'Comment jouer',
     'rules_bonuses' => 'Bonus / malus',

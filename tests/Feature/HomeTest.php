@@ -16,3 +16,16 @@ it('does not expose player registration', function () {
 it('responds to the health check', function () {
     $this->get('/up')->assertOk();
 });
+
+it('allows visitors to zoom the interface', function () {
+    $this->withoutVite()->get('/join')->assertOk()
+        ->assertSee('content="width=device-width, initial-scale=1"', false);
+});
+
+it('explains how to host or join without creating a room', function () {
+    $this->withoutVite()->withHeader('Accept-Language', 'en')->get('/guide')
+        ->assertOk()->assertSessionMissing('plummo.screen')
+        ->assertInertia(fn (Assert $page) => $page->component('Welcome')
+            ->where('translations.home.host', 'Open a room')
+            ->where('translations.home.join', 'Join a room'));
+});

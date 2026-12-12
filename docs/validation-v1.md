@@ -1,6 +1,6 @@
 # Validation de la V1
 
-Le 8 octobre 2026, les quatre jeux et l’administration sont disponibles. La validation automatisée utilise exclusivement `plummo_testing`, Chromium et plusieurs contextes de téléphone indépendants. Chaque téléphone possède sa propre session.
+Plummo propose sept modes et un catalogue administré. La validation automatisée utilise exclusivement `plummo_testing`, Chromium et plusieurs contextes de téléphone indépendants. Chaque téléphone possède sa propre session.
 
 ## Parcours couverts
 
@@ -27,13 +27,27 @@ La [CI](../.github/workflows/ci.yml) vérifie également l’image runtime Docke
 
 Les essais automatisés couvrent les navigateurs ; un essai sur les appareils utilisés pour jouer permet de juger la lecture à distance, le clavier et le son.
 
-1. Suivre les instructions réseau du [README](../README.md#salons) : `APP_URL` joignable depuis les téléphones, migration explicite de la base de développement et processus de l’application. Préparer des packs publiés via l’administration ; aucun contenu de démonstration n’est fourni.
+1. Suivre les instructions réseau du [README](../README.md#salons) : `APP_URL` joignable depuis les téléphones, migration explicite de la base de développement et processus de l’application. Préparer les packs de recette ci-dessous et vérifier le contenu publié depuis l’administration.
 2. Ouvrir le salon sur la TV. Rejoindre depuis au moins trois téléphones, par QR et par code ; choisir des accessoires et vérifier un rechargement depuis le même navigateur.
 3. Choisir un objectif bas, finir une manche de quiz, vérifier les points et les gagnants, revenir au salon puis prolonger. Les scores et identités doivent rester présents et un nouveau jeu devenir disponible.
 4. Jouer les autres jeux ; mettre en pause et reprendre, reconnecter un joueur et interrompre le dessinateur. Vérifier la reprise au bon moment et le vote pour passer.
 5. Envoyer des messages une fois l’action terminée, vérifier leur expiration et le retour aux commandes à la nouvelle manche. Vérifier la lisibilité de huit joueurs et le son du blind test avec les réglages d’accessibilité habituels.
 
-Aucun hébergement de production n’est configuré. La validation des appareils locaux et le déploiement dépendent du matériel et de la cible retenus.
+La validation physique demande les appareils utilisés par les joueurs. Faire une partie sans accompagnement à trois, puis à huit. Chronométrer du premier affichage à la manche et noter chaque demande d’aide. Sur iPhone et Android, tester le code et le QR, le zoom à 200 %, VoiceOver ou TalkBack, le mouvement réduit et la reconnexion. Sur grand écran, tester un navigateur TV et un ordinateur en HDMI, la lecture à distance et la reprise du son. Rejouer chaque mode annoncé avec le catalogue candidat.
+
+## Catalogue de recette
+
+Sur la base de développement ou de préproduction choisie, après migration explicite, charger les exemples avec `php artisan db:seed --class=DemoCatalogSeeder`. Choisir « Démo · Quiz général » et lancer cinq questions. Le même seeder donne des mots et des débuts de phrase en français. `TribunalCatalogSeeder` fournit deux packs distincts, français et anglais. Charger ces fixtures sur une base commerciale exige une revue éditoriale préalable.
+
+Dans l’admin, publier des packs par jeu, thème, langue et difficulté. Sélectionner les packs de la langue voulue avant de lancer une partie. Une sélection vide accepte l’ensemble des contenus publiés, quelle que soit la langue du navigateur. Tester l’interface FR et EN sur deux appareils avec les bons packs et vérifier les variantes et la difficulté des contenus. Prévoir trois soirées différentes avec assez de contenu pour les modes annoncés. Les Mini jeux utilisent des épreuves générées. Le Blind test dépend des extraits importés et de huit couples titre/artiste distincts.
+
+Pour chaque pack et média, relever le jeu, la version, l’origine, le titulaire, l’autorisation d’usage et sa preuve. Inclure les extraits musicaux, la musique d’ambiance, les bruitages, les polices, les visuels et les questions. Qualifier cette liste avec le responsable de l’offre avant le lancement commercial.
+
+## Bêta et lancement
+
+Observer 8 à 12 groupes dont au moins deux de huit joueurs. Prendre comme repères 80 % des groupes en première manche sous deux minutes, 80 % qui terminent le premier jeu et au moins la moitié qui en lancent un autre. Mesurer les abandons et exclure les pseudos et messages des relevés.
+
+Avant la vente, confirmer l’offre avec des hôtes et vérifier les droits des médias, le contact d’assistance, l’information sur les données et le parcours de remboursement. Tester le prix et la volonté de payer avant d’intégrer un paiement. Un dossier de reprise peut réutiliser l’inventaire des droits, les procédures d’installation et de sauvegarde et le coût observé d’une soirée.
 
 ## Articulation des Plummos — 9 octobre 2026
 

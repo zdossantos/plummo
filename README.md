@@ -2,7 +2,7 @@
 
 Jeux entre amis et en famille : un grand écran commun et un téléphone par joueur.
 
-Le dépôt contient le socle technique, les salons sans compte, la personnalisation des Plummos et les réglages de session. Le catalogue administrateur, les quatre mini-jeux, les bulles de chat et les animations sont disponibles.
+Sept modes sont disponibles : Quiz, Blind test, Dessin, Phrases, Mini jeux, Bluff et Tribunal. Le guide de jeu est accessible sur `/guide`, depuis l’écran de saisie du code. Chaque salon dispose de ses propres réglages, classements et Plummos personnalisés.
 
 ## Installation
 
@@ -77,7 +77,7 @@ Aucun compte n’est créé par les seeders.
 - [Contribuer](CONTRIBUTING.md)
 - [Validation V1 et essai sur appareils](docs/validation-v1.md)
 
-Le [déploiement Coolify](docs/operations.md) est préparé pour `plummo.zdossantos.fr`, avec MySQL et Redis dédiés. Sa mise en service et ses vérifications restent à effectuer. Les sources publiques ne constituent pas une autorisation de réutilisation des créations graphiques.
+Le [guide d’exploitation](docs/operations.md) décrit le déploiement Coolify de `plummo.zdossantos.fr`, l’identification de l’image, la recette et la restauration. Les sources publiques ne constituent pas une autorisation de réutilisation des créations graphiques.
 
 ## Kit vectoriel Plummo
 
@@ -87,7 +87,7 @@ La [planche de personnalisation](public/plummo/index.html) présente la mascotte
 
 Le grand écran conserve le QR de connexion en haut à droite pendant le jeu, les pauses et les résultats. Dans le salon, le QR, le code et l’adresse de saisie sont agrandis pour être lisibles à distance ; les formats de faible hauteur utilisent une invitation plus compacte. L’affichage reste sans scroll ni pagination, et les arrivées pendant une manche suivent les règles d’attente existantes.
 
-Ouvrir `/` sur le grand écran crée un salon (une actualisation retrouve le même salon). Les téléphones entrent via le QR ou `/join` avec le code de six caractères. Chaque joueur choisit son prénom, sa couleur et un accessoire par emplacement (tête, visage, cou et main). Huit places maximum ; le premier arrivé devient chef et peut transférer son rôle ou fermer le salon avec confirmation.
+Ouvrir `/` sur le grand écran crée un salon (une actualisation retrouve le même salon). Les téléphones entrent via le QR ou `/join` avec le code de six caractères. Chaque joueur choisit son prénom, sa couleur et un accessoire par emplacement (tête, visage, cou et main). Huit places maximum. Le premier arrivé devient chef. Dans « Plus », il peut transférer son rôle, fermer les nouvelles entrées, désactiver le chat, retirer un joueur ou fermer le salon. Une personne retirée perd l’accès depuis son navigateur courant. Fermer les nouvelles entrées bloque aussi les nouveaux navigateurs et laisse les joueurs existants se reconnecter.
 
 Le navigateur du téléphone conserve une identité privée dans un cookie chiffré HttpOnly : revenir avec ce même navigateur retrouve le Plummo et les points. Effacer les cookies ou utiliser un autre navigateur crée une autre identité. Un départ volontaire libère la place immédiatement ; une déconnexion détectée après quinze secondes réserve la place deux minutes. Un retour dans un salon plein attend une place disponible.
 
@@ -99,7 +99,7 @@ Un salon sans joueur connecté expire après trente minutes, même si le grand �
 
 ## Scores et session
 
-Le chef règle un objectif entier (1 000 points par défaut) ou choisit le mode sans limite depuis son téléphone. Prolonger fixe le nouvel objectif au meilleur score actuel, augmenté des points demandés. Recommencer remet tous les scores à zéro après confirmation, en conservant les identités et les Plummos. Le classement global inclut les joueurs partis et partage les rangs en cas d’égalité.
+Le salon commence sans limite de points. Le chef peut fixer un objectif entier depuis son téléphone. Prolonger fixe le nouvel objectif au meilleur score actuel, augmenté des points demandés. Recommencer remet tous les scores à zéro après confirmation, en conservant les identités et les Plummos. Le classement global inclut les joueurs partis et partage les rangs en cas d’égalité.
 
 Le service serveur `Scoring` centralise les barèmes validés et leurs arrondis. Aucun téléphone ne peut attribuer des points. Le quiz applique ce calcul côté serveur. La manche qui atteint l’objectif se termine, puis le salon conserve les scores ; le chef choisit une prolongation, le mode sans limite ou une remise à zéro avant de rejouer. Les réglages de session sont verrouillés pendant un mini-jeu.
 
@@ -109,7 +109,7 @@ L’administration est accessible sur `/admin` avec un compte dédié. Aucune in
 
 La connexion utilise Fortify, limitée à cinq tentatives par minute et combinaison e-mail/adresse IP. Toutes les pages d’administration exigent la permission serveur `administer`. Le catalogue permet de créer et publier les questions, morceaux, mots à dessiner, débuts de phrases et sujets du Tribunal. Les brouillons incomplets restent privés. Les tags sont réutilisables et chaque pack exige tous ses tags ; les sélections de plusieurs packs forment une union sans doublons. Un tag requis par un pack ne peut pas être supprimé.
 
-Les extraits préparés (MP3, WAV, OGG ou M4A, 20 Mio maximum) sont stockés sur le disque privé et écoutables uniquement par un administrateur. Les fichiers remplacés ou supprimés sont nettoyés. Aucun contenu ni audio de démonstration n’est fourni. L’onglet Imports accepte CSV UTF-8 (virgule ou point-virgule) et Excel XLSX (première feuille), avec modèles CSV par jeu. Les tags doivent exister et sont séparés par `|` ; une bonne réponse quiz utilise A/B/C/D. L’aperçu indique les erreurs par ligne, les doublons potentiels et les noms audio absents, ambigus ou inutilisés. Après vérification, ajouter les lignes valides en brouillon ou les publier explicitement. Aucune ligne ne remplace un contenu existant. Les erreurs restent exportables jusqu’à expiration du lot.
+Les extraits préparés (MP3, WAV, OGG ou M4A, 20 Mio maximum) sont stockés sur le disque privé et écoutables uniquement par un administrateur. Les fichiers remplacés ou supprimés sont nettoyés. Le dépôt fournit un [catalogue de démonstration](docs/validation-v1.md#catalogue-de-recette) à installer explicitement. Les morceaux du blind test sont à préparer et importer. L’onglet Imports accepte CSV UTF-8 (virgule ou point-virgule) et Excel XLSX (première feuille), avec modèles CSV par jeu. Les tags doivent exister et sont séparés par `|` ; une bonne réponse quiz utilise A/B/C/D. L’aperçu indique les erreurs par ligne, les doublons potentiels et les noms audio absents, ambigus ou inutilisés. Après vérification, ajouter les lignes valides en brouillon ou les publier explicitement. Aucune ligne ne remplace un contenu existant. Les erreurs restent exportables jusqu’à expiration du lot.
 
 Le Tribunal utilise le modèle CSV `sujet,tags` et les mêmes packs que le catalogue. Pour installer le lot initial (50 sujets français et leurs 50 versions anglaises dans deux packs distincts), exécuter explicitement `php artisan db:seed --class=TribunalCatalogSeeder --force` sur la base souhaitée après déploiement. Cette opération ne crée aucun compte, ne modifie pas les sujets existants et n’est jamais lancée par l’entrypoint. Les sujets créés sont ensuite modifiables ou supprimables depuis l’admin. Relancer le seeder après des modifications ou suppressions peut réintroduire les versions initiales ; ne l’utiliser que pour initialiser le catalogue.
 
@@ -117,7 +117,7 @@ Limites V1 : 500 lignes, tableau 5 Mio, 50 extraits de 20 Mio. Les lots sont pri
 
 ## Quiz et temps réel
 
-Le chef connecté choisit jusqu’à trois packs (ou tous les packs en laissant la sélection vide), 5 à 30 questions et une durée de 10 à 150 secondes (30 par défaut). Quatre choix sont affichés dès le début ; une réponse est définitive et porte l’identifiant de partie et de manche pour refuser les requêtes retardées. La manche finit quand les participants encore disponibles ont répondu, ou à l’échéance ; la bonne réponse reste affichée trois secondes. Les points sont validés une seule fois. Les résultats distinguent le classement du mini-jeu et celui de la session.
+Le chef connecté choisit jusqu’à trois packs (ou tous les packs en laissant la sélection vide), 5 à 30 questions et une durée de 10 à 150 secondes. Le premier réglage sur la manette est de cinq questions de 30 secondes. Quatre choix sont affichés dès le début ; une réponse est définitive et porte l’identifiant de partie et de manche pour refuser les requêtes retardées. La manche finit quand les participants encore disponibles ont répondu, ou à l’échéance ; la bonne réponse reste affichée trois secondes. Les points sont validés une seule fois. Les résultats distinguent le classement du mini-jeu et celui de la session.
 
 Les arrivants et joueurs reconnectés attendent la prochaine question. La perte du grand écran ou de tous les joueurs met automatiquement en pause ; le chef peut aussi mettre en pause puis arrêter, en conservant les points des manches terminées. Toute reprise laisse cinq secondes pour se préparer. Si le catalogue est épuisé après une modification administrative, le chef choisit d’autres packs ou autorise explicitement la répétition ; l’historique reste conservé.
 

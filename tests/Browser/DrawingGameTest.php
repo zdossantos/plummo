@@ -30,7 +30,8 @@ it('draws from two separate phones and plays every artist before returning to th
         $first->page()->locator('[data-testid="drawing-word"]')->first()->click(['noWaitAfter' => true]);
         $first->assertSee('Your word: '.$word);
         $second->assertDontSee($word)->assertMissing('[data-testid="drawing-board"]');
-        expect($first->page()->evaluate('() => getComputedStyle(document.documentElement).touchAction'))->toBe('pan-x pan-y');
+        expect($first->page()->evaluate('() => getComputedStyle(document.documentElement).touchAction'))->toBe('auto');
+        expect($first->page()->evaluate('() => getComputedStyle(document.querySelector("[data-testid=drawing-board]")).touchAction'))->toBe('none');
         expect($first->page()->evaluate('() => getComputedStyle(document.querySelector(".drawing-board")).userSelect'))->toBe('none');
         expect($first->page()->evaluate('() => getComputedStyle(document.querySelector(".drawing-tools")).userSelect'))->toBe('none');
         $second->assertPresent('#drawing-guess');
@@ -43,7 +44,7 @@ it('draws from two separate phones and plays every artist before returning to th
             document.dispatchEvent(shortcut);
             const normal = new KeyboardEvent('keydown', {key:'a', cancelable:true});
             document.dispatchEvent(normal);
-            return zoom.defaultPrevented && shortcut.defaultPrevented && !normal.defaultPrevented;
+            return !zoom.defaultPrevented && !shortcut.defaultPrevented && !normal.defaultPrevented;
         }
         JS))->toBeTrue();
         $screen->assertDontSee($word);

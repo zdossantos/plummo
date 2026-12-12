@@ -93,6 +93,9 @@ class RoomService
                     return 0;
                 }
                 $this->refreshPresence($room);
+                $room->players()
+                    ->where('chat_sent_at', '<=', now()->subSeconds(5)->format('Y-m-d H:i:s.u'))
+                    ->update(['chat_message' => null, 'chat_sent_at' => null]);
                 if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
                     $room->delete();
 
@@ -120,6 +123,7 @@ class RoomService
     {
         $player = $this->recognized($room, $request);
         abort_if($player === null, 403);
+        abort_if($player->removed_at !== null, 410);
 
         return $player;
     }
@@ -129,7 +133,12 @@ class RoomService
     {
         $existing = $this->recognized($room, $request);
         if ($existing !== null) {
+            abort_if($existing->removed_at !== null, 410);
+
             return $this->returnPlayer($room, $existing);
+        }
+        if ($room->entry_locked) {
+            throw ValidationException::withMessages(['room' => __('rooms.entry_locked')]);
         }
         if ($this->occupied($room) >= 8) {
             throw ValidationException::withMessages(['room' => __('rooms.full')]);
@@ -221,17 +230,20 @@ class RoomService
         $occupants = $players->filter(fn (RoomPlayer $player): bool => $player->occupiesPlace());
         $me = $me === null ? null : $players->find($me->id);
 
+        $chatVisible = $room->chat_enabled && ($screen || $me?->connected());
+
         return [
             'serverTime' => app(GameEngine::class)->time(),
-            'canChat' => app(RoomChat::class)->available($me, $game),
+            'canChat' => $chatVisible && app(RoomChat::class)->available($me, $game),
             'game' => $game,
             'room' => [
                 'code' => $room->code, 'capacity' => 8, 'occupied' => $occupants->count(), 'chiefId' => $this->chiefFromPlayers($room, $players),
+                'entryLocked' => $room->entry_locked, 'chatEnabled' => $room->chat_enabled,
                 'gameSetup' => $room->game_setup, 'setupRevision' => $room->setup_revision,
                 'audioReady' => $this->audioReady($room), 'pointTarget' => $room->point_target, 'ranking' => $this->ranking($players),
-                'players' => $occupants->map(fn (RoomPlayer $player): array => $player->publicData())->values()->all(),
+                'players' => $occupants->map(fn (RoomPlayer $player): array => $player->publicData($chatVisible))->values()->all(),
             ],
-            'me' => $me?->publicData(),
+            'me' => $me?->publicData($chatVisible),
         ];
     }
 }

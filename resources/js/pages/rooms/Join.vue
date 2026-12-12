@@ -169,6 +169,16 @@ function edit() {
     editing.value = true;
     profileStage.value = 0;
 }
+const removedPlayerId = ref<number | ''>('');
+async function removePlayer() {
+    const player = room.value?.players.find(
+        (player) => player.id === removedPlayerId.value,
+    );
+    if (!player || !window.confirm(t('confirm_remove', { name: player.name })))
+        return;
+    if (await request(`players/${player.id}`, 'DELETE'))
+        removedPlayerId.value = '';
+}
 async function leave() {
     if (window.confirm(t('confirm_leave'))) await request('leave');
 }
@@ -186,6 +196,12 @@ watch([() => game.value?.id, () => game.value?.phase], () => {
     if (game.value && !['paused', 'results'].includes(game.value.phase))
         view.value = 'play';
 });
+watch(
+    () => room.value?.chatEnabled,
+    (enabled) => {
+        if (enabled === false) chatOpen.value = false;
+    },
+);
 watch(chief, (value) => {
     if (!value && view.value === 'settings') view.value = 'play';
 });
@@ -246,6 +262,11 @@ watch(chief, (value) => {
                     href="/host"
                     data-testid="host-room"
                     >{{ t('host_room') }}</Button
+                >
+                <Link
+                    href="/guide"
+                    class="self-start underline underline-offset-4"
+                    >{{ t('how_to_play') }}</Link
                 >
             </form>
             <p v-else-if="returning" role="status">{{ t('loading') }}</p>
@@ -341,6 +362,7 @@ watch(chief, (value) => {
                         v-model="view"
                         :session="chief && !game"
                         :chat="canChat"
+                        :chat-enabled="room?.chatEnabled"
                         @chat="chatOpen = true"
                     />
                 </div>
@@ -583,6 +605,75 @@ watch(chief, (value) => {
                                     @click="close"
                                     >{{ t('close') }}</Button
                                 >
+                            </div>
+                            <div
+                                v-if="chief && room"
+                                class="room-primary-actions"
+                            >
+                                <h2 class="text-xl">
+                                    {{ t('moderation_title') }}
+                                </h2>
+                                <Button
+                                    variant="outline"
+                                    :disabled="busy"
+                                    @click="
+                                        request('moderation', 'PATCH', {
+                                            entry_locked: !room.entryLocked,
+                                        })
+                                    "
+                                    >{{
+                                        t(
+                                            room.entryLocked
+                                                ? 'entry_unlock'
+                                                : 'entry_lock',
+                                        )
+                                    }}</Button
+                                >
+                                <Button
+                                    variant="outline"
+                                    :disabled="busy"
+                                    @click="
+                                        request('moderation', 'PATCH', {
+                                            chat_enabled: !room.chatEnabled,
+                                        })
+                                    "
+                                    >{{
+                                        t(
+                                            room.chatEnabled
+                                                ? 'chat_disable'
+                                                : 'chat_enable',
+                                        )
+                                    }}</Button
+                                >
+                            </div>
+                            <div v-if="chief && room" class="chief-transfer">
+                                <label for="remove-player">{{
+                                    t('remove_player')
+                                }}</label>
+                                <select
+                                    id="remove-player"
+                                    v-model="removedPlayerId"
+                                >
+                                    <option value="">
+                                        {{ t('choose_player') }}
+                                    </option>
+                                    <option
+                                        v-for="player in room.players.filter(
+                                            (player) => player.id !== me?.id,
+                                        )"
+                                        :key="player.id"
+                                        :value="player.id"
+                                    >
+                                        {{ player.name }}
+                                    </option>
+                                </select>
+                                <Button
+                                    variant="outline"
+                                    :disabled="busy || !removedPlayerId"
+                                    @click="removePlayer"
+                                >
+                                    {{ t('remove_player') }}
+                                </Button>
                             </div>
                             <div v-if="chief" class="chief-transfer">
                                 <label for="new-chief">{{

@@ -33,7 +33,7 @@ Le premier joueur connecté devient chef de partie. Il participe aux jeux comme 
 
 Depuis son téléphone, il choisit le mini-jeu, les packs et les réglages, lance la partie, met en pause et reprend. Il peut transmettre volontairement son rôle à un autre joueur.
 
-Avant chaque mini-jeu, tous les joueurs connectés, sauf le chef, confirment qu’ils sont prêts sur leur téléphone. Chacun peut retirer sa confirmation. Le chef confirme sa propre disponibilité en lançant le mini-jeu, sans bouton « prêt » séparé. Il peut lancer seul. Le chef voit les joueurs prêts et ceux attendus ; le serveur refuse tout lancement tant qu’une confirmation manque. Un changement de mini-jeu, de réglages ou d’objectif de session efface les confirmations. Un nouvel arrivant ou un joueur qui se reconnecte doit confirmer ; les départs et déconnexions cessent de bloquer le lancement.
+Avant chaque mini-jeu, tous les joueurs connectés, sauf le chef, confirment qu’ils sont prêts sur leur téléphone. Chacun peut retirer sa confirmation. Le chef confirme sa propre disponibilité en lançant le mini-jeu, sans bouton « prêt » séparé. Il peut lancer seul. Pour une nouvelle préparation, la manette propose un quiz court de cinq questions. Le chef voit les joueurs prêts et ceux attendus ; le serveur refuse tout lancement tant qu’une confirmation manque. Un changement de mini-jeu, de réglages ou d’objectif de session efface les confirmations. Un nouvel arrivant ou un joueur qui se reconnecte doit confirmer ; les départs et déconnexions cessent de bloquer le lancement.
 
 Les règles du jeu choisi sont consultables sur chaque téléphone pendant la préparation et pendant le jeu : objectif, déroulement, actions et points. Pour les mini-épreuves, seules les épreuves sélectionnées sont détaillées. Leur lecture paginée ne met pas la partie en pause ; fermer le lecteur conserve l’écran de jeu et les saisies en cours.
 
@@ -42,6 +42,8 @@ S'il se déconnecte, le joueur connecté présent depuis le plus longtemps assur
 Si le chef temporaire se déconnecte à son tour, le relais est transmis au joueur connecté présent depuis le plus longtemps. Cette règle s'applique aux relais successifs : le chef initial conserve la priorité de récupération à son retour, sauf transfert volontaire.
 
 Le chef peut arrêter un mini-jeu uniquement après l'avoir mis en pause, depuis son écran de pause. Le groupe revient alors au salon. Les points des manches terminées sont conservés ; les points de la manche en cours sont annulés.
+
+Depuis « Plus », le chef peut fermer les nouvelles entrées, désactiver le chat et retirer un joueur avec confirmation. Un retrait invalide l’accès avec le cookie de ce joueur. Le verrouillage des nouvelles entrées protège aussi contre un retour avec un nouveau navigateur. Les participants déjà admis peuvent revenir après une coupure. Le code donne accès à la vue spectateur et au classement. Les bulles sont réservées aux participants connectés et à la session qui héberge le grand écran.
 
 Seul le chef peut fermer définitivement le salon, depuis le salon ou l'écran de pause, avec confirmation. Cette fermeture met fin à la session et efface ses données et son historique.
 

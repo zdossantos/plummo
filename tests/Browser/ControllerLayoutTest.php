@@ -47,6 +47,9 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
             }
             const canvas = document.querySelector('[data-testid="drawing-board"]').getBoundingClientRect();
             const pocket = document.querySelector('.bonus-pocket').getBoundingClientRect();
+            const rules = document.querySelector('[data-game-rules]');
+            const rulesBox = rules.getBoundingClientRect();
+            const rulesHit = document.elementFromPoint(rulesBox.x + rulesBox.width / 2, rulesBox.y + rulesBox.height / 2);
             const objects = [...document.querySelectorAll('.bonus-object, .bonus-pending, [data-drawing-settings], .game-pause')].map(e => e.getBoundingClientRect());
             return {
                 canvasHeight: canvas.height,
@@ -59,6 +62,8 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
                     return r.width >= 44 && r.height >= 44 && !!hit && e.contains(hit);
                 }),
                 pendingFirst: document.querySelector('.bonus-pocket').firstElementChild.matches('.bonus-pending'),
+                rulesReachable: rulesBox.width >= 44 && rulesBox.height >= 44 && rules.contains(rulesHit),
+                rulesClearOfPocket: rulesBox.right <= pocket.left || rulesBox.bottom <= pocket.top || rulesBox.top >= pocket.bottom,
                 reachable: objects.every(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth),
                 overflow: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth
             };
@@ -69,8 +74,10 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
         expect($geometry['clear'])->toBeTrue();
         if ($width < 600 && $height > 450) {
             expect($geometry['below'])->toBeTrue();
+            expect($geometry['rulesClearOfPocket'])->toBeTrue();
         }
         expect($geometry['touchable'])->toBeTrue();
+        expect($geometry['rulesReachable'])->toBeTrue();
         expect($geometry['pendingFirst'])->toBeTrue();
         expect($phone->page()->evaluate('() => { const canvas=document.querySelector("[data-testid=drawing-board]").getBoundingClientRect(); return [...document.querySelectorAll(".drawing-toolbar > button")].every(e => { const r=e.getBoundingClientRect(); const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return r.width >= 40 && r.height >= 40 && !!top?.closest("button") && (r.bottom <= canvas.top || r.top >= canvas.bottom || r.right <= canvas.left || r.left >= canvas.right); }); }'))->toBeTrue();
         expect($geometry['reachable'])->toBeTrue();
