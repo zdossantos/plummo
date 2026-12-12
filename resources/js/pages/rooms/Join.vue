@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { provide, computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import BonusLaunch from '@/components/BonusLaunch.vue';
 import BonusPocket from '@/components/BonusPocket.vue';
@@ -16,6 +16,13 @@ import {
     DrawerClose,
 } from '@/components/ui/drawer';
 import { X } from '@lucide/vue';
+import PartyLauncher from '@/components/PartyLauncher.vue';
+import PartyShow from '@/components/PartyShow.vue';
+import PartyMission from '@/components/PartyMission.vue';
+import PartyProgress from '@/components/PartyProgress.vue';
+import MemoryControls from '@/components/MemoryControls.vue';
+import { postParty } from '@/lib/party';
+import { RotateCcw, FerrisWheel } from '@lucide/vue';
 import GamePlay from '@/components/GamePlay.vue';
 import GameSetup from '@/components/GameSetup.vue';
 import GameReadiness from '@/components/GameReadiness.vue';
@@ -49,6 +56,20 @@ const {
     connected,
     request,
 } = useRoom(props.code, undefined, true);
+const partyText = useTranslations('party');
+const party = computed(() => room.value?.party);
+const interlude = computed(
+    () => party.value && party.value.phase !== 'playing',
+);
+function sendParty(action: string, data: Record<string, unknown> = {}) {
+    return request('party', 'POST', {
+        id: party.value?.id ?? null,
+        game_id: game.value?.id ?? null,
+        action,
+        ...data,
+    });
+}
+provide(postParty, sendParty);
 const name = ref(props.me?.name ?? '');
 const color = ref(props.me?.color ?? 'violet');
 const accessories = ref<string[]>(props.me?.accessories ?? []);
@@ -99,11 +120,12 @@ async function saveSetup() {
         savingSetup.value ||
         !chief.value ||
         game.value ||
+        party.value ||
         !pendingSetup.value
     )
         return;
     savingSetup.value = true;
-    while (pendingSetup.value && chief.value && !game.value) {
+    while (pendingSetup.value && chief.value && !game.value && !party.value) {
         const settings: GameSetupState = pendingSetup.value;
         const saved = await request(
             'game-setup',
@@ -123,8 +145,14 @@ async function saveSetup() {
 watch(busy, (value) => {
     if (!value && !savingSetup.value && !setupFailed.value) void saveSetup();
 });
-watch([chief, () => game.value?.id], () => {
-    if (!chief.value || game.value) {
+watch(
+    () => party.value?.phase,
+    (phase) => {
+        if (phase) view.value = 'play';
+    },
+);
+watch([chief, () => game.value?.id, () => party.value?.id], () => {
+    if (!chief.value || game.value || party.value) {
         pendingSetup.value = null;
         setupFailed.value = false;
     }
@@ -210,7 +238,8 @@ watch(chief, (value) => {
     <Head :title="t('join_title')" />
     <ViewportShell
         :class="{
-            'controller-active': !!me && !!game && !editing && view === 'play',
+            'controller-active':
+                !!me && (!!game || !!party) && !editing && view === 'play',
             'chat-open': chatOpen && !!me && !closed && !editing,
         }"
     >
@@ -348,8 +377,33 @@ watch(chief, (value) => {
                     <span class="text-summary"
                         >{{ me.name }} · {{ me.score }} {{ t('score') }}</span
                     ><span class="text-primary">{{ code }}</span>
+                    <MemoryControls
+                        v-if="room && me.status !== 'left' && view === 'play'"
+                        :room="room"
+                        :game="game"
+                        :me="me"
+                        :server-now="serverNow"
+                    />
+                    <PartyProgress
+                        v-if="room && party?.phase === 'playing'"
+                        :party="party"
+                        :players="room.players"
+                        :me="me"
+                    />
+                    <PartyMission
+                        v-if="
+                            party?.phase === 'playing' &&
+                            party.missions &&
+                            me.status === 'connected' &&
+                            party.scores[me.id] !== undefined
+                        "
+                        :key="party.id"
+                        :party="party"
+                        :player-id="me.id"
+                        :busy="busy"
+                    />
                     <GameRules
-                        v-if="game"
+                        v-if="game && !interlude"
                         :type="game.type"
                         :trials="
                             game.type === 'mini_games'
@@ -360,7 +414,7 @@ watch(chief, (value) => {
                     <GameControls
                         v-if="me.status !== 'left'"
                         v-model="view"
-                        :session="chief && !game"
+                        :session="chief && !game && !party"
                         :chat="canChat"
                         :chat-enabled="room?.chatEnabled"
                         @chat="chatOpen = true"
@@ -406,170 +460,239 @@ watch(chief, (value) => {
                 >
                 <template v-else>
                     <div v-show="view === 'play'" class="phone-scene">
-                        <GameSetup
-                            v-if="
-                                chief &&
-                                code &&
-                                (!game || game.exhausted) &&
-                                (game?.exhausted ||
-                                    room?.pointTarget === null ||
-                                    (room?.ranking[0]?.score ?? 0) <
-                                        (room?.pointTarget ?? 0))
-                            "
-                            :key="game?.id ?? 0"
-                            :code="code"
-                            :audio-ready="room?.audioReady"
-                            :busy="busy || setupPending"
-                            :can-start="allReady"
-                            :initial-setup="room?.gameSetup"
-                            :recover="game?.exhausted"
-                            :initial-packs="game?.settings.packs"
-                            :initial-type="game?.type"
-                            :player-count="
-                                room?.players.filter(
-                                    (player) => player.status === 'connected',
-                                ).length
-                            "
-                            @change="changeSetup"
-                            @start="
-                                request(
-                                    game?.exhausted ? 'game-recovery' : 'games',
-                                    'POST',
-                                    $event,
-                                )
-                            "
-                        >
-                            <template #readiness>
-                                <GameReadiness
-                                    v-if="room"
-                                    :players="room.players"
-                                    :chief-id="room.chiefId"
-                                    :me="me"
-                                    :revision="room.setupRevision"
-                                    :disabled="
-                                        busy || setupPending || !room.gameSetup
-                                    "
-                                    @ready="confirmReady"
-                                />
-                                <Button
-                                    v-if="setupFailed"
-                                    type="button"
-                                    variant="outline"
-                                    @click="
-                                        setupFailed = false;
-                                        saveSetup();
-                                    "
-                                    >{{ t('retry') }}</Button
-                                >
-                            </template>
-                        </GameSetup>
-                        <GamePlay
-                            v-if="game && room && !game.exhausted"
-                            :game="game"
+                        <PartyShow
+                            v-if="room && party && interlude"
                             :room="room"
-                            :seconds="seconds"
-                            :server-now="serverNow"
-                            :chief="chief"
+                            :party="party"
+                            :me="me"
                             :busy="busy"
-                            phone
-                            :connected="connected"
-                            :send-bluff="
-                                (action, values) =>
-                                    request('bluff/' + action, 'POST', values)
-                            "
-                            :send-tribunal="
-                                (action, values) =>
-                                    request(
-                                        'tribunal/' + action,
-                                        'POST',
-                                        values,
-                                    )
-                            "
-                            :send-mini="
-                                (_action, values) =>
-                                    request('mini-write', 'POST', values)
-                            "
-                            :send-phrase="
-                                (action, values) =>
-                                    request('phrases/' + action, 'POST', values)
-                            "
-                            :send-drawing="
-                                (action, values) =>
-                                    request('drawing/' + action, 'POST', values)
-                            "
-                            @answer="
-                                request('answer', 'POST', {
-                                    choice: $event,
-                                    game_id: game.id,
-                                    round: game.round.number,
-                                })
-                            "
-                            @control="request('game/' + $event)"
+                            :server-now="serverNow"
                         />
-                        <div
-                            v-if="!game || me.status === 'waiting'"
-                            v-show="
-                                !chief ||
-                                (room?.pointTarget !== null &&
-                                    (room?.ranking[0]?.score ?? 0) >=
-                                        (room?.pointTarget ?? 0))
-                            "
-                            class="game-panel justify-center"
-                        >
-                            <h1 class="text-3xl">
-                                {{
-                                    me.status === 'waiting'
-                                        ? t('waiting')
-                                        : chief
-                                          ? t('session_results')
-                                          : t('waiting_chief')
-                                }}
-                            </h1>
-                            <p>
-                                {{
-                                    chief
-                                        ? t('target_reached')
-                                        : t('phone_hint')
-                                }}
-                            </p>
-                            <template
+                        <template v-else>
+                            <GameSetup
                                 v-if="
-                                    !game &&
-                                    room &&
-                                    !chief &&
-                                    me.status === 'connected'
+                                    chief &&
+                                    code &&
+                                    (!game || game.exhausted) &&
+                                    (game?.exhausted ||
+                                        room?.pointTarget === null ||
+                                        (room?.ranking[0]?.score ?? 0) <
+                                            (room?.pointTarget ?? 0))
+                                "
+                                :key="game?.id ?? 0"
+                                :code="code"
+                                :audio-ready="room?.audioReady"
+                                :busy="busy || setupPending"
+                                :can-start="allReady"
+                                :initial-setup="room?.gameSetup"
+                                :recover="game?.exhausted"
+                                :initial-packs="game?.settings.packs"
+                                :initial-type="game?.type"
+                                :player-count="
+                                    room?.players.filter(
+                                        (player) =>
+                                            player.status === 'connected',
+                                    ).length
+                                "
+                                @change="changeSetup"
+                                @start="
+                                    request(
+                                        game?.exhausted
+                                            ? 'game-recovery'
+                                            : 'games',
+                                        'POST',
+                                        $event,
+                                    )
                                 "
                             >
-                                <GameRules
-                                    v-if="room.gameSetup"
-                                    :type="room.gameSetup.type"
-                                    :trials="room.gameSetup.trials"
-                                />
-                                <GameReadiness
-                                    :players="room.players"
-                                    :chief-id="room.chiefId"
-                                    :me="me"
-                                    :revision="room.setupRevision"
-                                    :disabled="busy || !room.gameSetup"
-                                    @ready="confirmReady"
-                                />
-                            </template>
-                            <GamePlummoAvatar
-                                :connected="connected"
+                                <template #readiness>
+                                    <GameReadiness
+                                        v-if="room"
+                                        :players="room.players"
+                                        :chief-id="room.chiefId"
+                                        :me="me"
+                                        :revision="room.setupRevision"
+                                        :disabled="
+                                            busy ||
+                                            setupPending ||
+                                            !room.gameSetup
+                                        "
+                                        @ready="confirmReady"
+                                    />
+                                    <Button
+                                        v-if="setupFailed"
+                                        type="button"
+                                        variant="outline"
+                                        @click="
+                                            setupFailed = false;
+                                            saveSetup();
+                                        "
+                                        >{{ t('retry') }}</Button
+                                    >
+                                </template>
+                            </GameSetup>
+                            <GamePlay
+                                v-if="game && room && !game.exhausted"
                                 :game="game"
-                                :player="me"
-                                class="phone-plummo"
+                                :room="room"
+                                :seconds="seconds"
+                                :server-now="serverNow"
+                                :chief="chief"
+                                :busy="busy"
+                                phone
+                                :connected="connected"
+                                :send-bluff="
+                                    (action, values) =>
+                                        request(
+                                            'bluff/' + action,
+                                            'POST',
+                                            values,
+                                        )
+                                "
+                                :send-tribunal="
+                                    (action, values) =>
+                                        request(
+                                            'tribunal/' + action,
+                                            'POST',
+                                            values,
+                                        )
+                                "
+                                :send-chain="
+                                    (_action, values) =>
+                                        request('chain', 'POST', values)
+                                "
+                                :send-mini="
+                                    (_action, values) =>
+                                        request('mini-write', 'POST', values)
+                                "
+                                :send-phrase="
+                                    (action, values) =>
+                                        request(
+                                            'phrases/' + action,
+                                            'POST',
+                                            values,
+                                        )
+                                "
+                                :send-drawing="
+                                    (action, values) =>
+                                        request(
+                                            'drawing/' + action,
+                                            'POST',
+                                            values,
+                                        )
+                                "
+                                @answer="
+                                    request('answer', 'POST', {
+                                        choice: $event,
+                                        game_id: game.id,
+                                        round: game.round.number,
+                                    })
+                                "
+                                @control="request('game/' + $event)"
                             />
-                        </div>
-                        <p
-                            v-if="chief && !game"
-                            class="text-xs text-muted-foreground"
-                        >
-                            {{ t('chief_hint') }}
-                        </p>
+                            <div
+                                v-if="
+                                    chief &&
+                                    !party &&
+                                    game?.phase === 'results' &&
+                                    !game.targetReached
+                                "
+                                class="party-result-actions"
+                            >
+                                <Button
+                                    variant="outline"
+                                    data-testid="party-replay"
+                                    :disabled="busy"
+                                    @click="sendParty('replay')"
+                                    ><RotateCcw />{{
+                                        partyText.t('replay')
+                                    }}</Button
+                                >
+                                <Button
+                                    data-testid="party-spin"
+                                    :disabled="busy"
+                                    @click="sendParty('spin')"
+                                    ><FerrisWheel />{{
+                                        partyText.t('spin')
+                                    }}</Button
+                                >
+                            </div>
+                            <div
+                                v-if="!game || me.status === 'waiting'"
+                                v-show="
+                                    !chief ||
+                                    (room?.pointTarget !== null &&
+                                        (room?.ranking[0]?.score ?? 0) >=
+                                            (room?.pointTarget ?? 0))
+                                "
+                                class="game-panel justify-center"
+                            >
+                                <h1 class="text-3xl">
+                                    {{
+                                        me.status === 'waiting'
+                                            ? t('waiting')
+                                            : chief
+                                              ? t('session_results')
+                                              : t('waiting_chief')
+                                    }}
+                                </h1>
+                                <p>
+                                    {{
+                                        chief
+                                            ? t('target_reached')
+                                            : t('phone_hint')
+                                    }}
+                                </p>
+                                <template
+                                    v-if="
+                                        !game &&
+                                        room &&
+                                        !chief &&
+                                        me.status === 'connected'
+                                    "
+                                >
+                                    <GameRules
+                                        v-if="room.gameSetup"
+                                        :type="room.gameSetup.type"
+                                        :trials="room.gameSetup.trials"
+                                    />
+                                    <GameReadiness
+                                        :players="room.players"
+                                        :chief-id="room.chiefId"
+                                        :me="me"
+                                        :revision="room.setupRevision"
+                                        :disabled="busy || !room.gameSetup"
+                                        @ready="confirmReady"
+                                    />
+                                </template>
+                                <GamePlummoAvatar
+                                    :connected="connected"
+                                    :game="game"
+                                    :player="me"
+                                    class="phone-plummo"
+                                />
+                            </div>
+                            <p
+                                v-if="chief && !game && !party"
+                                class="text-xs text-muted-foreground"
+                            >
+                                {{ t('chief_hint') }}
+                            </p>
+                            <PartyLauncher
+                                v-if="chief && !game && room && !party"
+                                :room="room"
+                                :busy="busy || setupPending"
+                            />
+                        </template>
                     </div>
                     <SessionSettings
-                        v-if="view === 'settings' && chief && room && !game"
+                        v-if="
+                            view === 'settings' &&
+                            chief &&
+                            room &&
+                            !game &&
+                            !party
+                        "
                         :room="room"
                         :busy="busy"
                         @save="request('session', 'PATCH', $event)"
@@ -774,3 +897,29 @@ watch(chief, (value) => {
         </template>
     </ViewportShell>
 </template>
+
+<style scoped>
+@media (max-width: 599px) and (min-height: 451px) {
+    .controller-active:has(.controller-inventory .bonus-pocket)
+        .phone-status:has(.progress-label, .memory-control) {
+        min-height: 40px;
+    }
+}
+.party-result-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 8px;
+}
+.party-result-actions [data-slot='button'] {
+    --control-padding: 6px;
+    font-size: 15px;
+}
+@media (max-height: 500px) {
+    .phone-scene:has(> .party-result-actions) {
+        overflow-y: auto;
+    }
+    .phone-scene:has(> .party-result-actions) > .game-results-scene {
+        min-height: 320px;
+    }
+}
+</style>

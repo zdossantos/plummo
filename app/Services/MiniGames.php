@@ -26,7 +26,7 @@ class MiniGames
     /** @return Collection<int, RoomPlayer> */
     private function players(Room $room): Collection
     {
-        return $room->players()->orderBy('id')->get()->filter(fn (RoomPlayer $player) => $player->connected())->values();
+        return $room->players()->orderBy('id')->get()->filter(fn (RoomPlayer $player) => $room->participating($player))->values();
     }
 
     private function next(Room $room, Game $game): void
@@ -165,6 +165,7 @@ class MiniGames
         }
         $state['phase'] = 'reveal';
         $state['deadline'] = app(GameEngine::class)->time() + 4;
+        app(PartyService::class)->scored($room, $game, $state['round']);
         app(GameEngine::class)->save($game, ['state' => $state]);
     }
 

@@ -23,7 +23,7 @@ class ContentController extends Controller
 {
     public function index(Request $request): InertiaResponse
     {
-        $filters = $request->validate(['status' => ['nullable', 'in:draft,published'], 'type' => ['nullable', 'string', 'in:quiz,blind_test,drawing,phrase,tribunal,bluff'], 'search' => ['nullable', 'string', 'max:100']]);
+        $filters = $request->validate(['status' => ['nullable', 'in:draft,published'], 'type' => ['nullable', 'string', 'in:quiz,blind_test,drawing,phrase,tribunal,bluff,social,affinity,impostor'], 'search' => ['nullable', 'string', 'max:100']]);
         $query = Content::with('tags')->latest('id');
         if (! empty($filters['type'])) {
             $query->where('type', $filters['type']);
@@ -68,7 +68,9 @@ class ContentController extends Controller
             ContentType::BlindTest => ['title', 'artist'],
             ContentType::Drawing => ['word'],
             ContentType::Phrase => ['prompt'],
-            ContentType::Tribunal => ['question'],
+            ContentType::Affinity => ['question', 'choices'],
+            ContentType::Impostor => ['word', 'other'],
+            ContentType::Social, ContentType::Tribunal => ['question'],
             ContentType::Bluff => ['question', 'answer', 'format'],
         };
         $payload = array_intersect_key($values['payload'] ?? [], array_flip($keys));

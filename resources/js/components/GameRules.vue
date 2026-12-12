@@ -6,6 +6,10 @@ import type { GameType, MiniTrial } from '@/types/rooms';
 const props = defineProps<{ type: GameType; trials?: MiniTrial[] }>();
 const { t } = useTranslations('rooms');
 const names = {
+    social: 'social_name',
+    affinity: 'affinity_name',
+    impostor: 'impostor_name',
+    chain: 'chain_name',
     bluff: 'bluff_name',
     quiz: 'quiz_name',
     blind_test: 'blind_name',

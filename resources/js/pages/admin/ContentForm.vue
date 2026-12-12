@@ -22,6 +22,7 @@ const form = useForm({
         title: '',
         artist: '',
         word: '',
+        other: '',
         prompt: '',
         answer: '',
         format: 'definition' as const,
@@ -85,12 +86,14 @@ function upload(event: Event) {
                         </option>
                     </select></label
                 >
-                <template v-if="form.type === 'quiz'">
+                <template
+                    v-if="form.type === 'quiz' || form.type === 'affinity'"
+                >
                     <label class="grid gap-2"
                         >{{ t('question')
                         }}<PagedTextField
                             v-model="form.payload.question"
-                            :maxlength="500"
+                            :maxlength="form.type === 'affinity' ? 180 : 500"
                         />
                     </label>
                     <label
@@ -100,9 +103,9 @@ function upload(event: Event) {
                         >{{ t('choice', { number: index + 1 })
                         }}<PagedTextField
                             v-model="form.payload.choices[index]"
-                            :maxlength="200"
+                            :maxlength="form.type === 'affinity' ? 60 : 200"
                     /></label>
-                    <label class="grid gap-2"
+                    <label v-if="form.type === 'quiz'" class="grid gap-2"
                         >{{ t('correct')
                         }}<select
                             v-model="form.payload.correct"
@@ -192,6 +195,26 @@ function upload(event: Event) {
                         </select></label
                     >
                 </template>
+                <template v-else-if="form.type === 'impostor'">
+                    <label class="grid gap-2"
+                        >{{ t('word')
+                        }}<PagedTextField
+                            v-model="form.payload.word"
+                            :maxlength="60"
+                    /></label>
+                    <label class="grid gap-2"
+                        >{{ t('other_word')
+                        }}<PagedTextField
+                            v-model="form.payload.other"
+                            :maxlength="60"
+                    /></label>
+                </template>
+                <label v-else-if="form.type === 'social'" class="grid gap-2"
+                    >{{ t('question')
+                    }}<PagedTextField
+                        v-model="form.payload.question"
+                        :maxlength="180"
+                /></label>
                 <label v-else-if="form.type === 'tribunal'" class="grid gap-2"
                     >{{ t('tribunal_subject')
                     }}<PagedTextField

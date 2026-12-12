@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'impostor_distinct' => 'Choose two different words.',
+    'social' => 'Most likely to…',
+    'affinity' => 'Know me well?',
+    'impostor' => 'The impostor',
+    'other_word' => 'Related word',
     'import_cell_type' => 'Column :column must contain text, not a date or complex cell type.',
     'imports' => 'Imports',
     'import_help' => 'Upload a table, review its rows and confirm their addition. A preview expires after one hour.',

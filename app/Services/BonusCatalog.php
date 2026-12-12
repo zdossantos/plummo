@@ -10,7 +10,8 @@ class BonusCatalog
         $common = ['shield', 'soap', 'boomerang', 'pinata', 'washer', 'lock', 'mystery', 'bubbles', 'photobomb', 'jelly', 'strike', 'leak', 'freeze', 'extension', 'watch', 'overtime', 'last_breath', 'alarm', 'borrow'];
 
         return match ($type) {
-            'tribunal' => [...$common, 'bolt', 'dice', 'squatter', 'curtain'],
+            'chain' => array_values(array_diff($common, ['borrow'])),
+            'social', 'affinity', 'impostor', 'tribunal' => [...$common, 'bolt', 'dice', 'squatter', 'curtain'],
             'mini_games' => [...$common, 'bolt', 'dice', 'squatter', 'alphabet', 'curtain'],
             'bluff' => [...$common, 'bolt', 'dice', 'squatter', 'missing_word', 'alphabet', 'curtain'],
             'quiz' => [...$common, 'bolt', 'dice', 'squatter', 'missing_word', 'alphabet', 'curtain'],
@@ -62,7 +63,7 @@ class BonusCatalog
     public function phase(string $type): string
     {
         return match ($type) {
-            'tribunal', 'bluff' => 'voting', 'phrase' => 'writing', 'drawing' => 'drawing', default => 'answer',
+            'social', 'affinity', 'impostor', 'tribunal', 'bluff' => 'voting', 'phrase' => 'writing', 'drawing' => 'drawing', default => 'answer',
         };
     }
 }

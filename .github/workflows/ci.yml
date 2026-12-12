@@ -88,8 +88,10 @@ jobs:
                   browser: 'true'
             - name: Bonus scenes, licensed audio and reduced motion
               run: bun run test:bonuses
+    multiplayer:
+        uses: ./.github/workflows/multiplayer.yml
     quality:
-        needs: [checks, tests, viewport, bonuses]
+        needs: [checks, tests, viewport, bonuses, multiplayer]
         if: ${{ always() }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
@@ -109,7 +111,7 @@ jobs:
             - run: bash .github/scripts/smoke-image.sh plummo:ci
             - run: |
                   docker run -d --name plummo-ci -p 8080:80 -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= -e APP_ENV=testing -e SESSION_DRIVER=array -e CACHE_STORE=array plummo:ci
-                  for attempt in $(seq 1 30); do
+                  for _ in $(seq 1 30); do
                     if curl --fail http://localhost:8080/up; then break; fi
                     sleep 2
                   done
@@ -119,7 +121,7 @@ jobs:
             - name: Reverb WebSocket handshake
               run: |
                   docker run -d --name plummo-reverb-ci -p 8081:8080 -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= -e APP_ENV=testing -e CACHE_STORE=array -e REVERB_APP_ID=ci -e REVERB_APP_KEY=ci-public-key -e REVERB_APP_SECRET=ci-only-secret -e REVERB_ALLOWED_ORIGINS=localhost --user www-data plummo:ci reverb
-                  for attempt in $(seq 1 15); do
+                  for _ in $(seq 1 15); do
                     curl --silent --max-time 1 --dump-header /tmp/reverb.headers -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' -H 'Sec-WebSocket-Version: 13' -H 'Origin: http://localhost' 'http://localhost:8081/app/ci-public-key?protocol=7&client=js&version=8.6.0&flash=false' > /tmp/reverb.body || true
                     if grep -q '101 Switching Protocols' /tmp/reverb.headers && grep -q 'pusher:connection_established' /tmp/reverb.body; then break; fi
                     sleep 1

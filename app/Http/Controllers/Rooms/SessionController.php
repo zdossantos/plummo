@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Services\GameEngine;
 use App\Services\GameSetup;
+use App\Services\PartyMemories;
 use App\Services\RoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class SessionController extends Controller
         return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
             $player = $this->rooms->requirePlayer($room, $request);
             $this->rooms->requireChief($room, $player);
-            abort_if(app(GameEngine::class)->active($room) !== null, 409);
+            abort_if($room->party !== null || app(GameEngine::class)->active($room) !== null, 409);
             $data = $request->validate([
                 'action' => ['required', 'in:configure,extend,restart'],
                 'target' => ['present_unless:action,extend', 'nullable', 'integer', 'min:1', 'max:4294967295'],
@@ -43,6 +44,7 @@ class SessionController extends Controller
                 $player->refresh();
             }
             if ($data['action'] === 'restart') {
+                app(PartyMemories::class)->forget($room);
                 $room->players()->update(['score' => 0]);
                 $player->refresh();
             }

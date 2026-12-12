@@ -172,13 +172,13 @@ class DrawingGame
         if (in_array($state['phase'], ['drawing', 'artist_missing'], true) && $state['round']['word'] !== null) {
             $waiting = array_filter($state['round']['guessers'], fn ($id) => in_array($id, $connected, true) && ! in_array($id, $state['excluded'], true) && ! isset($state['round']['answers'][$id]));
             if ($waiting === [] || ($state['phase'] === 'drawing' && $state['deadline'] <= $this->time())) {
-                $this->finish($game);
+                $this->finish($room, $game);
             }
         }
         if ($game->state['phase'] === 'artist_missing') {
             $voters = array_values(array_diff($connected, [$state['round']['artist']]));
             if ($voters !== [] && array_diff($voters, $game->state['round']['votes']) === []) {
-                $this->finish($game);
+                $this->finish($room, $game);
             }
         }
 
@@ -195,13 +195,14 @@ class DrawingGame
         $this->save($game, $state);
     }
 
-    private function finish(Game $game): void
+    private function finish(Room $room, Game $game): void
     {
         $state = $game->state;
         $state['round']['word'] ??= $state['round']['words'][random_int(0, 2)];
         $state['phase'] = 'reveal';
         $state['deadline'] = $this->time() + 3;
         $this->save($game, $state);
+        app(PartyMemories::class)->capture($room, $game);
     }
 
     /** @param list<string> $phases */

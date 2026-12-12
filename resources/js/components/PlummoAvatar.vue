@@ -4,7 +4,7 @@ import catalog from '../../../public/plummo/catalog.json';
 import rig from '../../../public/plummo/rig.json';
 import { usePlummoMotion } from '@/composables/usePlummoMotion';
 import type { PlummoMotion } from '@/lib/plummo-motion';
-import { composeAnimatedPlummo } from '@/lib/plummo';
+import { composeAnimatedPlummo, composePlummo } from '@/lib/plummo';
 const props = withDefaults(
     defineProps<{
         color?: string;
@@ -12,6 +12,7 @@ const props = withDefaults(
         label?: string;
         motion?: PlummoMotion;
         motionKey?: string;
+        still?: boolean;
     }>(),
     { color: 'violet', accessories: () => [], label: 'Plummo' },
 );
@@ -35,15 +36,17 @@ const { active } = usePlummoMotion(
     () => props.motionKey,
 );
 const svg = computed(() =>
-    composeAnimatedPlummo(
-        props.color,
-        props.accessories,
-        catalog,
-        parts,
-        rig,
-        id,
-        true,
-    ),
+    props.still
+        ? composePlummo(props.color, props.accessories, catalog, parts, id)
+        : composeAnimatedPlummo(
+              props.color,
+              props.accessories,
+              catalog,
+              parts,
+              rig,
+              id,
+              true,
+          ),
 );
 </script>
 <template>

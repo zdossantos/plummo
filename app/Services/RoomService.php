@@ -226,7 +226,18 @@ class RoomService
     public function state(Room $room, ?RoomPlayer $me = null, bool $screen = false): array
     {
         $game = app(GameEngine::class)->view($room, $me, $screen);
+        $party = app(PartyService::class);
+        if ($party->advance($room, $game)) {
+            $game = app(GameEngine::class)->view($room, $me, $screen);
+        }
         $players = $room->players()->orderBy('id')->get();
+        // Per-round score changes would reveal who picked the leading candidate.
+        if (($game['type'] ?? null) === 'social' && $game['phase'] !== 'results') {
+            foreach ($players as $player) {
+                $player->score = max(0, $player->score - (int) ($game['scores'][$player->id] ?? 0));
+            }
+            $game['scores'] = array_fill_keys(array_keys($game['scores']), 0);
+        }
         $occupants = $players->filter(fn (RoomPlayer $player): bool => $player->occupiesPlace());
         $me = $me === null ? null : $players->find($me->id);
 
@@ -239,6 +250,8 @@ class RoomService
             'room' => [
                 'code' => $room->code, 'capacity' => 8, 'occupied' => $occupants->count(), 'chiefId' => $this->chiefFromPlayers($room, $players),
                 'entryLocked' => $room->entry_locked, 'chatEnabled' => $room->chat_enabled,
+                'party' => $party->view($room, $me, $players),
+                'memories' => app(PartyMemories::class)->view($room, $me, $screen, $game, $players),
                 'gameSetup' => $room->game_setup, 'setupRevision' => $room->setup_revision,
                 'audioReady' => $this->audioReady($room), 'pointTarget' => $room->point_target, 'ranking' => $this->ranking($players),
                 'players' => $occupants->map(fn (RoomPlayer $player): array => $player->publicData($chatVisible))->values()->all(),

@@ -1,0 +1,60 @@
+name: Multiplayer
+on:
+    workflow_call:
+    workflow_dispatch:
+        inputs:
+            campaign:
+                description: Multiplayer campaign
+                type: choice
+                options: [standard, extended, endurance]
+                default: standard
+    schedule:
+        - cron: '15 2 * * 1-6'
+        - cron: '15 2 * * 0'
+permissions:
+    contents: read
+
+jobs:
+    multiplayer:
+        name: Multiplayer shard ${{ matrix.shard }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 80
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: ${{ fromJSON((github.event.schedule == '15 2 * * 0' || inputs.campaign == 'endurance') && '["1/1"]' || (github.event_name == 'schedule' || inputs.campaign == 'extended') && '["1/10","2/10","3/10","4/10","5/10","6/10","7/10","8/10","9/10","10/10"]' || '["1/6","2/6","3/6","4/6","5/6","6/6"]') }}
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_DATABASE: plummo_testing
+                    MYSQL_USER: plummo
+                    MYSQL_PASSWORD: local-only
+                    MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+                ports: ['3306:3306']
+                options: >-
+                    --health-cmd="mysqladmin ping -h localhost"
+                    --health-interval=5s --health-timeout=5s --health-retries=15
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup-tests
+              with:
+                  browser: 'true'
+            - name: Play on independent devices
+              env:
+                  SHARD: ${{ matrix.shard }}
+                  E2E_EXTENDED: ${{ (github.event_name == 'schedule' || inputs.campaign == 'extended') && '1' || '0' }}
+                  E2E_VIDEO: '1'
+              run: |
+                  if [[ "$SHARD" == 1/1 ]]; then
+                    bun run test:endurance
+                  else
+                    bun run test:e2e --shard="$SHARD"
+                  fi
+            - uses: actions/upload-artifact@v4
+              if: failure()
+              with:
+                  name: multiplayer-${{ strategy.job-index }}
+                  path: test-results/e2e-*/
+                  retention-days: 3
+                  if-no-files-found: ignore

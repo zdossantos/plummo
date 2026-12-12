@@ -29,6 +29,17 @@ class ContentRules
             'blind_test' => ['payload.title' => [$required, 'string', 'max:200'], 'payload.artist' => [$required, 'string', 'max:200']],
             'drawing' => ['payload.word' => [$required, 'string', 'max:100']],
             'bluff' => ['payload.question' => [$required, 'string', 'max:500'], 'payload.answer' => [$required, 'string', 'max:120', 'regex:/[\pL\pN]/u'], 'payload.format' => [$required, Rule::in(['definition', 'expression', 'anecdote'])]],
+            'impostor' => [
+                'payload' => ['present', 'array', static function (string $attribute, mixed $value, \Closure $fail): void {
+                    $word = $value['word'] ?? null;
+                    $other = $value['other'] ?? null;
+                    if (is_string($word) && is_string($other) && mb_strtolower(trim($word)) === mb_strtolower(trim($other))) {
+                        $fail(__('admin.impostor_distinct'));
+                    }
+                }],
+                'payload.word' => [$required, 'string', 'max:60'], 'payload.other' => [$required, 'string', 'max:60']],
+            'affinity' => ['payload.question' => [$required, 'string', 'max:180'], 'payload.choices' => [$required, 'array', 'list', 'size:4'], 'payload.choices.*' => [$required, 'string', 'max:60', 'distinct:ignore_case']],
+            'social' => ['payload.question' => [$required, 'string', 'max:180']],
             'tribunal' => ['payload.question' => [$required, 'string', 'max:500']],
             'phrase' => ['payload.prompt' => [$required, 'string', 'max:240']],
             default => [],

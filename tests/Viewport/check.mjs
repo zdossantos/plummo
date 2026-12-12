@@ -250,6 +250,82 @@ games.bluffReveal = {
     },
     me: { ...games.bluffVoting.me, points: 65 },
 };
+for (const type of ['social', 'affinity', 'impostor']) {
+    games[type] = {
+        ...base,
+        type,
+        phase: 'voting',
+        round: {
+            ...base.round,
+            question,
+            candidates: [1, 2, 3, 4, 5, 6, 7, 8],
+            choices:
+                type === 'affinity'
+                    ? ['Italie', 'Portugal', 'Écosse', 'Japon']
+                    : [],
+            subject: 2,
+            solution: null,
+            impostor: null,
+            words: [],
+            totals: [],
+            winners: [],
+            canceled: false,
+        },
+        me: {
+            ...base.me,
+            canVote: true,
+            word: type === 'impostor' ? 'Plage' : null,
+        },
+    };
+}
+for (const phase of ['writing', 'drawing', 'answer', 'reveal']) {
+    games['chain' + phase] = {
+        ...base,
+        type: 'chain',
+        phase,
+        round: {
+            ...base.round,
+            number: phase === 'drawing' ? 2 : phase === 'answer' ? 3 : 1,
+            total: 4,
+            participants: [1, 2, 3, 4],
+            index: 0,
+            entries:
+                phase === 'reveal'
+                    ? Array.from({ length: 4 }, (_, i) => ({
+                          player: i + 1,
+                          text: i % 2 ? null : question,
+                          strokes:
+                              i % 2
+                                  ? [
+                                        [
+                                            [10, 20],
+                                            [950, 800],
+                                        ],
+                                    ]
+                                  : [],
+                      }))
+                    : [],
+        },
+        me: {
+            ...base.me,
+            submitted: false,
+            previous:
+                phase === 'answer'
+                    ? {
+                          text: null,
+                          strokes: [
+                              [
+                                  [10, 20],
+                                  [950, 800],
+                              ],
+                          ],
+                      }
+                    : phase === 'drawing'
+                      ? { text: question, strokes: [] }
+                      : null,
+        },
+    };
+}
 const formats = [
     [320, 568],
     [360, 640],
@@ -805,6 +881,10 @@ for (const language of ['fr', 'en']) {
             'tribunal',
             'bluff',
             'mini_games',
+            'social',
+            'affinity',
+            'impostor',
+            'chain',
         ]) {
             for (const chief of [false, true]) {
                 await page.setViewportSize({ width, height });
