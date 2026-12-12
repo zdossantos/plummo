@@ -48,7 +48,7 @@ class GameEngine
         if ($settings['type'] === 'tribunal') {
             return app(TribunalGame::class)->start($room, $settings);
         }
-        if ($settings['type'] === 'mini_games') {
+        if (in_array($settings['type'], MiniGames::TYPES, true)) {
             return app(MiniGames::class)->start($room, $settings);
         }
         $counts = app(RoomContentCatalog::class)->availability($room, ContentType::from($settings['type'] ?? 'quiz'), $settings['packs']);
@@ -172,7 +172,7 @@ class GameEngine
         if ($game->type === 'tribunal') {
             return app(TribunalGame::class)->tick($room, $game);
         }
-        if ($game->type === 'mini_games') {
+        if (in_array($game->type, MiniGames::TYPES, true)) {
             return app(MiniGames::class)->tick($room, $game);
         }
         if ($state['phase'] === 'answer') {
@@ -238,7 +238,7 @@ class GameEngine
 
             return;
         }
-        if ($current->type === 'mini_games') {
+        if (in_array($current->type, MiniGames::TYPES, true)) {
             app(MiniGames::class)->answer($room, $player, $gameId, $roundNumber, $choice);
 
             return;
@@ -303,6 +303,8 @@ class GameEngine
             app(GameAudio::class)->retire($state['round']['payload']['audio_path'] ?? null);
             if ($game->type === 'chain') {
                 $state['chains'] = [];
+            } elseif ($game->type === 'confession') {
+                unset($state['round']['text'],$state['round']['drafts'],$state['queue']);
             } elseif (in_array($game->type, SocialGame::TYPES, true)) {
                 $state['round']['votes'] = [];
                 unset($state['round']['solution'], $state['round']['words'], $state['round']['impostor']);
@@ -359,7 +361,7 @@ class GameEngine
         if ($game->type === 'tribunal') {
             return [...app(TribunalGame::class)->view($room, $game, $me, $screen), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
         }
-        if ($game->type === 'mini_games') {
+        if (in_array($game->type, MiniGames::TYPES, true)) {
             return [...app(MiniGames::class)->view($room, $game, $me, $screen), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
         }
         $round = $state['round'];

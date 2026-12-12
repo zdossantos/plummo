@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import {
+    Speech,
     Brain,
     Music,
     Pencil,
@@ -29,6 +30,7 @@ const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
 const wheel = computed(() => props.party);
 const icons: Record<string, typeof Brain> = {
     quiz: Brain,
+    confession: Speech,
     blind_test: Music,
     drawing: Pencil,
     phrase: MessageSquare,

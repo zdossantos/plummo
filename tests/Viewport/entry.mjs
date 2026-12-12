@@ -135,7 +135,13 @@ window.mountPreparation = (type, chief = true, failed = false) => {
         type,
         packs: [1],
         trials: ['memory', 'hide', 'count', 'cups', 'author'],
-        rounds: ['drawing', 'phrase', 'tribunal', 'affinity'].includes(type)
+        rounds: [
+            'drawing',
+            'phrase',
+            'tribunal',
+            'affinity',
+            'confession',
+        ].includes(type)
             ? 1
             : type === 'chain'
               ? 4

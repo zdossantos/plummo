@@ -143,7 +143,7 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
 }
 
 function intro(game: GameState) {
-    if (game.type === 'mini_games') {
+    if (game.type === 'mini_games' || game.type === 'confession') {
         const line = { memory: 66, hide: 67, count: 68, cups: 69, author: 0 }[
             game.round.trial
         ];

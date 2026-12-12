@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { PartyPopper, Flag, Handshake, X } from '@lucide/vue';
+import { PartyPopper, Flag, Handshake, Shuffle, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import {
     Drawer,
@@ -18,14 +18,25 @@ const post = inject(postParty)!;
 const { t } = useTranslations('party');
 const desktop = useMediaQuery('(min-width:768px)');
 const open = ref(false);
-const mode = ref<'express' | 'coop'>('express');
+const mode = ref<'express' | 'coop' | 'custom'>('express');
+const formats = ['apero', 'grande', 'nuit'] as const;
+const moods = [
+    'chill',
+    'friends',
+    'chaos',
+    'family',
+    'competition',
+    'bonding',
+] as const;
+const format = ref<(typeof formats)[number]>('grande');
+const mood = ref<(typeof moods)[number]>('friends');
 const finale = ref(true);
 const missions = ref(true);
 const suspend = ref(false);
 const count = computed(
     () => props.room.players.filter((p) => p.status === 'connected').length,
 );
-const minimum = computed(() => (mode.value === 'express' ? 3 : 2));
+const minimum = computed(() => (mode.value === 'coop' ? 2 : 3));
 function show() {
     mode.value = count.value === 2 ? 'coop' : 'express';
     suspend.value = false;
@@ -34,8 +45,11 @@ function show() {
 async function prepare() {
     open.value = false;
     await post('prepare', {
-        mode: mode.value,
-        finale: mode.value === 'express' && finale.value,
+        mode: mode.value === 'coop' ? 'coop' : 'express',
+        ...(mode.value === 'custom'
+            ? { format: format.value, mood: mood.value }
+            : {}),
+        finale: mode.value !== 'coop' && finale.value,
         missions: missions.value,
         suspend_target: suspend.value,
     });
@@ -78,14 +92,52 @@ async function prepare() {
                         @click="mode = 'coop'"
                         ><Handshake />{{ t('coop') }}</Button
                     >
+                    <Button
+                        class="custom"
+                        data-testid="party-custom"
+                        :variant="mode === 'custom' ? 'default' : 'outline'"
+                        :aria-pressed="mode === 'custom'"
+                        @click="mode = 'custom'"
+                        ><Shuffle />{{ t('custom') }}</Button
+                    >
                 </div>
-                <p>{{ t(mode + '_intro') }}</p>
-                <label v-if="mode === 'express'"
+                <template v-if="mode === 'custom'">
+                    <label class="picker"
+                        >{{ t('format') }}
+                        <select v-model="format" data-testid="party-format">
+                            <option
+                                v-for="item in formats"
+                                :key="item"
+                                :value="item"
+                            >
+                                {{ t('formats.' + item) }} ·
+                                {{ t('duration.' + item) }}
+                            </option>
+                        </select>
+                    </label>
+                    <label class="picker"
+                        >{{ t('mood') }}
+                        <select v-model="mood" data-testid="party-mood">
+                            <option
+                                v-for="item in moods"
+                                :key="item"
+                                :value="item"
+                            >
+                                {{ t('moods.' + item) }}
+                            </option>
+                        </select>
+                    </label>
+                    <p class="text-sm">
+                        {{ t('hints.' + mood) }} {{ t('availability') }}
+                    </p>
+                </template>
+                <p v-else>{{ t(mode + '_intro') }}</p>
+                <label v-if="mode !== 'coop'"
                     ><input v-model="finale" type="checkbox" />{{
                         t('race')
                     }}</label
                 >
-                <p v-if="mode === 'express' && finale" class="text-sm">
+                <p v-if="mode !== 'coop' && finale" class="text-sm">
                     {{ t('race_rule') }}
                 </p>
                 <label
@@ -140,6 +192,25 @@ async function prepare() {
 .choices [data-slot='button'] {
     --control-padding: 8px 4px;
     flex-direction: column;
+}
+.choices [data-slot='button'].custom {
+    grid-column: 1 / -1;
+    flex-direction: row;
+}
+.party-options label.picker {
+    display: grid;
+    gap: 4px;
+}
+.picker select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 16px;
 }
 .choices svg {
     width: 24px;

@@ -12,7 +12,7 @@ Utiliser le checkout Plummo, PHP 8.4 avec pdo_mysql, Docker, Node de .node-versi
 |---|---|
 | Vérifier le quiz sur TV et deux téléphones | `bun run test:quick` |
 | Relancer à volonté en gardant MySQL ouvert | `bun run test:e2e --ui` |
-| Vérifier les 40 tests standard | `bun run test:e2e` |
+| Vérifier les 52 tests standard | `bun run test:e2e` |
 | Paralléliser sur une machine disposant de suffisamment de mémoire | `bun run test:e2e --workers=2` |
 | Cibler la soirée à huit | `bun run test:e2e -g 'Express with 8'` |
 | Filmer en cas d’échec et répéter un scénario | `E2E_VIDEO=1 bun run test:e2e -g 'Secret vote' --repeat-each=3` |
@@ -24,7 +24,8 @@ Le lanceur prépare un conteneur MySQL 8.4 éphémère avec la seule base plummo
 
 ## Ce qui est vérifié
 
-- Les 22 rotations standard couvrent les onze jeux avec un petit groupe puis huit personnes. Les joueurs ratent volontairement des tours. Tous les écrans doivent afficher la fin du même jeu et le même podium lorsqu’il existe. La campagne étendue remplace ces 22 rotations par 136 variantes de 2 à 8 joueurs selon le jeu, sur deux paires de formats TV et téléphones. Les 18 autres tests restent identiques.
+- Les scénarios dédiés à la soirée sur mesure couvrent la confirmation du programme, la confidentialité des pronostics et la roue finale. Le Confessionnal vérifie le passage, le partage volontaire et la révélation de l’auteur. Express à trois vérifie aussi le vote des missions.
+- Les 22 rotations standard couvrent les onze autres jeux avec un petit groupe puis huit personnes. Les joueurs ratent volontairement des tours. Tous les écrans doivent afficher la fin du même jeu et le même podium lorsqu’il existe. La campagne étendue remplace ces 22 rotations par 136 variantes de 2 à 8 joueurs selon le jeu, sur deux paires de formats TV et téléphones. Les 18 autres tests restent identiques.
 - Les programmes font jouer chaque téléphone à chaque manche. Les incidents exercent les sessions indépendantes, les doubles actions, la prise de relais, la file d’attente, les salons concurrents et les coupures. Les tests sociaux contrôlent les données réseau et les écrans. Les trois journaux liés ci-dessus donnent le détail.
 - Les pages utilisent les routes normales de Laravel, le polling et quatre processus PHP. Les appels sync demandent une actualisation anticipée avec l’événement online. La commande CLI control.php avance uniquement l’échéance de la phase courante sous verrou. Les règles, réponses et scores restent gérés par le serveur. Aucune route spéciale. La vidéo, les traces et les captures ne contiennent que des parties de test. Utiliser uniquement des données fictives.
 - L’endurance joue au moins deux quiz dans le même salon. Elle compare les identités et les gains cumulés après chaque partie, fait varier les temps de réaction et relève la durée et une estimation du tas JavaScript par écran. Au-delà de zéro minute, les chronomètres restent naturels, les traces et vidéos sont coupées pour limiter le coût. Les relevés dans la sortie du job ne suffisent pas à exclure une fuite mémoire.

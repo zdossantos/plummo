@@ -12,7 +12,7 @@ class BonusCatalog
         return match ($type) {
             'chain' => array_values(array_diff($common, ['borrow'])),
             'social', 'affinity', 'impostor', 'tribunal' => [...$common, 'bolt', 'dice', 'squatter', 'curtain'],
-            'mini_games' => [...$common, 'bolt', 'dice', 'squatter', 'alphabet', 'curtain'],
+            'mini_games','confession' => [...$common, 'bolt', 'dice', 'squatter', 'alphabet', 'curtain'],
             'bluff' => [...$common, 'bolt', 'dice', 'squatter', 'missing_word', 'alphabet', 'curtain'],
             'quiz' => [...$common, 'bolt', 'dice', 'squatter', 'missing_word', 'alphabet', 'curtain'],
             'blind_test' => [...$common, 'bolt', 'dice', 'squatter', 'artist', 'curtain', 'scratch', 'speed', 'singer'],

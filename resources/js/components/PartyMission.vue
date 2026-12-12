@@ -29,18 +29,25 @@ async function reveal() {
 </script>
 <template>
     <Button
-        size="icon-sm"
-        class="mission-trigger"
-        variant="ghost"
+        :size="party.phase === 'awards' ? 'default' : 'icon-sm'"
+        :class="{ 'mission-trigger': party.phase === 'playing' }"
+        :variant="party.phase === 'awards' ? 'outline' : 'ghost'"
         :aria-label="t('secret')"
         @click="open = true"
-        ><LockKeyhole
-    /></Button>
+        ><LockKeyhole />
+        <span v-if="party.phase === 'awards'">{{ t('secret') }}</span></Button
+    >
     <Drawer v-model:open="open">
         <DrawerContent v-if="open" class="game-drawer secret-card">
             <DrawerTitle>{{ t('secret') }}</DrawerTitle>
             <DrawerDescription>{{
-                t(revealed ? 'revealed' : 'secret_hint')
+                t(
+                    revealed
+                        ? 'revealed'
+                        : party.phase === 'awards'
+                          ? 'vote.offer'
+                          : 'secret_hint',
+                )
             }}</DrawerDescription>
             <p v-if="revealed || party.mission" class="text-lg font-bold">
                 {{ revealed?.text ?? party.mission }}

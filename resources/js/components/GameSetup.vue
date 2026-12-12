@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, onUnmounted } from 'vue';
 import {
+    Speech,
     Brain,
     Music,
     Pencil,
@@ -57,6 +58,7 @@ const games = [
     { type: 'blind_test', label: 'blind_name', icon: Music },
     { type: 'drawing', label: 'drawing_short', icon: Pencil },
     { type: 'mini_games', label: 'mini_name', icon: Shapes },
+    { type: 'confession', label: 'confession_name', icon: Speech },
     { type: 'phrase', label: 'phrase_short', icon: MessageSquare },
 ] as const;
 const gameLabel = computed(() =>
@@ -99,7 +101,9 @@ const availability = ref<{ total: number; unseen: number } | null>(null);
 const gameType = ref<GameType>(
     props.initialType ?? props.initialSetup?.type ?? 'quiz',
 );
+const intimacy = ref(props.initialSetup?.intimacy ?? 'light');
 const settings = ref({
+    confession: { rounds: 1, duration: 15 },
     social: { rounds: 5, duration: 15 },
     affinity: { rounds: 1, duration: 15 },
     impostor: { rounds: 5, duration: 15 },
@@ -137,7 +141,14 @@ const connectedPlayers = computed(
 function minimum(type: GameType) {
     if (type === 'drawing') return 2;
     if (type === 'impostor' || type === 'chain') return 4;
-    return ['phrase', 'tribunal', 'bluff', 'social', 'affinity'].includes(type)
+    return [
+        'phrase',
+        'tribunal',
+        'bluff',
+        'social',
+        'affinity',
+        'confession',
+    ].includes(type)
         ? 3
         : 1;
 }
@@ -145,7 +156,9 @@ const playableGames = computed(() =>
     games.filter((game) => connectedPlayers.value >= minimum(game.type)),
 );
 const labels = computed(() =>
-    ['social', 'affinity', 'impostor', 'chain'].includes(gameType.value)
+    ['social', 'affinity', 'impostor', 'chain', 'confession'].includes(
+        gameType.value,
+    )
         ? {
               launch: gameType.value + '_name',
               available: 'tribunal_topics',
@@ -236,8 +249,8 @@ const count = computed(
             : availability.value?.unseen) ?? 0,
 );
 const valid = computed(() =>
-    gameType.value === 'chain'
-        ? connectedPlayers.value >= 4
+    ['chain', 'confession'].includes(gameType.value)
+        ? connectedPlayers.value >= minimum(gameType.value)
         : gameType.value === 'mini_games'
           ? connectedPlayers.value >= 1 && activeTrials.value.length > 0
           : !!availability.value &&
@@ -315,6 +328,7 @@ watch(
 );
 const draft = computed<GameSetupState>(() => ({
     type: gameType.value,
+    ...(gameType.value === 'confession' ? { intimacy: intimacy.value } : {}),
     ...(gameType.value === 'mini_games'
         ? { trials: activeTrials.value }
         : {
@@ -345,6 +359,7 @@ onUnmounted(() => controller?.abort());
         @submit.prevent="
             emit('start', {
                 type: gameType,
+                ...(gameType === 'confession' ? { intimacy } : {}),
                 ...(gameType === 'mini_games'
                     ? { trials: activeTrials }
                     : {
@@ -382,7 +397,10 @@ onUnmounted(() => controller?.abort());
                         {{ gameLabel }}
                     </Button>
                 </label>
-                <div v-if="gameType !== 'chain'" class="setup-pack-choice">
+                <div
+                    v-if="gameType !== 'chain' && gameType !== 'confession'"
+                    class="setup-pack-choice"
+                >
                     <span class="font-bold">{{
                         t(
                             gameType === 'mini_games'
@@ -405,7 +423,24 @@ onUnmounted(() => controller?.abort());
                     >
                 </div>
                 <template v-if="!recover && gameType !== 'chain'">
-                    <label class="setup-field font-bold"
+                    <label
+                        v-if="gameType === 'confession'"
+                        class="setup-field font-bold"
+                    >
+                        <span>{{ t('confession_level') }}</span>
+                        <select
+                            v-model="intimacy"
+                            class="rounded-md border p-2"
+                        >
+                            <option value="light">
+                                {{ t('confession_light') }}
+                            </option>
+                            <option value="bold">
+                                {{ t('confession_bold') }}
+                            </option>
+                        </select>
+                    </label>
+                    <label v-else class="setup-field font-bold"
                         ><span>{{ t(labels.count) }}</span
                         ><input
                             id="game-rounds"
@@ -449,6 +484,7 @@ onUnmounted(() => controller?.abort());
                             :max="
                                 [
                                     'mini_games',
+                                    'confession',
                                     'tribunal',
                                     'social',
                                     'affinity',
@@ -467,61 +503,71 @@ onUnmounted(() => controller?.abort());
                     {{
                         t('estimated_minutes', {
                             count:
-                                gameType === 'social'
-                                    ? Math.ceil((rounds * (duration + 6)) / 60)
-                                    : gameType === 'affinity'
+                                gameType === 'confession'
+                                    ? Math.ceil(
+                                          (30 +
+                                              connectedPlayers *
+                                                  (duration + 4)) /
+                                              60,
+                                      )
+                                    : gameType === 'social'
                                       ? Math.ceil(
-                                            (rounds *
-                                                connectedPlayers *
-                                                (2 * duration + 6)) /
-                                                60,
+                                            (rounds * (duration + 6)) / 60,
                                         )
-                                      : gameType === 'impostor'
+                                      : gameType === 'affinity'
                                         ? Math.ceil(
                                               (rounds *
-                                                  (8 * connectedPlayers +
-                                                      duration +
-                                                      6)) /
+                                                  connectedPlayers *
+                                                  (2 * duration + 6)) /
                                                   60,
                                           )
-                                        : gameType === 'chain'
+                                        : gameType === 'impostor'
                                           ? Math.ceil(
-                                                (rounds * duration +
-                                                    connectedPlayers * 8) /
+                                                (rounds *
+                                                    (8 * connectedPlayers +
+                                                        duration +
+                                                        6)) /
                                                     60,
                                             )
-                                          : gameType === 'tribunal'
+                                          : gameType === 'chain'
                                             ? Math.ceil(
-                                                  (rounds *
-                                                      connectedPlayers *
-                                                      (41 + 2 * duration)) /
+                                                  (rounds * duration +
+                                                      connectedPlayers * 8) /
                                                       60,
                                               )
-                                            : Math.ceil(
-                                                  (rounds *
-                                                      (gameType === 'drawing'
-                                                          ? connectedPlayers
-                                                          : 1) *
-                                                      (duration +
-                                                          (gameType === 'bluff'
-                                                              ? (connectedPlayers +
-                                                                    1) *
-                                                                    3 +
-                                                                33
-                                                              : gameType ===
-                                                                  'phrase'
-                                                                ? connectedPlayers *
-                                                                      12 +
+                                            : gameType === 'tribunal'
+                                              ? Math.ceil(
+                                                    (rounds *
+                                                        connectedPlayers *
+                                                        (41 + 2 * duration)) /
+                                                        60,
+                                                )
+                                              : Math.ceil(
+                                                    (rounds *
+                                                        (gameType === 'drawing'
+                                                            ? connectedPlayers
+                                                            : 1) *
+                                                        (duration +
+                                                            (gameType ===
+                                                            'bluff'
+                                                                ? (connectedPlayers +
+                                                                      1) *
+                                                                      3 +
                                                                   33
                                                                 : gameType ===
-                                                                    'drawing'
-                                                                  ? 18
+                                                                    'phrase'
+                                                                  ? connectedPlayers *
+                                                                        12 +
+                                                                    33
                                                                   : gameType ===
-                                                                      'mini_games'
-                                                                    ? 34
-                                                                    : 3))) /
-                                                      60,
-                                              ),
+                                                                      'drawing'
+                                                                    ? 18
+                                                                    : gameType ===
+                                                                        'mini_games'
+                                                                      ? 34
+                                                                      : 3))) /
+                                                        60,
+                                                ),
                         })
                     }}
                 </p>
@@ -538,7 +584,11 @@ onUnmounted(() => controller?.abort());
                     }}
                 </p>
                 <label
-                    v-if="gameType !== 'mini_games' && gameType !== 'chain'"
+                    v-if="
+                        gameType !== 'mini_games' &&
+                        gameType !== 'chain' &&
+                        gameType !== 'confession'
+                    "
                     class="flex gap-3 text-sm"
                     ><input v-model="repeats" type="checkbox" />{{
                         t('allow_repeats')

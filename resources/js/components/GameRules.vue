@@ -9,6 +9,7 @@ const names = {
     social: 'social_name',
     affinity: 'affinity_name',
     impostor: 'impostor_name',
+    confession: 'confession_name',
     chain: 'chain_name',
     bluff: 'bluff_name',
     quiz: 'quiz_name',

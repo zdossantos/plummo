@@ -67,6 +67,7 @@ const title = computed(() =>
         ? t('mini_author_guess')
         : props.game.round.question,
 );
+const confession = computed(() => props.game.type === 'confession');
 const draft = ref(props.game.me?.draft ?? '');
 const dirty = ref(false);
 const pending = ref(false);
@@ -82,6 +83,7 @@ const canWrite = computed(
 );
 function schedule() {
     if (
+        confession.value ||
         timer ||
         pending.value ||
         failed.value ||
@@ -98,7 +100,7 @@ function schedule() {
         void save();
     }, 300);
 }
-async function save(submit = false) {
+async function save(submit = false, skip = false) {
     if (
         !canWrite.value ||
         props.busy ||
@@ -108,7 +110,7 @@ async function save(submit = false) {
         return;
     clearTimeout(timer);
     timer = undefined;
-    const text = draft.value;
+    const text = skip ? '' : draft.value;
     pending.value = true;
     submitting.value = submit;
     failed.value = false;
@@ -195,7 +197,9 @@ const showChoices = computed(
                 class="mini-writing"
                 @submit.prevent="save(true)"
             >
-                <label for="mini-text">{{ t('mini_author_text') }}</label>
+                <label for="mini-text">{{
+                    t(confession ? 'confession_consent' : 'mini_author_text')
+                }}</label>
                 <PagedTextField
                     id="mini-text"
                     v-model="draft"
@@ -203,7 +207,7 @@ const showChoices = computed(
                     :disabled="connected === false || submitting"
                     @input="input"
                 />
-                <p class="text-sm" role="status">
+                <p v-if="!confession" class="text-sm" role="status">
                     {{
                         t(
                             pending
@@ -215,7 +219,7 @@ const showChoices = computed(
                     }}
                 </p>
                 <Button
-                    v-if="failed"
+                    v-if="failed && !confession"
                     type="button"
                     variant="outline"
                     :disabled="busy || pending"
@@ -224,8 +228,23 @@ const showChoices = computed(
                 >
                 <Button
                     type="submit"
+                    :disabled="
+                        busy ||
+                        pending ||
+                        connected === false ||
+                        (confession && !draft.trim())
+                    "
+                    >{{
+                        t(confession ? 'confession_publish' : 'phrase_submit')
+                    }}</Button
+                >
+                <Button
+                    v-if="confession"
+                    variant="outline"
+                    type="button"
                     :disabled="busy || pending || connected === false"
-                    >{{ t('phrase_submit') }}</Button
+                    @click="save(true, true)"
+                    >{{ t('confession_pass') }}</Button
                 >
             </form>
             <div v-else class="mini-watching">
@@ -241,7 +260,9 @@ const showChoices = computed(
                                 ? game.me?.submitted
                                     ? 'phrase_submitted'
                                     : 'next_round_wait'
-                                : 'mini_author_hint',
+                                : confession
+                                  ? 'confession_hint'
+                                  : 'mini_author_hint',
                         )
                     }}
                 </p>
