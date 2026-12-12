@@ -76,6 +76,9 @@ export class Soundscape {
         this.ambiance.connect(this.context.destination);
         this.voices.connect(this.context.destination);
     }
+    get audioContext() {
+        return this.context;
+    }
     async start() {
         if (this.closed) return;
         await this.context.resume();

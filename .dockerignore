@@ -19,3 +19,5 @@ storage/app/*
 storage/framework/*
 !storage/framework/.gitignore
 database/*.sqlite*
+
+public/audio/presenter

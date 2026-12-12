@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onUnmounted, ref, watch } from 'vue';
 import { Volume2, VolumeX } from '@lucide/vue';
+import ScreenPresenter from '@/components/ScreenPresenter.vue';
+import { usePresenter } from '@/composables/usePresenter';
 import { playAudio } from '@/lib/audio';
 import { Soundscape, soundSettings } from '@/lib/soundscape';
 import { BonusLaunchTracker } from '@/lib/bonus-launch';
@@ -24,6 +26,15 @@ const started = ref(false);
 const settings = inject(soundSettings);
 const media = settings?.media ?? ref<HTMLAudioElement>();
 const blocked = settings?.blocked ?? ref(false);
+const {
+    line,
+    lineId,
+    amplitude,
+    level,
+    volume: voiceVolume,
+    available,
+    unlock,
+} = usePresenter(props);
 let sound: Soundscape | undefined;
 const launches = new BonusLaunchTracker();
 let idle: ReturnType<typeof setTimeout> | undefined;
@@ -35,7 +46,7 @@ const blind = computed(
 function updateVolume() {
     sound?.setVolume(
         props.enabled && !props.closed ? props.volume : 0,
-        blind.value,
+        blind.value || !!line.value,
     );
 }
 async function toggle() {
@@ -56,6 +67,7 @@ async function toggle() {
         const playback = playAudio(element);
         sound ??= new Soundscape();
         const ambiance = sound.start();
+        unlock(sound.audioContext);
         await Promise.all([playback, ambiance]);
         if (!blind.value) element.pause();
         started.value = true;
@@ -78,6 +90,7 @@ function scheduleIdle() {
                 props.enabled &&
                 !props.closed &&
                 !blind.value &&
+                !line.value &&
                 players.length
             )
                 sound?.chirp(
@@ -90,7 +103,7 @@ function scheduleIdle() {
 }
 scheduleIdle();
 watch(
-    () => [props.enabled, props.volume, props.closed, blind.value],
+    () => [props.enabled, props.volume, props.closed, blind.value, line.value],
     updateVolume,
 );
 watch(
@@ -167,4 +180,12 @@ onUnmounted(() => {
             "
         />
     </div>
+    <ScreenPresenter
+        v-if="available && !closed"
+        v-model:level="level"
+        v-model:volume="voiceVolume"
+        :line="line"
+        :line-id="lineId"
+        :amplitude="amplitude"
+    />
 </template>
