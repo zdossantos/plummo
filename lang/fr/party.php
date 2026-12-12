@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'encore' => 'Même équipe, nouvelle revanche !',
+    'optional' => 'Défi facultatif',
+    'cues' => [
+        'pose' => 'Tous la même pose, sans parler !',
+        'wave' => 'Lancez une ola autour de la table !',
+        'mirror' => 'Face à face, imitez vos gestes !',
+        'clap' => 'Tapez une fois dans les mains, tous ensemble !',
+        'mime' => 'Devinez le mime secret !',
+        'penguin' => 'À toi de mimer un pingouin !',
+        'robot' => 'À toi de mimer un robot !',
+        'cat' => 'À toi de mimer un chat !',
+    ],
     'title' => 'Grande Soirée Plummo',
     'description' => 'Choisis une formule et les options de la soirée.',
     'close' => 'Fermer',

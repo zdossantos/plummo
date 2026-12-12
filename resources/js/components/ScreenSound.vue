@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onUnmounted, ref, watch } from 'vue';
 import { Volume2, VolumeX } from '@lucide/vue';
+import { useStudio } from '@/composables/useStudio';
+import { suspenseBeat } from '@/lib/studio';
 import ScreenPresenter from '@/components/ScreenPresenter.vue';
 import { usePresenter } from '@/composables/usePresenter';
 import { playAudio } from '@/lib/audio';
@@ -106,11 +108,22 @@ watch(
     () => [props.enabled, props.volume, props.closed, blind.value, line.value],
     updateVolume,
 );
+function studioEnabled() {
+    return (
+        props.enabled &&
+        !props.closed &&
+        !blocked.value &&
+        !blind.value &&
+        props.connected
+    );
+}
+useStudio(props, (cue) => {
+    if (studioEnabled()) sound?.studio(cue);
+});
 watch(
-    () => props.game?.phase,
-    (phase, previous) => {
-        if (phase === 'reveal' && previous !== phase && props.enabled)
-            sound?.chirp(props.game?.id);
+    () => suspenseBeat(props.game, props.serverNow),
+    (beat) => {
+        if (beat && studioEnabled() && !line.value) sound?.studio(beat);
     },
 );
 watch(

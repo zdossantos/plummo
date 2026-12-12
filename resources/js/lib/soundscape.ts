@@ -1,3 +1,5 @@
+import { studioSound } from './studio-audio';
+import type { StudioCue } from './studio';
 import type { InjectionKey, Ref } from 'vue';
 import type { BonusKind } from '@/types/rooms';
 
@@ -168,6 +170,11 @@ export class Soundscape {
         } catch {
             // Missing audio remains silent; the next event can retry the request.
         }
+    }
+    studio(cue: StudioCue | number) {
+        if (this.closed || this.volume <= 0 || this.context.state !== 'running')
+            return;
+        studioSound(this.context, this.voices, cue);
     }
     chirp(seed = 0) {
         return this.sample(`/audio/sfx/select_00${(seed % 2) + 1}.mp3`);

@@ -252,3 +252,28 @@ test('react only to observed standings changes in the current game at reveal', (
     expect(ids(before, after({ 1: 20, 2: 25 }))).toEqual([]);
     expect(ids(before, after({ 1: 20, 2: 15, 3: 10 }))).toEqual([]);
 });
+
+test('debate votes stay silent through countdown and allow the verdict', () => {
+    for (const type of ['tribunal', 'impostor'] as const) {
+        const vote = tv(game(type, 'voting'));
+        expect(presenterAllowed(vote)).toBeFalse();
+        expect(ids(vote, { ...vote, serverTime: 106 })).toEqual([]);
+    }
+});
+
+test('a cooperative reveal never announces individual rivals', () => {
+    const party = { mode: 'coop', phase: 'playing' } as PartyState;
+    const from = tv(
+        game('quiz', 'answer', { scores: { 1: 3, 2: 2, 3: 1 } }),
+        trio,
+        100,
+        party,
+    );
+    const to = tv(
+        game('quiz', 'reveal', { scores: { 1: 3, 2: 4, 3: 1 } }),
+        trio,
+        101,
+        party,
+    );
+    expect(ids(from, to)).toEqual([]);
+});

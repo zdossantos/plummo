@@ -19,6 +19,17 @@ if (PHP_SAPI !== 'cli' || ! $app->environment('testing') || $app->configurationI
     throw new RuntimeException('An isolated local plummo_testing database is required.');
 }
 
+if ($argv[1] === 'new-session') {
+    // All Playwright devices share localhost. Keep throttling within each scenario.
+    if (config('cache.default') !== 'file' || ! getenv('LARAVEL_STORAGE_PATH')) {
+        throw new RuntimeException('An isolated file cache is required.');
+    }
+    foreach (['room-traffic:', 'room-host:', 'room-join:'] as $prefix) {
+        Illuminate\Support\Facades\RateLimiter::clear($prefix.sha1('|127.0.0.1'));
+    }
+    exit;
+}
+
 if ($argv[1] === 'seed') {
     DB::transaction(function () {
         $samples = str_repeat("\x01\x01", 8000);

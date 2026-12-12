@@ -20,6 +20,13 @@ function cue(key: string, lines: number[], windowMs = 8000): PresenterEvent[] {
     ];
 }
 
+function debateVote(game: GameState) {
+    return (
+        game.phase === 'voting' &&
+        (game.type === 'tribunal' || game.type === 'impostor')
+    );
+}
+
 // Screen snapshots only. No narration over music, spoken clues or debates.
 export function presenterAllowed({ me, room, game }: Snapshot): boolean {
     if (me) return false;
@@ -29,6 +36,7 @@ export function presenterAllowed({ me, room, game }: Snapshot): boolean {
     if (game.phase === 'results') return true;
     if (game.type === 'blind_test' || game.exhausted) return false;
     if (game.type === 'impostor' && game.phase === 'preparing') return false;
+    if (debateVote(game)) return false;
     return ![
         'paused',
         'resuming',
@@ -158,7 +166,12 @@ function intro(game: GameState) {
 
 // Match the scoreboard in GamePlay, not the room's cumulative points.
 function standings(old: GameState, game: GameState, room: RoomState) {
-    if (game.type === 'social' || game.type === 'chain') return [];
+    if (
+        room.party?.mode === 'coop' ||
+        game.type === 'social' ||
+        game.type === 'chain'
+    )
+        return [];
     const ids = room.ranking
         .filter((p) => Object.hasOwn(game.scores, p.id))
         .map((p) => p.id);
@@ -259,8 +272,7 @@ const bonusLines: Partial<Record<BonusKind, number>> = {
 function countdown(g: GameState) {
     if (g.phase === 'drawing') return [76];
     if (g.phase === 'writing') return [77, 78];
-    if (g.phase === 'voting')
-        return g.type === 'social' || g.type === 'impostor' ? [79, 80] : [79];
+    if (g.phase === 'voting') return g.type === 'social' ? [79, 80] : [79];
     if (g.phase === 'answer' && g.type !== 'chain') return [71, 72, 73, 74, 75];
     return [];
 }
@@ -296,7 +308,11 @@ export function presenterEvents(
             return [];
         return cue(key + 'intro', intro(game), remaining);
     }
-    if (!presenterAllowed(previous)) return [];
+    if (
+        !presenterAllowed(previous) &&
+        !(debateVote(old) && game.phase === 'reveal')
+    )
+        return [];
     if (game.phase === 'results' && old.phase !== 'results') {
         if (game.targetReached) return cue(key + 'results', [134]);
         if (game.type === 'chain')

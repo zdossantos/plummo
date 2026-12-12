@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StudioStage from '@/components/StudioStage.vue';
 import MemoryStage from '@/components/MemoryStage.vue';
 import PartyShow from '@/components/PartyShow.vue';
 import PartyProgress from '@/components/PartyProgress.vue';
@@ -59,6 +60,12 @@ const party = computed(() => room.value?.party);
             :room="room"
             :game="game"
             :server-now="serverNow"
+        />
+        <StudioStage
+            v-if="room && !closed"
+            :game="game"
+            :room="room"
+            :connected="connected"
         />
         <BonusLaunch
             screen

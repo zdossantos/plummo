@@ -129,6 +129,7 @@ const ranking = computed(() => {
     <section
         class="game-panel game-play"
         :class="{
+            'tv-stage': !phone,
             'game-results-scene': game.phase === 'results',
             'has-ranking-list': phone && ranking.length > 3,
             'game-jelly': hasEffect('jelly'),
@@ -467,8 +468,18 @@ const ranking = computed(() => {
                         class="choice-plummos"
                     >
                         <PlummoAvatar
-                            v-for="player in responders(index)"
+                            v-for="(player, position) in responders(index)"
                             :key="player.id"
+                            :style="
+                                !phone
+                                    ? {
+                                          animationDelay:
+                                              140 +
+                                              Math.min(position, 8) * 60 +
+                                              'ms',
+                                      }
+                                    : undefined
+                            "
                             :color="player.color"
                             :accessories="player.accessories"
                             :label="player.name"
@@ -516,3 +527,21 @@ const ranking = computed(() => {
         </div>
     </section>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .tv-stage .choice-plummos > *,
+    .tv-stage .results-congratulations {
+        animation: studio-reveal 0.32s ease-out backwards;
+    }
+    .tv-stage .results-congratulations {
+        animation-delay: 0.64s;
+    }
+}
+@keyframes studio-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(0.45em) scale(0.8);
+    }
+}
+</style>

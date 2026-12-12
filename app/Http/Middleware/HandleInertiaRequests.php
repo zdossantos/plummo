@@ -45,7 +45,7 @@ class HandleInertiaRequests extends Middleware
                 'port' => config('reverb.public.port'),
                 'scheme' => config('reverb.public.scheme'),
             ] : null,
-            'translations' => ['party' => __('party'), 'memories' => __('memories'), 'home' => __('home'), 'rooms' => __('rooms'), 'plummo' => __('plummo'), 'admin' => __('admin'), 'interface' => __('interface')],
+            'translations' => ['studio' => __('studio'), 'recap' => __('recap'), 'party' => __('party'), 'memories' => __('memories'), 'home' => __('home'), 'rooms' => __('rooms'), 'plummo' => __('plummo'), 'admin' => __('admin'), 'interface' => __('interface')],
         ];
     }
 }

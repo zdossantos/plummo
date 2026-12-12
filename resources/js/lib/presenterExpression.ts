@@ -8,6 +8,8 @@ type Expression = {
         | 'surprised'
         | 'playful'
         | 'proud'
+        | 'rivalry'
+        | 'comeback'
         | 'neutral';
     motion: PlummoMotion;
 };
@@ -15,6 +17,13 @@ type Expression = {
 export function presenterExpression(id: string | null): Expression {
     const n = id && /^FR\d{3}$/.test(id) ? Number(id.slice(2)) : 0;
     if (!n || n > 600) return { face: 'neutral', motion: 'idle' };
+    if ([115, 436, 437].includes(n))
+        return { face: 'rivalry', motion: 'stretch' };
+    if (
+        [111, 117, 118, 477, 478, 479, 480].includes(n) ||
+        (n >= 453 && n <= 460)
+    )
+        return { face: 'comeback', motion: 'points' };
     const first = n <= 150;
     if (n <= (first ? 10 : 165)) return { face: 'warm', motion: 'hello' };
     if (n <= (first ? 20 : 185)) return { face: 'warm', motion: 'wiggle' };

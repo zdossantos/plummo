@@ -148,3 +148,24 @@ test('tone develops over observed rounds and resets for another room', () => {
         'final',
     ]);
 });
+
+test('a pair trading the top two places by a point gets a rivalry cue', () => {
+    const m = new PresenterMemory();
+    reveal(m, 1, [10, 7, 0]);
+    const restored = new PresenterMemory(JSON.stringify(m));
+    expect(reveal(restored, 2, [10, 11, 0])).toBe('FR115');
+    expect(reveal(restored, 3, [12, 11, 0])).toBe('FR453');
+    const tied = new PresenterMemory();
+    reveal(tied, 1, [10, 7, 7]);
+    expect(reveal(tied, 2, [10, 11, 7])).toBeUndefined();
+});
+
+test('older sessions preserve their leader without inventing a runner-up', () => {
+    const m = new PresenterMemory();
+    reveal(m, 1, [10, 7, 0]);
+    const old = JSON.parse(JSON.stringify(m));
+    delete old.second;
+    const restored = new PresenterMemory(JSON.stringify(old));
+    expect(reveal(restored, 2, [10, 11, 0])).toBeUndefined();
+    expect(reveal(restored, 3, [12, 11, 0])).toBe('FR453');
+});

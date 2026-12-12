@@ -1,18 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Download } from '@lucide/vue';
+import { Download, Share2 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
-import { photoSeats } from '@/lib/memories';
+import { photoSeats, recapStats } from '@/lib/memories';
 import { useTranslations } from '@/composables/useTranslations';
 import type { RoomState } from '@/types/rooms';
 const props = defineProps<{ room: RoomState }>();
 const { t } = useTranslations('memories');
+const { t: label } = useTranslations('recap');
+const recap = computed(() => props.room.memories?.recap);
+const shareFailed = ref(false);
+const canShare =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    typeof navigator.share === 'function';
 const portrait = ref<SVGSVGElement>();
 const names = ref(false);
 const cast = computed(() => {
     const players = props.room.players.filter((p) => p.status !== 'left');
-    const seats = photoSeats(players.length);
+    const seats = photoSeats(players.length, !!recap.value);
     return players.map((player, i) => ({
         ...seats[i],
         player,
@@ -24,7 +31,8 @@ const cast = computed(() => {
         ],
     }));
 });
-async function save() {
+async function save(share = false) {
+    shareFailed.value = false;
     if (!portrait.value) return;
     const xml = new XMLSerializer().serializeToString(portrait.value);
     const image = new Image();
@@ -40,11 +48,42 @@ async function save() {
         const context = canvas.getContext('2d');
         if (context) {
             context.drawImage(image, 0, 0);
-            link.href = canvas.toDataURL('image/png');
-            link.download = 'Plummo.png';
+            if (share) {
+                const blob = await new Promise<Blob | null>((resolve) =>
+                    canvas.toBlob(resolve, 'image/png'),
+                );
+                if (
+                    !portrait.value ||
+                    new XMLSerializer().serializeToString(portrait.value) !==
+                        xml
+                )
+                    return;
+                if (blob) {
+                    const files = [
+                        new File([blob], 'Plummo.png', { type: 'image/png' }),
+                    ];
+                    if (navigator.canShare({ files })) {
+                        await navigator.share({ files });
+                        return;
+                    }
+                }
+            } else {
+                link.href = canvas.toDataURL('image/png');
+                link.download = 'Plummo.png';
+            }
         }
-    } catch {
+    } catch (error) {
+        if (
+            share &&
+            error instanceof DOMException &&
+            error.name === 'AbortError'
+        )
+            return;
         /* The same standalone SVG remains available if rasterisation fails. */
+    }
+    if (share) {
+        shareFailed.value = true;
+        return;
     }
     if (
         portrait.value &&
@@ -97,7 +136,9 @@ async function save() {
         <g
             v-for="{ x, y, player, tilt, titles } in cast"
             :key="player.id"
-            :transform="'translate(' + x + ' ' + y + ')'"
+            :transform="
+                'translate(' + x + ' ' + y + ')' + (recap ? ' scale(0.9)' : '')
+            "
         >
             <circle r="109" cy="-23" fill="#593b8e" />
             <g :transform="'rotate(' + tilt + ')'">
@@ -129,9 +170,23 @@ async function save() {
                 {{ title }}
             </text>
         </g>
+        <g v-if="recap" fill="#ffdc7f" font-size="29">
+            <text
+                v-for="(key, index) in recapStats"
+                :key="key"
+                :x="200 + index * 380"
+                y="846"
+            >
+                {{ label(key) }} · {{ recap[key] }}
+            </text>
+        </g>
     </svg>
     <label class="flex items-center justify-center gap-2 text-sm"
         ><input v-model="names" type="checkbox" />{{ t('names') }}</label
     >
-    <Button @click="save"><Download />{{ t('download') }}</Button>
+    <Button @click="save()"><Download />{{ t('download') }}</Button>
+    <Button v-if="canShare && recap" variant="outline" @click="save(true)">
+        <Share2 />{{ label('share') }}
+    </Button>
+    <p v-if="shareFailed" role="status">{{ label('error') }}</p>
 </template>

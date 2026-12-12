@@ -16,6 +16,7 @@ function blank(code = '') {
         roster: '',
         leaders: [] as number[],
         first: 0,
+        second: 0,
         last: 0,
         quiz: 0,
     };
@@ -23,7 +24,7 @@ function blank(code = '') {
 function restore(raw?: string | null) {
     if (raw && raw.length < 2048) {
         try {
-            const value = JSON.parse(raw);
+            const value = { second: 0, ...JSON.parse(raw) };
             const state = blank();
             if (
                 Object.keys(state).every((k) => {
@@ -113,6 +114,7 @@ export class PresenterMemory {
                 leaders: [],
                 roster: '',
                 first: 0,
+                second: 0,
                 last: 0,
                 quiz: 0,
             });
@@ -148,10 +150,15 @@ export class PresenterMemory {
             const roster = [...ids].sort().join(',');
             if (s.roster !== roster || s.round + 1 !== n) {
                 s.leaders = [];
-                s.first = s.last = s.quiz = 0;
+                s.first = s.second = s.last = s.quiz = 0;
             }
             s.roster = roster;
             s.round = n;
+            const second =
+                first &&
+                (ids.length === 2 || game.scores[ids[1]] > game.scores[ids[2]])
+                    ? ids[1]
+                    : 0;
             if (first && first === s.last) line = 457;
             else if (
                 first &&
@@ -160,6 +167,15 @@ export class PresenterMemory {
                 s.leaders.includes(first)
             )
                 line = 453;
+            else if (
+                first &&
+                second &&
+                first === s.second &&
+                second === s.first &&
+                game.scores[first] - game.scores[second] === 1
+            )
+                line = 115;
+            s.second = second;
             if (first && !s.leaders.includes(first)) s.leaders.push(first);
             s.first = first;
             const last = ids[ids.length - 1];
@@ -197,7 +213,10 @@ export class PresenterMemory {
             events: [
                 {
                     key: `${room.code}:game:${game.id}:${n}:${game.phase}`,
-                    ids: [0, 1, 2, 3].map((i) => 'FR' + (line + i)),
+                    ids:
+                        line === 115
+                            ? ['FR115']
+                            : [0, 1, 2, 3].map((i) => 'FR' + (line + i)),
                     windowMs,
                 },
             ],

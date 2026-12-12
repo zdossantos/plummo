@@ -104,8 +104,8 @@ export class PresenterHistory {
         if (Array.isArray(saved?.recent)) this.recent = saved.recent.slice(-10);
         if (Number.isFinite(saved?.lastMs)) this.lastMs = saved.lastMs;
     }
-    played(id: string, now: number) {
-        this.lastMs = now;
+    played(id: string, now: number, durationMs = 0) {
+        this.lastMs = now + durationMs;
         this.recent = [id, ...this.recent.filter((it) => it !== id)].slice(
             0,
             10,
@@ -159,6 +159,15 @@ export class PresenterHistory {
         }
         return null;
     }
+}
+
+// RMS over ~45 ms at 44.1 kHz. A click or low-level encoding noise
+// should not pull the jaw open. Measure before the user's volume control.
+export function jawOpening(samples: Uint8Array) {
+    let energy = 0;
+    for (const n of samples) energy += (n - 128) ** 2;
+    const rms = Math.sqrt(energy / samples.length);
+    return Math.max(0, Math.min(1, (rms - 3) / 20));
 }
 
 // A single, cancellable track. The TV owns and unlocks the shared audio context.
@@ -236,14 +245,11 @@ export class PresenterVoice {
             const gain = (this.gain = this.context.createGain());
             const analyser = (this.analyser = this.context.createAnalyser());
             gain.gain.value = this.volume;
-            analyser.fftSize = 512;
+            analyser.fftSize = 2048;
             const samples = new Uint8Array(analyser.fftSize);
             const sample = () => {
                 analyser.getByteTimeDomainData(samples);
-                let peak = 0;
-                for (const n of samples)
-                    peak = Math.max(peak, Math.abs(n - 128));
-                this.amplitude(Math.min(1, peak / 64));
+                this.amplitude(jawOpening(samples));
                 this.frame = requestAnimationFrame(sample);
             };
             source.buffer = buffer;

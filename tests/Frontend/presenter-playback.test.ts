@@ -99,7 +99,10 @@ test('late downloads and takes exceeding the remaining window are discarded', ()
     expect(fits(2000, 9000, 2000)).toBeFalse();
 });
 
-import { PresenterVoice } from '../../resources/js/lib/presenterPlayback';
+import {
+    PresenterVoice,
+    jawOpening,
+} from '../../resources/js/lib/presenterPlayback';
 
 test('a late decode after mute cannot start speech, even if the device has unmuted again', async () => {
     let decoded!: (value: AudioBuffer) => void;
@@ -194,7 +197,7 @@ test('one track at a time follows volume, amplitude and natural completion, even
             connect() {},
             disconnect() {},
             getByteTimeDomainData(samples: Uint8Array) {
-                samples.fill(160);
+                samples.fill(141);
             },
         }),
     } as unknown as AudioContext;
@@ -226,4 +229,26 @@ test('one track at a time follows volume, amplitude and natural completion, even
         globalThis.requestAnimationFrame = frame;
         globalThis.cancelAnimationFrame = cancel;
     }
+});
+
+test('jaw ignores an isolated click and follows sustained speech through a pause', () => {
+    const samples = new Uint8Array(2048).fill(128);
+    samples[1] = 255;
+    expect(jawOpening(samples)).toBe(0);
+    expect(jawOpening(samples.fill(136))).toBeGreaterThan(0);
+    expect(jawOpening(samples.fill(160))).toBeGreaterThan(
+        jawOpening(samples.fill(136)),
+    );
+    expect(jawOpening(samples.fill(255))).toBe(1);
+    expect(jawOpening(samples.fill(128))).toBe(0);
+});
+
+test('the silence after a line starts at its end, including after reload', () => {
+    const h = new PresenterHistory();
+    h.played('FR003', 1000, 3000);
+    const restored = new PresenterHistory(JSON.stringify(h));
+    expect(restored.select([cue('early')], catalog, 'wild', 9500)).toBeNull();
+    expect(restored.select([cue('ok')], catalog, 'wild', 11500)?.id).toBe(
+        'FR001',
+    );
 });

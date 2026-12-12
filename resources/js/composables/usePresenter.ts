@@ -206,7 +206,7 @@ export function usePresenter(props: ScreenProps) {
             if (!cue) return;
             void voice.play(cue.id, cue.windowMs).then((started) => {
                 if (!started || !voice?.busy) return;
-                history.played(cue.id, Date.now());
+                history.played(cue.id, Date.now(), manifest[cue.id].durationMs);
                 persist(history, room.code);
                 line.value = cue.text;
                 lineId.value = cue.id;

@@ -234,11 +234,29 @@ const expression = computed(() => presenterExpression(props.lineId));
 .presenter-caption [data-expression='proud'] [data-plummo-part='mouth'] {
     scale: 1.2 1;
 }
+.presenter-caption [data-expression='rivalry'] [data-plummo-part='brow-left'] {
+    rotate: 22deg;
+}
+.presenter-caption [data-expression='rivalry'] [data-plummo-part='brow-right'] {
+    translate: 0 -12px;
+}
+.presenter-caption [data-expression='rivalry'] [data-plummo-part^='iris-'] {
+    translate: 10px 0;
+}
+.presenter-caption [data-expression='comeback'] [data-plummo-part^='brow-'] {
+    translate: 0 -18px;
+}
+.presenter-caption [data-expression='comeback'] [data-plummo-part^='iris-'] {
+    translate: 0 -8px;
+}
+.presenter-caption [data-expression='comeback'] [data-plummo-part='mouth'] {
+    scale: 1.25 1;
+}
 @media (prefers-reduced-motion: no-preference) {
     .presenter-caption [data-plummo-part='mouth'] {
         animation: none;
         transform: scaleY(var(--jaw));
-        transition: transform 55ms linear;
+        transition: transform 25ms linear;
     }
 }
 @media (max-width: 760px) {

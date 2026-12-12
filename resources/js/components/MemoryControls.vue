@@ -9,6 +9,7 @@ import {
     DrawerDescription,
     DrawerClose,
 } from '@/components/ui/drawer';
+import MemoryRecap from '@/components/MemoryRecap.vue';
 import MemoryPhoto from '@/components/MemoryPhoto.vue';
 import { postParty } from '@/lib/party';
 import { shownAward } from '@/lib/memories';
@@ -85,6 +86,11 @@ async function replay() {
                     @click="post?.('memory_revoke', item)"
                     >{{ t('revoke', { number: item.round }) }}</Button
                 >
+                <MemoryRecap
+                    v-if="results && memory?.recap"
+                    :room="room"
+                    :recap="memory.recap"
+                />
                 <fieldset v-if="lobby || results">
                     <legend class="mb-2 font-bold">
                         {{ t('personality') }}

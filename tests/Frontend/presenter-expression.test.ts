@@ -11,7 +11,9 @@ test('each family keeps its expression and gesture across both French batches', 
         ['focused', 'stretch', 71, 306],
         ['surprised', 'answer', 81, 331],
         ['playful', 'points', 96, 386],
-        ['surprised', 'boing', 111, 431],
+        ['surprised', 'boing', 112, 116, 119, 431, 438, 461],
+        ['rivalry', 'stretch', 115, 436],
+        ['comeback', 'points', 111, 117, 453, 477],
         ['proud', 'podium', 121, 481],
         ['playful', 'resume', 136, 511],
         ['playful', 'wiggle', 146, 531, 596],
@@ -36,4 +38,9 @@ test('unknown or absent cues stay neutral', () => {
             motion: 'idle',
         });
     }
+});
+
+test('a narrow duel and a last-to-first comeback have distinct faces', () => {
+    expect(presenterExpression('FR436').face).toBe('rivalry');
+    expect(presenterExpression('FR459').face).toBe('comeback');
 });
