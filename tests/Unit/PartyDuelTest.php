@@ -6,9 +6,8 @@ it('pairs the lead-swappers ahead of a closer static pair and protects private a
     $duels = new PartyDuel;
     $p = ['step' => 2, 'mood' => 'friends', 'baseline' => [1 => 500, 2 => 0, 3 => 0]];
     $duels->schedule($p, [1 => 650, 2 => 130, 3 => 80], [1 => 660, 2 => 180, 3 => 80]);
-    expect($p['duel']['pair'])->toBe([1, 2]);
-    $p['duel']['kind'] = 'math';
-    $p['duel']['twist'] = 'silent';
+    expect($p['rivals'])->toBe([1, 2]);
+    $duels->begin($p, [1, 2, 3], 'math', $p['rivals'], 'silent');
     $duels->submit($p, 3, 'predict', 1, 1);
     $duels->advance($p, [1, 2, 3], 10);
     $answer = $p['duel']['solution'];
