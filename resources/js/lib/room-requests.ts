@@ -1,6 +1,9 @@
 type Ticket = { controller: AbortController; background: boolean };
 export class RoomRequests {
     private active: Ticket | null = null;
+    get pending() {
+        return this.active !== null;
+    }
     get busy() {
         return this.active !== null && !this.active.background;
     }
@@ -16,7 +19,9 @@ export class RoomRequests {
         return this.active === ticket;
     }
     finish(ticket: Ticket) {
-        if (this.current(ticket)) this.active = null;
+        if (!this.current(ticket)) return false;
+        this.active = null;
+        return true;
     }
     abort() {
         this.active?.controller.abort();

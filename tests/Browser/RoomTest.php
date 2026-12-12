@@ -7,10 +7,16 @@ it('connects a customized phone to the screen and restores it on refresh', funct
     $room = Room::latest('id')->firstOrFail();
     try {
         $phone = visit('/join')->on()->mobile()->withLocale('en-US');
+        $phone->fill('room-code', 'BAD')->click('Join')->assertVisible('#room-code-error')->assertValue('room-code', 'BAD');
+        $phone->assertAttribute('#room-code', 'aria-describedby', 'room-code-error')->assertPresent('#room-code:focus');
         $phone->fill('room-code', $room->code);
         $phone->click('Join');
         $phone->assertSee('Meet your Plummo.');
+        $phone->assertAttribute('#player-name', 'aria-describedby', 'player-name-hint');
         $phone->fill('player-name', 'Camille');
+        $phone->click('Continue');
+        $phone->assertPresent('.color-palette button[aria-pressed="true"]:focus');
+        $phone->click('Back to name')->assertPresent('#player-name:focus')->assertValue('player-name', 'Camille');
         $phone->click('Continue');
         $phone->click('button[aria-label="Head"]');
         $phone->click('Cap');

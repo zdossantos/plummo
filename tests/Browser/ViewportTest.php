@@ -98,7 +98,7 @@ it('shows game preparation together without steps or scroll', function (int $wid
         $page->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
         $page->assertPresent('#game-type')->assertMissing('#game-rounds')->assertMissing('#game-duration');
         $page->assertDontSee('Continue')->assertSee('Start quiz');
-        $page->assertVisible('[data-testid="party-open"]')->assertVisible('[data-testid="duel-open"]');
+        $page->assertSee('Playing solo')->assertDontSee('0 / 0 ready')->assertVisible('[data-testid="party-open"]')->assertVisible('[data-testid="duel-open"]');
         expect($page->page()->evaluate(<<<'JS'
             () => {
                 const controls = ['#game-type', '[data-testid="party-open"]', '[data-testid="duel-open"]', '[data-settings]'].map(selector => document.querySelector(selector).getBoundingClientRect());

@@ -1,10 +1,14 @@
 import { onMounted, onUnmounted, ref, computed, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import Echo from 'laravel-echo';
-import Pusher from 'pusher-js';
+import { RoomPresence } from '@/lib/room-presence';
+import type { Realtime } from '@/lib/room-realtime';
 import { RoomRequests } from '@/lib/room-requests';
 import { useTranslations } from '@/composables/useTranslations';
 import type { GameState, Player, RoomState, Snapshot } from '@/types/rooms';
+
+const csrfToken = () =>
+    document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+        ?.content ?? '';
 
 export function useRoom(
     code: string | null,
@@ -25,29 +29,48 @@ export function useRoom(
     const serverNow = computed(() => clock.value + offset);
     const canChat = ref(initial?.canChat ?? false);
     const page = usePage();
-    let echo: Echo<'reverb'> | undefined;
-    let clockTimer: ReturnType<typeof setInterval> | undefined;
     const me = ref<Player | null>(initial?.me ?? null);
     const error = ref('');
     let errorAction = '';
     const closed = ref(false);
     const connected = ref(true);
+    const active = computed(
+        () =>
+            !!code &&
+            !closed.value &&
+            (!phone || (!!me.value && me.value.status !== 'left')),
+    );
+    const online = ref(true);
     const offline = () => {
+        online.value = false;
         connected.value = false;
+        presence.pause();
     };
-    const online = () => {
-        void request(
-            phone ? 'presence' : 'screen-presence',
-            'POST',
-            undefined,
-            true,
-        );
+    const reconnect = () => {
+        online.value = true;
+        if (active.value) presence.resume();
+        else if (phone && page.props.me && !me.value)
+            void request('presence', 'POST', undefined, true);
+        else connected.value = true;
     };
     const busy = ref(false);
     const errors = ref<Record<string, string[]>>({});
     const { t } = useTranslations('rooms');
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const requests = new RoomRequests();
+    const presence = new RoomPresence(
+        requests,
+        () =>
+            void request(
+                phone ? 'presence' : 'screen-presence',
+                'POST',
+                undefined,
+                true,
+            ),
+        () =>
+            !phone &&
+            game.value?.type === 'drawing' &&
+            game.value.phase === 'drawing',
+    );
     let stopped = false;
 
     async function request(
@@ -65,6 +88,7 @@ export function useRoom(
         busy.value = requests.busy;
         const preserveExistingError = preserveError && errorAction !== action;
         if (!background && !preserveExistingError) errors.value = {};
+        let succeeded = false;
         const timeout = setTimeout(() => ticket.controller.abort(), 8000);
         try {
             const response = await fetch(
@@ -76,16 +100,14 @@ export function useRoom(
                     headers: {
                         Accept: 'application/json',
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN':
-                            document.querySelector<HTMLMetaElement>(
-                                'meta[name="csrf-token"]',
-                            )?.content ?? '',
+                        'X-CSRF-TOKEN': csrfToken(),
                     },
                     body: body === undefined ? undefined : JSON.stringify(body),
                 },
             );
             if (stopped || !requests.current(ticket)) return false;
-            connected.value = response.status < 500;
+            ticket.controller.signal.throwIfAborted();
+            connected.value = online.value && response.status < 500;
             if (response.status === 404) {
                 errorAction = action;
                 closed.value = true;
@@ -105,6 +127,7 @@ export function useRoom(
             }
             if (response.status === 422) {
                 const data = await response.json();
+                ticket.controller.signal.throwIfAborted();
                 if (!requests.current(ticket)) return false;
                 errors.value = data.errors;
                 errorAction = action;
@@ -117,22 +140,27 @@ export function useRoom(
                 error.value = t('room_error');
                 return false;
             }
-            if (
-                !preserveExistingError &&
-                (!background || !Object.keys(errors.value).length)
-            )
-                error.value = '';
             if (response.status === 204) {
+                error.value = '';
                 closed.value = true;
                 return true;
             }
             const data: Snapshot = await response.json();
             if (stopped || !requests.current(ticket)) return false;
+            ticket.controller.signal.throwIfAborted();
+            if (!data.room || data.room.code !== code.toUpperCase())
+                throw new Error('Invalid room snapshot');
+            if (
+                !preserveExistingError &&
+                (!background || !Object.keys(errors.value).length)
+            )
+                error.value = '';
             canChat.value = data.canChat ?? false;
             room.value = data.room;
             me.value = data.me;
             game.value = data.game ?? null;
             if (data.serverTime) offset = data.serverTime - Date.now() / 1000;
+            succeeded = true;
             return true;
         } catch {
             if (!stopped && requests.current(ticket)) {
@@ -143,100 +171,71 @@ export function useRoom(
             return false;
         } finally {
             clearTimeout(timeout);
-            requests.finish(ticket);
-            busy.value = requests.busy;
+            if (requests.finish(ticket)) {
+                busy.value = requests.busy;
+                if (active.value)
+                    presence.settled(background ? succeeded : undefined);
+            }
         }
-    }
-    async function poll() {
-        if (stopped || closed.value) return;
-        if (
-            !busy.value &&
-            (!phone || (me.value && me.value.status !== 'left'))
-        ) {
-            await request(
-                phone ? 'presence' : 'screen-presence',
-                'POST',
-                undefined,
-                true,
-            );
-        }
-        timer = setTimeout(
-            () => void poll(),
-            !phone &&
-                game.value?.type === 'drawing' &&
-                game.value.phase === 'drawing'
-                ? 300
-                : 2000,
-        );
     }
     onMounted(() => {
-        connected.value = navigator.onLine;
+        connected.value = online.value = navigator.onLine;
         window.addEventListener('offline', offline);
-        window.addEventListener('online', online);
-        clockTimer = setInterval(() => (clock.value = Date.now() / 1000), 100);
-        const realtime = page.props.realtime as {
-            key: string;
-            host: string;
-            port: number;
-            scheme: string;
-        } | null;
-        if (code && realtime?.key) {
-            echo = new Echo({
-                broadcaster: 'reverb',
-                client: new Pusher(realtime.key, {
-                    wsHost: realtime.host,
-                    wsPort: realtime.port,
-                    wssPort: realtime.port,
-                    forceTLS: realtime.scheme === 'https',
-                    enabledTransports: ['ws', 'wss'],
-                    cluster: '',
-                    disableStats: true,
-                    channelAuthorization: {
-                        endpoint: `/rooms/${code}/broadcast-auth`,
-                        transport: 'ajax',
-                        headers: {
-                            'X-CSRF-TOKEN':
-                                document.querySelector<HTMLMetaElement>(
-                                    'meta[name="csrf-token"]',
-                                )?.content ?? '',
-                        },
-                    },
-                }),
-            });
-            const subscribe = () => {
-                if (phone && me.value?.status !== 'connected') return;
-                echo?.private(`room.${code}`).listen('.room.changed', () => {
-                    if (
-                        !busy.value &&
-                        (!phone || me.value?.status === 'connected')
-                    )
-                        void request(
-                            phone ? 'presence' : 'screen-presence',
-                            'POST',
-                            undefined,
-                            true,
-                        );
+        window.addEventListener('online', reconnect);
+        watch(
+            active,
+            (enabled, _, cleanup) => {
+                if (!enabled) return;
+                clock.value = Date.now() / 1000;
+                const clockTimer = setInterval(
+                    () => (clock.value = Date.now() / 1000),
+                    100,
+                );
+                if (online.value) presence.resume();
+                cleanup(() => {
+                    clearInterval(clockTimer);
+                    presence.pause();
                 });
-            };
-            subscribe();
-            watch(
-                () => me.value?.status,
-                (status, previous) => {
-                    if (!phone || status === previous) return;
-                    echo?.leave(`room.${code}`);
-                    subscribe();
-                },
-            );
-        }
-        void poll();
+            },
+            { immediate: true },
+        );
+
+        const realtime = page.props.realtime as Realtime | null;
+        if (!code || !realtime?.key) return;
+        watch(
+            () =>
+                active.value &&
+                online.value &&
+                (!phone || me.value?.status === 'connected'),
+            async (subscribe, _, cleanup) => {
+                if (!subscribe) return;
+                let cancelled = false;
+                let disconnect: (() => void) | undefined;
+                cleanup(() => {
+                    cancelled = true;
+                    disconnect?.();
+                });
+                try {
+                    const { subscribeRoom } =
+                        await import('@/lib/room-realtime');
+                    if (!cancelled)
+                        disconnect = subscribeRoom(
+                            code,
+                            realtime,
+                            csrfToken(),
+                            () => presence.invalidate(),
+                        );
+                } catch {
+                    // A missing realtime bundle or transport must not interrupt HTTP presence.
+                }
+            },
+            { immediate: true },
+        );
     });
     onUnmounted(() => {
         stopped = true;
         window.removeEventListener('offline', offline);
-        window.removeEventListener('online', online);
-        clearTimeout(timer);
-        clearInterval(clockTimer);
-        echo?.disconnect();
+        window.removeEventListener('online', reconnect);
         requests.abort();
     });
     return {

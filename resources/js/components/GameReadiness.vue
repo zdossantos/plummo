@@ -46,14 +46,22 @@ const count = computed(
             @click="emit('ready', !me.ready)"
             >{{ t(me.ready ? 'ready_withdraw' : 'ready_confirm') }}</Button
         >
+        <p
+            v-if="!expected.length"
+            role="status"
+            class="w-full text-center font-bold"
+        >
+            {{ t('solo_session') }}
+        </p>
         <Button
+            v-else
+            aria-haspopup="dialog"
+            :aria-expanded="open"
             type="button"
             variant="outline"
             class="ready-meter"
             :style="{
-                '--ready':
-                    (expected.length ? (100 * count) / expected.length : 0) +
-                    '%',
+                '--ready': (100 * count) / expected.length + '%',
             }"
             @click="open = true"
             >{{

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,14 @@ const paths: Record<string, string> = {
     neck: 'M15 16L40 30L65 16V53L40 40L15 53Z',
     hand: 'M34 55V30Q22 18 30 10Q35 7 40 17Q48 7 53 12Q60 20 47 30V55Z',
 };
+const palette = useTemplateRef('palette');
+defineExpose({
+    focusColor() {
+        palette.value
+            ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+            ?.focus();
+    },
+});
 function select(id: string) {
     accessories.value = selectAccessory(
         accessories.value,
@@ -56,7 +64,7 @@ function worn(slot: string) {
 <template>
     <div class="wardrobe">
         <div class="wardrobe-tools">
-            <fieldset class="color-palette">
+            <fieldset ref="palette" class="color-palette">
                 <legend>{{ t('colors') }}</legend>
                 <button
                     v-for="option in catalog.colors"
