@@ -10,7 +10,7 @@ import {
 } from 'reka-ui';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
-import type { PlummoMotion } from '@/lib/plummo-motion';
+import { presenterExpression } from '@/lib/presenterExpression';
 
 const props = defineProps<{
     line: string | null;
@@ -23,17 +23,7 @@ const volume = defineModel<number>('volume', { required: true });
 const { t } = useTranslations('rooms');
 const muted = computed(() => level.value === 'off' || volume.value === 0);
 
-// Match the presenter’s gesture to the existing sequence of the French catalogue.
-const motion = computed<PlummoMotion>(() => {
-    const number = Number(props.lineId?.slice(2));
-    if (number <= 20) return 'hello';
-    if (number <= 45) return 'wiggle';
-    if (number <= 80) return 'boing';
-    if (number <= 110) return 'answer';
-    if (number <= 120) return 'points';
-    if (number <= 135) return 'podium';
-    return 'hello';
-});
+const expression = computed(() => presenterExpression(props.lineId));
 </script>
 
 <template>
@@ -108,7 +98,8 @@ const motion = computed<PlummoMotion>(() => {
         <PlummoAvatar
             aria-hidden="true"
             data-testid="presenter-avatar"
-            :motion="motion"
+            :data-expression="expression.face"
+            :motion="expression.motion"
             :motion-key="lineId ?? line"
             :accessories="['bow-tie', 'microphone']"
             :style="{ '--jaw': 0.3 + amplitude * 1.05 }"
@@ -207,6 +198,41 @@ const motion = computed<PlummoMotion>(() => {
     border-width: 7px 10px 7px 0;
     border-right-color: var(--paper);
     transform: translateY(-50%);
+}
+/* Static features use the SVG pivots independently of gesture transforms. */
+.presenter-caption [data-expression='warm'] [data-plummo-part^='brow-'] {
+    translate: 0 -9px;
+}
+.presenter-caption [data-expression='focused'] [data-plummo-part='brow-left'] {
+    rotate: 18deg;
+}
+.presenter-caption [data-expression='focused'] [data-plummo-part='brow-right'] {
+    rotate: -18deg;
+}
+.presenter-caption [data-expression='curious'] [data-plummo-part='brow-right'] {
+    translate: 0 -15px;
+    rotate: 15deg;
+}
+.presenter-caption [data-expression='curious'] [data-plummo-part^='iris-'] {
+    translate: 7px 0;
+}
+.presenter-caption [data-expression='surprised'] [data-plummo-part^='brow-'] {
+    translate: 0 -16px;
+}
+.presenter-caption [data-expression='surprised'] [data-plummo-part^='iris-'] {
+    scale: 0.72;
+}
+.presenter-caption [data-expression='playful'] [data-plummo-part='eye-left'] {
+    scale: 1 0.15;
+    rotate: -8deg;
+}
+.presenter-caption
+    [data-expression='proud']
+    :is([data-plummo-part='eye-left'], [data-plummo-part='eye-right']) {
+    scale: 1 0.65;
+}
+.presenter-caption [data-expression='proud'] [data-plummo-part='mouth'] {
+    scale: 1.2 1;
 }
 @media (prefers-reduced-motion: no-preference) {
     .presenter-caption [data-plummo-part='mouth'] {

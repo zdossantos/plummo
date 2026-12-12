@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/vue3';
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import type { SharedProps } from '@/types';
 import type { GameState, RoomState, Snapshot } from '@/types/rooms';
+import { PresenterMemory } from '@/lib/presenterMemory';
 import { presenterAllowed, presenterEvents } from '@/lib/presenterEvents';
 import {
     parseManifest,
@@ -33,7 +34,10 @@ function read(room?: string) {
 function persist(value: unknown, room?: string) {
     try {
         if (room)
-            sessionStorage.setItem(key + '.' + room, JSON.stringify(value));
+            sessionStorage.setItem(
+                key + '.' + room,
+                typeof value === 'string' ? value : JSON.stringify(value),
+            );
         else localStorage.setItem(key, JSON.stringify(value));
     } catch {
         // Private mode may block Web Storage. In-memory controls still work.
@@ -67,6 +71,8 @@ export function usePresenter(props: ScreenProps) {
     let voice: PresenterVoice | undefined;
     let previous: Snapshot | null = null;
     let history = new PresenterHistory();
+    let memory = new PresenterMemory();
+    let savedMemory: string | null = null;
     let roomCode: string | undefined;
     let stale: RoomState | null | undefined;
     let initialized = false;
@@ -134,7 +140,15 @@ export function usePresenter(props: ScreenProps) {
             }
             // On reconnect wait for new server data, then take a silent baseline.
             if (stale === room) return;
+            const changedRoom =
+                roomCode !== undefined && roomCode !== room.code;
             if (roomCode !== room.code) {
+                if (changedRoom) {
+                    voice?.stop();
+                    previous = null;
+                }
+                savedMemory = read('memory.' + room.code);
+                memory = new PresenterMemory(savedMemory);
                 roomCode = room.code;
                 history = new PresenterHistory(read(roomCode));
             }
@@ -146,7 +160,14 @@ export function usePresenter(props: ScreenProps) {
             };
             const before = previous;
             previous = current;
-            if (stale !== undefined) {
+            const observation = memory.observe(before, current);
+            const serialized = JSON.stringify(memory);
+            if (serialized !== savedMemory) {
+                persist(serialized, 'memory.' + room.code);
+                savedMemory = serialized;
+            }
+            if (stale !== undefined || changedRoom) {
+                initialized = true;
                 stale = undefined;
                 return;
             }
@@ -169,10 +190,10 @@ export function usePresenter(props: ScreenProps) {
                 initialized = true;
                 return;
             }
-            const events = presenterEvents(
-                initialized ? before : null,
-                current,
-            );
+            const events = [
+                ...observation.events,
+                ...presenterEvents(initialized ? before : null, current),
+            ];
             initialized = true;
             if (!events.length || voice.busy) return;
             const cue = history.select(
@@ -180,6 +201,7 @@ export function usePresenter(props: ScreenProps) {
                 manifest,
                 level.value,
                 Date.now(),
+                observation.stage,
             );
             if (!cue) return;
             void voice.play(cue.id, cue.windowMs).then((started) => {

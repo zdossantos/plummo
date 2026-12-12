@@ -10,7 +10,7 @@ Le module pur `resources/js/lib/presenterEvents.ts` exporte `presenterAllowed` e
 
 Les transitions prises en charge couvrent les arrivées et retours, la roue et les étapes de soirée, les introductions, le franchissement des cinq dernières secondes, les effets visibles, les révélations, les changements de tête et les podiums. Le téléphone, les extraits musicaux, les prises de parole, les pauses et les états d’attente restent silencieux. Le classement comparé est celui du jeu affiché par GamePlay. Il faut retrouver les mêmes participants entre les deux instantanés. Les votes sociaux masqués et la chaîne sont exclus de ce calcul.
 
-Les phrases qui demandent une information absente du flux public, telle qu’une série de trois victoires, sont laissées de côté. Le lecteur décide quelles variantes tiennent dans le temps disponible et évite les répétitions. L’écoute sur TV et la validation de la couverture audio relèvent de l’intégration.
+Le détecteur de base est complété par la [mémoire de soirée](memoire.md) pour les séries de victoires observées. Les phrases qui demandent une information privée restent exclues. Le lecteur décide quelles variantes tiennent dans le temps disponible et évite les répétitions. L’écoute sur TV et la validation de la couverture audio relèvent de l’intégration.
 
 Après le premier passage des dix tests, un onzième test a reproduit l’absence des remontées de classement avant leur ajout. Vérification finale du 12 décembre 2026 avec `bun test tests/Frontend/presenter-events.test.ts` sous Bun 1.3.14, 11 tests réussis et 62 assertions. ESLint ciblé et `vue-tsc --noEmit` réussis.
 

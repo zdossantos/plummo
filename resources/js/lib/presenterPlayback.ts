@@ -1,3 +1,5 @@
+import type { Stage } from './presenterMemory';
+import variants from './presenterVariants.json';
 import type { PresenterEvent } from './presenterEvents';
 
 export const cooldown = { quiet: 45000, normal: 18000, wild: 7500 };
@@ -52,6 +54,45 @@ export function fits(durationMs: number, windowMs: number, elapsedMs: number) {
     return elapsedMs <= 1200 && durationMs + elapsedMs + 150 <= windowMs;
 }
 
+const byAnchor: Record<string, string[]> = variants;
+const rare = ['FR146', 'FR147', 'FR148', 'FR149', ...variants.rare];
+const playful = new Set([
+    'FR071',
+    'FR083',
+    'FR085',
+    'FR087',
+    'FR098',
+    'FR113',
+    'FR187',
+]);
+const cheeky = new Set(['FR189', 'FR190', 'FR191', 'FR197']);
+const rematch = new Set([
+    'FR136',
+    'FR137',
+    'FR139',
+    'FR140',
+    'FR141',
+    ...variants.FR136,
+]);
+
+function forStage(lines: string[], stage: Stage) {
+    if (stage === 'friendly') return lines.filter((id) => !cheeky.has(id));
+    if (stage === 'welcome') {
+        const safe = lines.filter((id) => !cheeky.has(id) && id !== 'FR187');
+        const gentle = safe.filter((id) => !playful.has(id));
+        return gentle.length ? gentle : safe;
+    }
+    if (stage === 'teasing') {
+        const jokes = lines.filter((id) => playful.has(id) || cheeky.has(id));
+        if (jokes.length) return jokes;
+    }
+    if (stage === 'final') {
+        const awards = lines.filter((id) => !rematch.has(id));
+        if (awards.length) return awards;
+    }
+    return lines;
+}
+
 export class PresenterHistory {
     private seen: string[] = [];
     private recent: string[] = [];
@@ -76,10 +117,12 @@ export class PresenterHistory {
         manifest: Manifest,
         level: PresenterLevel,
         now: number,
+        stage: Stage = 'welcome',
+        random: () => number = Math.random,
     ) {
         const fresh = events.filter((event) => !this.seen.includes(event.key));
         this.seen = this.seen
-            .concat(fresh.map((event) => event.key))
+            .concat([...new Set(fresh.map((event) => event.key))])
             .slice(-100);
         if (
             level === 'off' ||
@@ -87,16 +130,28 @@ export class PresenterHistory {
         )
             return null;
         for (const { ids, windowMs } of fresh) {
-            const valid = ids.filter(
-                (id) =>
-                    manifest[id] &&
-                    id !== this.recent[0] &&
-                    fits(manifest[id].durationMs, windowMs, 0),
-            );
+            const playable = (id: string) =>
+                manifest[id] &&
+                id !== this.recent[0] &&
+                fits(manifest[id].durationMs, windowMs, 0);
+            let valid: string[] = [];
+            if (
+                stage === 'encore' &&
+                ids.includes('FR010') &&
+                !this.recent.some((id) => rare.includes(id)) &&
+                random() < 0.08
+            )
+                valid = rare.filter(playable);
+            if (!valid.length) {
+                valid = ids
+                    .flatMap((id) => [id, ...(byAnchor[id] ?? [])])
+                    .filter(playable);
+                valid = forStage(valid, stage);
+            }
             if (!valid.length) continue;
             const unused = valid.filter((id) => !this.recent.includes(id));
             const id = unused.length
-                ? unused[Math.floor(Math.random() * unused.length)]
+                ? unused[Math.floor(random() * unused.length)]
                 : valid.reduce((a, b) =>
                       this.recent.indexOf(a) > this.recent.indexOf(b) ? a : b,
                   );
