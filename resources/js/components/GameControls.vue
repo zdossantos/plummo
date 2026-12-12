@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
 const view = defineModel<string>({ required: true });
 const emit = defineEmits<{ chat: [] }>();
-defineProps<{ session: boolean; chat: boolean }>();
+defineProps<{ session: boolean; chat: boolean; chatEnabled?: boolean }>();
 const { t } = useTranslations('interface');
 const rooms = useTranslations('rooms');
 const open = ref(false);
@@ -49,6 +49,7 @@ function choose(next: string) {
             ><Gamepad2 /><span>{{ t('controls') }}</span></Button
         >
         <Button
+            v-if="chatEnabled !== false"
             variant="outline"
             class="message-shortcut"
             :aria-label="rooms.t('chat_label')"

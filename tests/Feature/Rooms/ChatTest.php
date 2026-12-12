@@ -39,9 +39,9 @@ it('publishes one escaped text bubble per connected player for exactly five seco
     $this->travel(3)->seconds();
     chatPost($room, $token, 'Deuxième')->assertOk()->assertJsonPath('room.players.0.chat.message', 'Deuxième');
     $this->travel(4)->seconds();
-    $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('room.players.0.chat.message', 'Deuxième');
+    $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonPath('room.players.0.chat.message', 'Deuxième');
     $this->travel(1)->seconds();
-    $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('room.players.0.chat', null);
+    $this->postJson('/rooms/'.$room->code.'/presence')->assertJsonPath('room.players.0.chat', null);
     expect(RoomPlayer::findOrFail($id)->score)->toBe(0);
 });
 
@@ -127,4 +127,86 @@ it('allows chat after a skip vote if the absent artist never selected a word', f
     chatPost($room, $players[1][1], 'Vote attendu', $game)->assertForbidden();
     $this->postJson('/rooms/'.$room->code.'/drawing/skip', ['game_id' => $game->id, 'round' => 1])->assertOk()->assertJsonPath('canChat', true);
     chatPost($room, $players[1][1], 'Pas de mot à deviner', $game)->assertOk();
+});
+
+it('prunes expired chat messages and keeps new bubbles', function () {
+    $room = openRoom();
+    [$id, $token] = enterRoom($room);
+    [$otherId, $otherToken] = enterRoom($room, 'Alex');
+    chatPost($room, $token, 'Ancien')->assertOk();
+    $this->travel(4)->seconds();
+    chatPost($room, $otherToken, 'Récent')->assertOk();
+    $this->travel(1)->seconds();
+
+    $this->artisan('rooms:prune')->assertSuccessful();
+    expect(RoomPlayer::findOrFail($id)->chat_message)->toBeNull()
+        ->and(RoomPlayer::findOrFail($otherId)->chat_message)->toBe('Récent');
+});
+
+it('limits chat bubbles to participants and the owning screen', function () {
+    $room = openRoom();
+    [, $token] = enterRoom($room);
+    chatPost($room, $token)->assertOk();
+    $this->withCookie('plummo_player_'.$room->code, '')
+        ->getJson('/rooms/'.$room->code.'/state')
+        ->assertOk()->assertJsonPath('room.players.0.chat', null)
+        ->assertJsonPath('room.ranking.0.chat', null);
+    $this->withSession(['plummo.screen' => $room->id])
+        ->postJson('/rooms/'.$room->code.'/screen-presence')
+        ->assertOk()->assertJsonPath('room.players.0.chat.message', 'Salut !');
+    $this->withCookie('plummo_player_'.$room->code, $token)
+        ->postJson('/rooms/'.$room->code.'/presence')
+        ->assertOk()->assertJsonPath('room.players.0.chat.message', 'Salut !');
+});
+
+it('lets only the chief close entries and switch off chat without breaking reconnects', function () {
+    $room = openRoom();
+    [, $chief] = enterRoom($room);
+    [$otherId, $other] = enterRoom($room, 'Alex');
+    $url = '/rooms/'.$room->code;
+    $settings = ['entry_locked' => true, 'chat_enabled' => false];
+    $this->withCookie('plummo_player_'.$room->code, $other)
+        ->patchJson($url.'/moderation', $settings)->assertForbidden();
+    chatPost($room, $other)->assertOk();
+    $this->withCookie('plummo_player_'.$room->code, $chief)
+        ->patchJson($url.'/moderation', $settings)->assertOk()
+        ->assertJsonPath('room.entryLocked', true)
+        ->assertJsonPath('room.chatEnabled', false)
+        ->assertJsonPath('room.players.1.chat', null)
+        ->assertJsonPath('canChat', false);
+    expect(RoomPlayer::findOrFail($otherId)->chat_message)->toBeNull();
+
+    $appearance = ['name' => 'Sam', 'color' => 'violet', 'accessories' => []];
+    $this->withCookie('plummo_player_'.$room->code, '')
+        ->postJson($url.'/players', $appearance)->assertUnprocessable()
+        ->assertJsonValidationErrors('room');
+    $this->withCookie('plummo_player_'.$room->code, $other)
+        ->postJson($url.'/return')->assertOk()->assertJsonPath('me.id', $otherId);
+    chatPost($room, $other)->assertForbidden();
+
+    $this->withCookie('plummo_player_'.$room->code, $chief)
+        ->patchJson($url.'/moderation', ['entry_locked' => false, 'chat_enabled' => true])
+        ->assertOk()->assertJsonPath('canChat', true);
+    enterRoom($room, 'Sam');
+});
+
+it('allows the chief to remove a player and revoke their ability to return', function () {
+    $room = openRoom();
+    [$chiefId, $chief] = enterRoom($room);
+    [$otherId, $other] = enterRoom($room, 'Alex');
+    $url = '/rooms/'.$room->code;
+    $this->withCookie('plummo_player_'.$room->code, $other)
+        ->deleteJson($url.'/players/'.$chiefId)->assertForbidden();
+    chatPost($room, $other)->assertOk();
+
+    $this->withCookie('plummo_player_'.$room->code, $chief)
+        ->deleteJson($url.'/players/'.$chiefId)->assertUnprocessable();
+    $this->deleteJson($url.'/players/'.$otherId)->assertOk()
+        ->assertJsonPath('room.occupied', 1)->assertJsonPath('room.players.0.id', $chiefId);
+    expect(RoomPlayer::findOrFail($otherId)->chat_message)->toBeNull();
+
+    $this->withCookie('plummo_player_'.$room->code, $other);
+    $this->postJson($url.'/return')->assertGone();
+    $this->postJson($url.'/presence')->assertGone();
+    $this->postJson($url.'/players', ['name' => 'Alex', 'color' => 'violet', 'accessories' => []])->assertGone();
 });

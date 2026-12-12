@@ -180,13 +180,23 @@ quiz et pause/reprise de cinq secondes, bulles, lecture audio et import administ
 Confirmer que le scheduler avance les manches sans requête et que le worker
 traite la file. Redéployer et vérifier la conservation des fichiers privés et données.
 
+## Mesures de disponibilité et de charge
+
+Exécuter `php artisan plummo:readiness` dans le conteneur web après les migrations. La commande renvoie un statut d’échec si le schéma MySQL, le cache partagé ou le signal du scheduler ne répond pas. Le signal expire dix secondes après le dernier passage complet de `games:tick`. Utiliser le même cache Redis pour web et scheduler. Surveiller en plus `/up` et la négociation WebSocket, puis jouer un quiz synthétique sur préproduction pour vérifier l’avancement des manches et la livraison après coupure de Reverb. Relever le digest et le commit de chaque image active au moment de la mesure. Définir le destinataire des alertes et vérifier qu’il reçoit un incident de test.
+
+En préproduction, mesurer 10, 25 puis 50 salons simultanés avec huit joueurs et un écran chacun. Alterner quiz et dessin, puis refaire le parcours avec le secours HTTP. Mesurer latence entre l’action et l’affichage, réponses inattendues, divergence de score, CPU, files et temps SQL. Cibles initiales à éprouver — p95 <500 ms avec Reverb, p95 <3 s en HTTP hors reconnexion, moins de 1 % d’erreurs inattendues et aucune divergence. Conserver la date, le digest, l’infrastructure, le nombre de salons et les mesures brutes de chaque palier.
+
+Préparer un second facteur et une procédure de récupération pour les comptes administrateurs. Les essais d’exploitation doivent couvrir le refus d’accès, la perte du facteur et la révocation d’un compte. Revoir les mises à jour des dépendances avant chaque release.
+
 ## Sauvegardes et retour arrière
 
 Configurer une sauvegarde quotidienne de **Plummo MySQL** avec rétention 30 jours
 et une copie protégée hors serveur. Sauvegarder aussi le volume `app-storage` et
 conserver la clé Laravel dans le gestionnaire de secrets. Redis conserve ses
 sessions et files avec AOF ; il ne remplace pas la sauvegarde MySQL/fichiers.
-Valider une restauration isolée avant de considérer ces sauvegardes opérationnelles.
+Répéter la restauration sur un environnement isolé. Restaurer MySQL et les fichiers privés du même point de sauvegarde, démarrer l’image correspondante, confirmer l’accès admin et jouer un extrait depuis le catalogue restauré. Consigner le point de sauvegarde et le temps de reprise. Les objectifs proposés sont deux heures de reprise et une journée maximale de données perdues.
+
+Le nettoyage du salon efface joueurs et historique après trente minutes sans joueur connecté, ou à sa fermeture par le chef. Le chat affiche une bulle cinq secondes et le nettoyage périodique efface ensuite son texte. Définir les durées des sauvegardes, des journaux, des comptes admin et des contributions, avec le contact et la procédure de suppression associés.
 
 Pour revenir à une version, reprendre son couple digest/commit depuis son
 `container-image.json`, conserver les mêmes ressources et volumes puis demander

@@ -56,6 +56,7 @@ class RoomChat
 
     public function send(Room $room, RoomPlayer $player, string $message, ?int $gameId, ?int $number): void
     {
+        abort_unless($room->chat_enabled, 403);
         $game = app(GameEngine::class)->view($room, $player);
         $player->refresh();
         abort_unless($player->connected(), 403);

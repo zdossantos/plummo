@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Rooms;
 
+use App\Events\RoomChanged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PlayerAppearanceRequest;
 use App\Models\Room;
@@ -80,6 +81,50 @@ class PlayerController extends Controller
             $room->update(['owner_id' => $target->id]);
 
             return response()->json($this->rooms->state($room, $this->rooms->recognized($room, $request)));
+        });
+    }
+
+    public function moderation(Request $request, string $code): JsonResponse
+    {
+        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
+            $player = $this->rooms->requirePlayer($room, $request);
+            $this->rooms->requireChief($room, $player);
+            $settings = $request->validate([
+                'entry_locked' => ['required_without:chat_enabled', 'boolean'],
+                'chat_enabled' => ['required_without:entry_locked', 'boolean'],
+            ]);
+            $room->update($settings);
+            if (! $room->chat_enabled && $room->wasChanged('chat_enabled')) {
+                $room->players()->whereNotNull('chat_sent_at')->update(['chat_message' => null, 'chat_sent_at' => null]);
+            }
+            if ($room->wasChanged(['entry_locked', 'chat_enabled'])) {
+                event(new RoomChanged($room->code));
+            }
+
+            return response()->json($this->rooms->state($room, $player));
+        });
+    }
+
+    public function remove(Request $request, string $code, int $player): JsonResponse
+    {
+        return $this->rooms->locked($code, function (Room $room) use ($request, $player): JsonResponse {
+            $chief = $this->rooms->requirePlayer($room, $request);
+            $this->rooms->requireChief($room, $chief);
+            $target = $room->players()->find($player);
+            if ($target === null || $target->id === $chief->id) {
+                throw ValidationException::withMessages(['player' => __('rooms.invalid_target')]);
+            }
+
+            if ($target->removed_at === null) {
+                $target->update([
+                    'removed_at' => now(), 'left_at' => now(), 'waiting' => false, 'ready_revision' => null,
+                    'chat_message' => null, 'chat_sent_at' => null,
+                ]);
+                app(GameEngine::class)->withdraw($room, $target);
+                event(new RoomChanged($room->code));
+            }
+
+            return response()->json($this->rooms->state($room, $chief));
         });
     }
 

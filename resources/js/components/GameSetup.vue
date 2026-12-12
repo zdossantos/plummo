@@ -102,7 +102,7 @@ const settings = ref({
     bluff: { rounds: 5, duration: 60 },
     tribunal: { rounds: 1, duration: 20 },
     mini_games: { rounds: 10, duration: 20 },
-    quiz: { rounds: 10, duration: 30 },
+    quiz: { rounds: 5, duration: 30 },
     blind_test: { rounds: 10, duration: 30 },
     drawing: { rounds: 1, duration: 90 },
     phrase: { rounds: 1, duration: 60 },

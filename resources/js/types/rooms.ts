@@ -87,6 +87,8 @@ export type Player = {
     status: 'connected' | 'disconnected' | 'waiting' | 'left';
 };
 export type RoomState = {
+    entryLocked: boolean;
+    chatEnabled: boolean;
     gameSetup?: GameSetupState | null;
     setupRevision?: number;
     audioReady?: boolean;
