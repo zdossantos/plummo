@@ -38,7 +38,7 @@ class GameBonuses
                 }
             }
         }
-        if ($status === 'active' && $state['phase'] === app(BonusCatalog::class)->phase($game->type) && (($state['number'] ?? 0) > ($old['number'] ?? 0) || (($old['phase'] ?? '') === 'selecting' || ($game->type === 'impostor' && ($old['phase'] ?? '') === 'preparing') || ($game->type === 'mini_games' && in_array($old['phase'] ?? '', ['observing', 'writing'], true)) || ($game->type === 'tribunal' && ($old['phase'] ?? '') === 'speaking_second') || ($game->type === 'bluff' && ($old['phase'] ?? '') === 'presenting')))) {
+        if ($status === 'active' && $state['phase'] === app(BonusCatalog::class)->phase($game->type) && (($state['number'] ?? 0) > ($old['number'] ?? 0) || (($old['phase'] ?? '') === 'selecting' || ($game->type === 'impostor' && ($old['phase'] ?? '') === 'preparing') || (in_array($game->type, MiniGames::TYPES, true) && in_array($old['phase'] ?? '', ['observing', 'writing'], true)) || ($game->type === 'tribunal' && ($old['phase'] ?? '') === 'speaking_second') || ($game->type === 'bluff' && ($old['phase'] ?? '') === 'presenting')))) {
             $state = app(BonusClock::class)->start($game, $state, $bonus);
         }
         $now = app(GameEngine::class)->time();
@@ -222,7 +222,7 @@ class GameBonuses
         if (in_array($kind, ['stamp', 'paint', 'giant', 'clumsy'], true) && ($state['round']['artist'] ?? null) === $player->id) {
             return false;
         }
-        if ($kind === 'borrow' && (in_array($game->type, ['drawing', 'tribunal'], true) ? ($state['tour'] >= $game->settings['rounds'] && ($state['queue'] ?? []) === []) : $state['number'] >= ($game->type === 'affinity' ? $state['total'] : $game->settings['rounds']))) {
+        if ($kind === 'borrow' && (in_array($game->type, ['drawing', 'tribunal'], true) ? ($state['tour'] >= $game->settings['rounds'] && ($state['queue'] ?? []) === []) : $state['number'] >= (in_array($game->type, ['affinity', 'confession'], true) ? $state['total'] : $game->settings['rounds']))) {
             return false;
         }
 

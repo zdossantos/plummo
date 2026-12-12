@@ -23,7 +23,7 @@ class PartyService
     {
         $p = $room->party;
         $id = $player->id;
-        if (! in_array($action, ['ready', 'volunteer', 'reveal'], true)) {
+        if (! in_array($action, ['ready', 'volunteer', 'reveal', 'mission_vote'], true)) {
             app(RoomService::class)->requireChief($room, $player);
         }
         if (in_array($action, ['replay', 'spin'], true)) {
@@ -41,18 +41,24 @@ class PartyService
             if ($room->point_target !== null && ! ($data['suspend_target'] ?? false)) {
                 throw ValidationException::withMessages(['target' => __('party_errors.target')]);
             }
-            $list = $this->program->available($room, $n, $this->program->preset('quiz')) ? ['quiz'] : [];
-            if ($mode === 'express') {
-                if (! $this->program->available($room, $n, $this->program->preset('social'))) {
-                    throw ValidationException::withMessages(['packs' => __('party_errors.social')]);
+            if (isset($data['format'])) {
+                $plan = ['format' => $data['format'], 'mood' => $data['mood']]
+                    + $this->program->lineup($room, $n, $data['format'], $data['mood']);
+            } else {
+                $list = $this->program->available($room, $n, $this->program->preset('quiz')) ? ['quiz'] : [];
+                if ($mode === 'express') {
+                    if (! $this->program->available($room, $n, $this->program->preset('social'))) {
+                        throw ValidationException::withMessages(['packs' => __('party_errors.social')]);
+                    }
+                    $list = [$list[0] ?? 'mini_games', 'social'];
                 }
-                $list = [$list[0] ?? 'mini_games', 'social'];
+                $list[] = 'mini_games';
+                $plan = ['program' => $list];
             }
-            $list[] = 'mini_games';
             $this->engine->control($room, 'lobby');
             app(PartyMemories::class)->forget($room);
             app(GameSetup::class)->reset($room);
-            $room->update(['party' => ['id' => (string) Str::uuid(), 'mode' => $mode, 'phase' => 'ready', 'program' => $list, 'step' => 0, 'ready' => [], 'game_ids' => [], 'missions' => (bool) ($data['missions'] ?? false), 'finale' => $mode === 'express' && ($data['finale'] ?? false), 'target' => $room->point_target, 'baseline' => []]]);
+            $room->update(['party' => ['id' => (string) Str::uuid(), 'mode' => $mode, 'phase' => 'ready', ...$plan, 'step' => 0, 'ready' => [], 'game_ids' => [], 'missions' => (bool) ($data['missions'] ?? false), 'finale' => $mode === 'express' && ($data['finale'] ?? false), 'target' => $room->point_target, 'baseline' => []]]);
 
             return;
         }
@@ -63,7 +69,7 @@ class PartyService
             $encore = ! array_diff_key($p['baseline'], $current)
                 && ! array_diff_key($current, $p['baseline']);
             $this->close($room);
-            $this->action($room, $player, 'prepare', ['mode' => $p['mode'], 'finale' => $p['finale'], 'missions' => $p['missions'], 'suspend_target' => true]);
+            $this->action($room, $player, 'prepare', [...array_intersect_key($p, ['format' => true, 'mood' => true]), 'mode' => $p['mode'], 'finale' => $p['finale'], 'missions' => $p['missions'], 'suspend_target' => true]);
             if ($encore) {
                 $room->update(['party' => [...$room->party, 'encore' => true]]);
             }
@@ -99,16 +105,8 @@ class PartyService
                 break;
             case 'volunteer':
             case 'reveal':
-                abort_unless($p['phase'] === 'playing' && $p['missions'] && isset($p['baseline'][$id]), 409);
-                if ($action === 'volunteer') {
-                    $p['private'][$id] ??= random_int(0, 7);
-                } else {
-                    abort_unless(isset($p['private'][$id]), 409);
-                    if (! isset($p['shown'][$id])) {
-                        $p['order'][] = $id;
-                    }
-                    $p['shown'][$id] = $p['private'][$id];
-                }
+            case 'mission_vote':
+                (new PartyMissions)->action($p, $player, $action, $data, $room->players()->get());
                 break;
             default:
                 abort(422);
@@ -166,7 +164,7 @@ class PartyService
     {
         $scores = $this->scores($room);
         $chief = app(RoomService::class)->chiefId($room);
-        $settings = $this->program->preset($p['program'][$p['step']], $p['choice'] ?? null);
+        $settings = $this->program->preset($p['program'][$p['step']], $p['choice'] ?? $p['trials'][$p['step']] ?? null);
         if (count($scores) < ($p['mode'] === 'coop' ? 2 : 3) || array_diff(array_keys($scores), $p['ready'], [$chief]) || ! $this->program->available($room, count($scores), $settings)) {
             abort_if($manual, 409);
             $room->update(['party' => [...$p, 'phase' => 'waiting', 'deadline' => null]]);
@@ -175,7 +173,8 @@ class PartyService
         }
         $p['ready'] = array_keys($scores);
         $p['baseline'] += $scores;
-        if ($p['finale'] && $p['step'] === 2) {
+        app(PartyExtras::class)->start($p, $scores);
+        if ($p['finale'] && $p['step'] === count($p['program']) - 1) {
             foreach ($scores as $id => $score) {
                 $scores[$id] = $score - $p['baseline'][$id];
             }
@@ -230,14 +229,23 @@ class PartyService
                 if ($p['phase'] === 'break') {
                     $p['cueSeed'] ??= (string) Str::uuid();
                 }
-                $p['deadline'] = $p['phase'] === 'break' ? $now + 6 : null;
+                if (isset($p['format'])) {
+                    app(PartyExtras::class)->finish($p, $this->scores($room));
+                }
+                $seconds = match ($p['event'] ?? null) {
+                    'oracle' => 15,
+                    null => 6,
+                    default => 10,
+                };
+                $p['deadline'] = $p['phase'] === 'break' ? $now + $seconds : null;
                 $room->update(['party' => $p]);
             }
         } elseif (in_array($p['phase'], ['break', 'wheel'], true) && $p['deadline'] <= $now && $room->screen_seen_at?->addSeconds(15)->gt(now())) {
             if ($p['phase'] === 'break') {
                 $p['step']++;
-                if ($p['mode'] === 'express' && $p['step'] === 2) {
-                    $options = array_map(fn ($key) => PartyProgram::VISUAL[$key], array_rand(PartyProgram::VISUAL, 2));
+                if ($p['mode'] === 'express' && $p['step'] === count($p['program']) - 1) {
+                    $visuals = array_diff(PartyProgram::VISUAL, [$p['trials'][$p['step'] - 1] ?? null]);
+                    $options = array_map(fn ($key) => $visuals[$key], array_rand($visuals, 2));
                     $room->update(['party' => [
                         ...$p, 'phase' => 'wheel', 'deadline' => $now + 5,
                         'options' => $options, 'choice' => $options[array_rand($options)],
@@ -256,13 +264,13 @@ class PartyService
 
     /** @param iterable<RoomPlayer> $players
      * @return array<string,mixed>|null */
-    public function view(Room $room, ?RoomPlayer $me, iterable $players): ?array
+    public function view(Room $room, ?RoomPlayer $me, iterable $players, bool $screen = false): ?array
     {
         $p = $room->party;
         if (! $p) {
             return null;
         }
-        $scores = $reveals = $connected = [];
+        $scores = $connected = [];
         foreach ($players as $player) {
             $id = $player->id;
             if (isset($p['baseline'][$id])) {
@@ -272,22 +280,18 @@ class PartyService
                 $connected[$id] = true;
             }
         }
-        foreach ($p['order'] ?? [] as $id) {
-            if (isset($connected[$id])) {
-                $reveals[] = ['player' => $id, 'text' => __('party_errors.tasks.'.$p['shown'][$id])];
-            }
-        }
+        (new PartyMissions)->project($p, $me, $players, $screen);
         if ($p['phase'] === 'break' && isset($p['cueSeed'])) {
             $playersInGame = array_keys(array_intersect_key($connected, $p['baseline']));
             $p['interlude'] = (new PartyInterlude)->cue($p['cueSeed'], $p['step'], $playersInGame, $me?->connected() ? $me->id : null);
         }
-        unset($p['order'], $p['cueSeed']);
+        app(PartyExtras::class)->project($p, $me?->connected() ? $me->id : null, array_keys($connected));
+        unset($p['cueSeed']);
         if ($p['phase'] === 'awards' && $p['mode'] === 'coop') {
             $p['coopWon'] = ($p['attempts'] ?? 0) > 0 && ($p['wins'] ?? 0) * 5 >= $p['attempts'] * 3;
         }
-        $mission = $me?->connected() && isset($p['private'][$me->id]) ? __('party_errors.tasks.'.$p['private'][$me->id]) : null;
-        unset($p['private'],$p['shown'],$p['target'],$p['baseline'],$p['game_ids']);
+        unset($p['target'],$p['baseline'],$p['game_ids']);
 
-        return $p + ['options' => [], 'choice' => null, 'deadline' => null, 'step' => 0, 'program' => [], 'race' => [], 'scores' => $scores, 'wins' => 0, 'attempts' => 0, 'mission' => $mission, 'reveals' => $reveals, 'missions' => false, 'finale' => false, 'ready' => []];
+        return $p + ['options' => [], 'choice' => null, 'deadline' => null, 'step' => 0, 'program' => [], 'race' => [], 'scores' => $scores, 'wins' => 0, 'attempts' => 0, 'missions' => false, 'finale' => false, 'ready' => []];
     }
 }

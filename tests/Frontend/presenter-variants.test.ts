@@ -3,14 +3,16 @@ import { PresenterHistory } from '../../resources/js/lib/presenterPlayback';
 import texts from '../../lang/fr/presenter.json';
 import variants from '../../resources/js/lib/presenterVariants.json';
 
-test('600 unique lines with a single route per extension', () => {
+test('700 unique lines and one anchor per historical variant', () => {
     const expected = Array.from(
-        { length: 600 },
+        { length: 700 },
         (_, i) => 'FR' + String(i + 1).padStart(3, '0'),
     );
     expect(Object.keys(texts)).toEqual(expected);
-    expect(new Set(Object.values(texts)).size).toBe(600);
-    expect(Object.values(variants).flat().sort()).toEqual(expected.slice(150));
+    expect(new Set(Object.values(texts)).size).toBe(700);
+    expect(Object.values(variants).flat().sort()).toEqual(
+        expected.slice(150, 600),
+    );
     expect(variants.memory).toEqual(expected.slice(440, 476));
 });
 const cue = (...ids: string[]) => ({ key: 'turn', ids, windowMs: 3000 });

@@ -277,3 +277,76 @@ test('a cooperative reveal never announces individual rivals', () => {
     );
     expect(ids(from, to)).toEqual([]);
 });
+
+test('custom show uses only public transitions and does not replay a surprise', () => {
+    const shot = (data: Partial<PartyState>) =>
+        tv(null, trio, 100, {
+            id: 'show',
+            scores: {},
+            step: 0,
+            program: ['quiz', 'drawing', 'wheel'],
+            format: 'apero',
+            mood: 'friends',
+            phase: 'ready',
+            reveals: [],
+            deadline: 110,
+            ...data,
+        } as PartyState);
+    const ready = shot({});
+    expect(ids(tv(), ready)).toContain('FR605');
+    const half = shot({
+        phase: 'break',
+        format: 'grande',
+        program: Array(6).fill('quiz'),
+        step: 2,
+    });
+    expect(ids(ready, half)).toContain('FR625');
+    const pause = shot({ phase: 'break', event: 'robot' });
+    expect(ids(ready, pause)).toContain('FR695');
+    expect(ids(pause, pause)).toEqual([]);
+    const awards = shot({
+        phase: 'awards',
+        tandem: [1, 2],
+        oracle: { 1: 1, 2: 1 },
+    });
+    expect(ids(pause, awards)).toContain('FR698');
+    expect(ids(pause, awards)).toContain('FR650');
+    const vote = shot({
+        phase: 'awards',
+        reveals: [{ player: 2, text: 'x', result: null }],
+    });
+    expect(ids(awards, vote)).toContain('FR632');
+    expect(
+        ids(
+            vote,
+            shot({
+                phase: 'awards',
+                reveals: [{ player: 2, text: 'x', result: 'won' }],
+            }),
+        ),
+    ).toContain('FR635');
+});
+test('confession reacts only to public phases and votes', () => {
+    const write = tv(
+        game('confession', 'writing', { settings: { intimacy: 'bold' } }),
+    );
+    const guess = tv(game('confession', 'answer'));
+    expect(ids(tv(), write)).toContain('FR662');
+    expect(ids(write, write)).toEqual([]);
+    expect(ids(write, guess)).toContain('FR664');
+    expect(
+        ids(
+            guess,
+            tv(
+                game(
+                    'confession',
+                    'reveal',
+                    {},
+                    { answers: { 1: 2, 3: 2 }, correct: 2 },
+                ),
+            ),
+        ),
+    ).toContain('FR671');
+    expect(ids(write, tv(game('confession', 'reveal')))).toContain('FR674');
+    expect(ids(null, guess)).toEqual([]);
+});

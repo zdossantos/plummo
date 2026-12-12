@@ -14,6 +14,6 @@ Après construction du client, lancer `PRESENTER_PACK=1 bun run test:e2e present
 
 Le volume Compose `presenter` est monté en lecture seule sur le service web. Un volume vide laisse le jeu utilisable sans présentateur audio. N’y installer que les fichiers dont la diffusion est autorisée. Garder les originaux et leurs justificatifs hors du serveur public.
 
-1. Reconstruire le répertoire fr selon le README, vérifier les 600 identifiants, les textes et le décodage. Conserver une copie du lot précédent hors de la racine publique.
+1. Reconstruire le répertoire fr selon le README, vérifier les 700 identifiants, les textes et le décodage. Conserver une copie du lot précédent hors de la racine publique.
 2. Après accord, transférer le répertoire validé via un conteneur de maintenance ayant accès en écriture au volume de la bonne instance. Vérifier les empreintes des fichiers. Publier le manifeste après les MP3, à la racine de fr.
 3. Vérifier la réponse JSON sur /audio/presenter/fr/manifest.json, la lecture du premier accueil et la désactivation du son. En cas d’échec retirer le manifeste puis restaurer le lot précédent. Aucun secret ni appel ElevenLabs en jeu.

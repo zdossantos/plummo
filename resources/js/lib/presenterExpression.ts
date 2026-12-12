@@ -16,7 +16,15 @@ type Expression = {
 
 export function presenterExpression(id: string | null): Expression {
     const n = id && /^FR\d{3}$/.test(id) ? Number(id.slice(2)) : 0;
-    if (!n || n > 600) return { face: 'neutral', motion: 'idle' };
+    if (!n || n > 700) return { face: 'neutral', motion: 'idle' };
+    if (n >= 697) return { face: 'proud', motion: 'podium' };
+    if (n >= 676) return { face: 'playful', motion: 'wiggle' };
+    if (n >= 670) return { face: 'surprised', motion: 'answer' };
+    if (n >= 651) return { face: 'curious', motion: 'wiggle' };
+    if (n >= 645) return { face: 'proud', motion: 'podium' };
+    if (n >= 626) return { face: 'playful', motion: 'points' };
+    if (n >= 605) return { face: 'focused', motion: 'boing' };
+    if (n >= 601) return { face: 'warm', motion: 'hello' };
     if ([115, 436, 437].includes(n))
         return { face: 'rivalry', motion: 'stretch' };
     if (

@@ -887,6 +887,7 @@ for (const language of ['fr', 'en']) {
             'affinity',
             'impostor',
             'chain',
+            'confession',
         ]) {
             for (const chief of [false, true]) {
                 await page.setViewportSize({ width, height });

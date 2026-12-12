@@ -250,7 +250,7 @@ class RoomService
             'room' => [
                 'code' => $room->code, 'capacity' => 8, 'occupied' => $occupants->count(), 'chiefId' => $this->chiefFromPlayers($room, $players),
                 'entryLocked' => $room->entry_locked, 'chatEnabled' => $room->chat_enabled,
-                'party' => $party->view($room, $me, $players),
+                'party' => $party->view($room, $me, $players, $screen),
                 'memories' => app(PartyMemories::class)->view($room, $me, $screen, $game, $players),
                 'gameSetup' => $room->game_setup, 'setupRevision' => $room->setup_revision,
                 'audioReady' => $this->audioReady($room), 'pointTarget' => $room->point_target, 'ranking' => $this->ranking($players),

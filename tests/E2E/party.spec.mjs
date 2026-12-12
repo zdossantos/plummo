@@ -232,7 +232,27 @@ for (const size of [3, 4, 5, 6, 7, 8]) {
                 Math.max(...Object.values(room.party.race)) + ' steps',
             );
             if (mission) {
-                await chief.locator('summary').click();
+                const ceremony = tv.getByTestId('mission-ceremony');
+                await expect(ceremony).toContainText(mission);
+                await expect(phones[1].locator('[data-vote]')).toHaveCount(0);
+                const ballot = await clickAndRead(
+                    chief,
+                    chief.locator('[data-vote="yes"]'),
+                );
+                expect(ballot.room.party.reveals[0].result).toBeNull();
+                expect(ballot.room.party).not.toHaveProperty('ballots');
+                await chief.reload();
+                await expect(
+                    chief.getByTestId('mission-ceremony'),
+                ).toBeVisible();
+                await expect(chief.locator('[data-vote]')).toHaveCount(0);
+                await clickAndRead(
+                    phones[2],
+                    phones[2].locator('[data-vote="pass"]'),
+                );
+                await party.sync();
+                await expect(ceremony).toContainText('Mission accomplished!');
+                await chief.locator('.party-show summary').click();
                 await expect(
                     chief.locator('.party-show details'),
                 ).toContainText(mission);

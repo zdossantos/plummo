@@ -3,6 +3,7 @@
 return [
     ...require __DIR__.'/social.php',
     ...require __DIR__.'/chain.php',
+    ...require __DIR__.'/confession.php',
     'removed_player' => 'Joueur retiré',
     'removed_from_room' => 'Le chef t’a retiré du salon.',
     'remove_player' => 'Retirer un joueur',

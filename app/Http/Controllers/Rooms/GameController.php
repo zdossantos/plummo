@@ -68,12 +68,12 @@ class GameController extends Controller
     {
         return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
             $this->rooms->requireChief($room, $this->rooms->requirePlayer($room, $request));
-            $packs = $request->validate(['type' => ['sometimes', 'in:quiz,blind_test,drawing,phrase,mini_games,tribunal,bluff,social,affinity,impostor,chain'], 'packs' => ['sometimes', 'array', 'max:3'], 'packs.*' => ['integer', 'distinct', 'exists:packs,id']]);
+            $packs = $request->validate(['type' => ['sometimes', 'in:quiz,blind_test,drawing,phrase,mini_games,tribunal,bluff,social,affinity,impostor,chain,confession'], 'packs' => ['sometimes', 'array', 'max:3'], 'packs.*' => ['integer', 'distinct', 'exists:packs,id']]);
             $connected = $room->players()->get()->filter(fn ($player) => $player->connected())->count();
-            $games = array_values(array_filter(['quiz', 'blind_test', 'drawing', 'phrase', 'mini_games', 'tribunal', 'bluff', 'social', 'affinity', 'impostor', 'chain'], fn ($game) => $connected >= match ($game) {
-                'drawing' => 2, 'phrase', 'tribunal', 'bluff', 'social', 'affinity' => 3, 'impostor', 'chain' => 4, default => 1
+            $games = array_values(array_filter(['quiz', 'blind_test', 'drawing', 'phrase', 'mini_games', 'tribunal', 'bluff', 'social', 'affinity', 'impostor', 'chain', 'confession'], fn ($game) => $connected >= match ($game) {
+                'drawing' => 2, 'phrase', 'tribunal', 'bluff', 'social', 'affinity','confession' => 3, 'impostor', 'chain' => 4, default => 1
             }));
-            if (($packs['type'] ?? '') === 'chain') {
+            if (in_array($packs['type'] ?? '', ['chain', 'confession'], true)) {
                 return response()->json(['games' => $games, 'connectedPlayers' => $connected, 'packs' => [], 'availability' => null, 'distinctSongs' => null]);
             }
             if (($packs['type'] ?? '') === 'mini_games') {
@@ -105,7 +105,7 @@ class GameController extends Controller
         return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
             $player = $this->rooms->requirePlayer($room, $request);
             $values = $request->validate(['choice' => ['required', 'integer', 'min:0', 'max:'.(match ($this->games->active($room)?->type) {
-                'social', 'affinity', 'impostor' => 8, 'blind_test' => 7, 'mini_games' => 11, default => 3
+                'social', 'affinity', 'impostor' => 8, 'blind_test' => 7, 'mini_games','confession' => 11, default => 3
             })], 'game_id' => ['required', 'integer', 'min:1'], 'round' => ['required', 'integer', 'min:1']]);
             $this->games->answer($room, $player, $values['choice'], $values['game_id'], $values['round']);
 

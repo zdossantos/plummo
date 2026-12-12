@@ -1,0 +1,12 @@
+# Programmes et ambiances
+12 décembre 2026 — cadrage et repérage des parcours. Prochaine étape : tests rouges.
+Tests rouges confirmés. PartyLineupTest 10 échecs dont méthode PartyProgram::lineup absente, 50 assertions. Contrat validé avec coordinateur : Express facultativement enrichi de format et mood, roue à la dernière étape.
+
+12 décembre · implémentation
+
+- Le chef choisit « Soirée sur mesure » dans Grande Soirée. Express classique et coopération restent disponibles. Les formats Apéro, Grande Soirée et Nuit blanche proposent 3, 6 et 12 jeux, dont une roue finale. Les durées affichées sont indicatives. Programmation et contrôle des disponibilités dans PartyProgram, reprise et revanche dans PartyService, règles HTTP dans PartyController.
+- Les six ambiances priorisent des jeux différents, avec tirage entre les choix compatibles. Un cycle évite de répéter un jeu tant qu’il reste des options. Le mode Famille limite la liste à dessin, téléphone cassé, quiz et épreuves visuelles. Les packs restent à vérifier par l’organisateur. Aucun contenu n’est classifié automatiquement.
+- La capacité tient compte des sujets inédits nécessaires, du son activé pour le blind test et de l’effectif. Si les packs sont insuffisants, les jeux visuels alternent. Chaque lancement revérifie les conditions. La perte d’un contenu ou d’un joueur peut provoquer l’attente de reprise. Confessionnal est accessible sur la roue libre avec réglage léger et confirmation, et peut apparaître dans les programmes Entre potes et Complicité dès trois joueurs. Chacun peut passer. La roue finale écarte la dernière épreuve visuelle si elle vient de se jouer.
+- Tests sur plummo_testing. PartyLineupTest couvre les six ambiances, la validation des paramètres, les réglages acceptés par chaque jeu, la rotation jusqu’à la finale et la revanche. Douze cas, 379 assertions, seuls avertissements observés liés à l’absence de .env. Le test Playwright lineup.spec.mjs a réussi en 4,5 s avec trois téléphones, l’écran et un rechargement.
+- 25 propositions de voix dans voix-programmes.md, relues par comparaison des textes contre les 600 existants. Aucun export. Reste la validation éditoriale.
+- Dernière passe du 12 décembre. Deux tests rouges pour le Confessionnal léger dans Entre potes et Complicité, puis 12 tests réussis (362 assertions), Pint sur PartyProgram et PartyLineupTest et PHPStan sur PartyProgram et PartyService au vert. La roue finale exclut l’épreuve visuelle immédiatement précédente. Le passage Playwright ci-dessus précède ces ajustements.

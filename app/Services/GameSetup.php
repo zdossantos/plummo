@@ -16,11 +16,12 @@ class GameSetup
         $tours = in_array($type, ['drawing', 'phrase', 'tribunal', 'affinity'], true);
 
         return [
-            'type' => ['required', 'in:quiz,blind_test,drawing,phrase,mini_games,tribunal,bluff,social,affinity,impostor,chain'],
+            'type' => ['required', 'in:quiz,blind_test,drawing,phrase,mini_games,tribunal,bluff,social,affinity,impostor,chain,confession'],
             'packs' => ['exclude_if:type,mini_games', 'present', 'array', 'max:3'],
             'packs.*' => ['integer', 'distinct', 'exists:packs,id'],
-            'rounds' => $type === 'chain' ? ['required', 'integer', 'in:4'] : ['required', 'integer', $tours ? 'min:1' : 'min:5', $tours ? 'max:5' : 'max:30'],
-            'duration' => $type === 'chain' ? ['required', 'integer', 'in:30'] : ['required', 'integer', in_array($type, ['drawing', 'phrase', 'bluff'], true) ? 'min:30' : 'min:10', in_array($type, ['mini_games', 'tribunal', 'social', 'affinity', 'impostor'], true) ? 'max:60' : 'max:150'],
+            'intimacy' => ['exclude_unless:type,confession', 'sometimes', 'in:light,bold'],
+            'rounds' => $type === 'confession' ? ['required', 'integer', 'in:1'] : ($type === 'chain' ? ['required', 'integer', 'in:4'] : ['required', 'integer', $tours ? 'min:1' : 'min:5', $tours ? 'max:5' : 'max:30']),
+            'duration' => $type === 'chain' ? ['required', 'integer', 'in:30'] : ['required', 'integer', in_array($type, ['drawing', 'phrase', 'bluff'], true) ? 'min:30' : 'min:10', in_array($type, ['mini_games', 'confession', 'tribunal', 'social', 'affinity', 'impostor'], true) ? 'max:60' : 'max:150'],
             'trials' => ['exclude_unless:type,mini_games', $launch ? 'required_if:type,mini_games' : 'present', 'array', $launch ? 'min:1' : 'min:0', 'max:5'],
             'trials.*' => ['string', 'distinct', 'in:'.implode(',', MiniGameScenes::TRIALS)],
             'allow_repeats' => ['sometimes', 'boolean'],
@@ -33,6 +34,9 @@ class GameSetup
      */
     public static function normalize(array $settings): array
     {
+        if ($settings['type'] === 'confession') {
+            return ['type' => 'confession', 'packs' => [], 'allow_repeats' => false, 'rounds' => 1, 'duration' => (int) $settings['duration'], 'intimacy' => $settings['intimacy'] ?? 'light', 'bonuses' => (bool) ($settings['bonuses'] ?? false)];
+        }
         $selection = $settings['type'] === 'mini_games' ? 'trials' : 'packs';
         $items = $settings[$selection] ?? [];
         if ($selection === 'packs') {

@@ -9,7 +9,11 @@ const props = defineProps<{
     me?: Player;
 }>();
 const { t } = useTranslations('party');
-const race = computed(() => props.party.finale && props.party.step === 2);
+const race = computed(
+    () =>
+        props.party.finale &&
+        props.party.step === props.party.program.length - 1,
+);
 const leaders = computed(() =>
     partyStandings(props.players, props.party.race).filter((p) => p.rank === 1),
 );

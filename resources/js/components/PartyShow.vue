@@ -4,6 +4,8 @@ import { Check, Crown, Flag, Handshake, PartyPopper, Timer } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { podiumDelay } from '@/lib/studio';
+import PartyExtras from '@/components/PartyExtras.vue';
+import PartyCeremony from '@/components/PartyCeremony.vue';
 import PartyWheel from '@/components/PartyWheel.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { partyStandings, postParty } from '@/lib/party';
@@ -50,7 +52,9 @@ const preparing = computed(() =>
 const coop = computed(() => props.party.mode === 'coop');
 const labels = computed(() =>
     props.party.program.map((game, i) =>
-        i === 2 ? t(props.party.finale ? 'race' : 'wheel') : t('games.' + game),
+        !coop.value && i === props.party.program.length - 1
+            ? t(props.party.finale ? 'race' : 'wheel')
+            : t('games.' + (props.party.trials?.[i] ?? game)),
     ),
 );
 const shared = computed(() =>
@@ -64,6 +68,12 @@ const shared = computed(() =>
 const minimum = computed(() => (coop.value ? 2 : 3));
 const title = computed(() => {
     if (props.party.phase === 'waiting') return t('waiting');
+    if (preparing.value && props.party.format && props.party.mood)
+        return (
+            t('formats.' + props.party.format) +
+            ' · ' +
+            t('moods.' + props.party.mood)
+        );
     if (preparing.value) return t(coop.value ? 'coop' : 'title');
     if (props.party.phase === 'break')
         return t('next_game', {
@@ -122,6 +132,15 @@ const title = computed(() => {
                         }}
                     </div>
                     <h1>{{ title }}</h1>
+                    <PartyExtras
+                        v-if="
+                            party.phase === 'break' || party.phase === 'awards'
+                        "
+                        :party="party"
+                        :me="me"
+                        :players="players"
+                        :busy="busy"
+                    />
                     <template v-if="preparing">
                         <p
                             v-if="party.encore"
@@ -136,7 +155,10 @@ const title = computed(() => {
                         <p v-else-if="party.phase === 'waiting'">
                             {{ t('waiting_hint') }}
                         </p>
-                        <ol class="program">
+                        <ol
+                            class="program"
+                            :class="{ long: labels.length > 3 }"
+                        >
                             <li v-for="(label, index) in labels" :key="index">
                                 <b>{{ index + 1 }}</b
                                 >{{ label }}
@@ -168,10 +190,20 @@ const title = computed(() => {
                             }}
                         </p>
                         <p v-if="race">{{ t('race_summary') }}</p>
+                        <PartyCeremony
+                            v-if="party.phase === 'awards' && party.missions"
+                            :party="party"
+                            :players="players"
+                            :me="me"
+                            :busy="busy"
+                        />
                         <details v-if="me && shared.length">
                             <summary>{{ t('shared') }}</summary>
                             <p v-for="row in shared" :key="row.player">
                                 <b>{{ row.name }}</b> · {{ row.text }}
+                                <strong v-if="row.result">{{
+                                    t('vote.' + row.result)
+                                }}</strong>
                             </p>
                         </details>
                     </template>
@@ -496,6 +528,11 @@ h1 {
     .tv .checkin,
     .tv .program {
         gap: 2dvh;
+    }
+    .tv .program.long {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1dvh 1vw;
+        font-size: 0.85em;
     }
     .tv .checkin li {
         padding-block: 0.75em;

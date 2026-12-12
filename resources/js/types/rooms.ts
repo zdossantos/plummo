@@ -71,8 +71,10 @@ export type GameType =
     | 'social'
     | 'affinity'
     | 'impostor'
+    | 'confession'
     | 'chain';
 export type GameSetupState = {
+    intimacy?: 'light' | 'bold';
     type: GameType;
     packs?: number[];
     trials?: MiniTrial[];
@@ -92,10 +94,20 @@ export type Player = {
     status: 'connected' | 'disconnected' | 'waiting' | 'left';
 };
 export type PartyState = {
+    event?: string | null;
+    spotlight?: number;
+    tandem?: number[];
+    oracle?: Record<number, number>;
+    stars?: Record<number, number>;
+    outcome?: number[];
+    pick?: number | null;
     interlude?: string;
     encore?: boolean;
     id: string;
     mode: 'free' | 'express' | 'coop';
+    format?: 'apero' | 'grande' | 'nuit';
+    mood?: 'chill' | 'friends' | 'chaos' | 'family' | 'competition' | 'bonding';
+    trials?: (string | null)[];
     phase: 'wheel' | 'ready' | 'playing' | 'break' | 'awards' | 'waiting';
     options: string[];
     choice: string | null;
@@ -108,7 +120,12 @@ export type PartyState = {
     attempts: number;
     coopWon?: boolean;
     mission: string | null;
-    reveals: { player: number; text: string }[];
+    reveals: {
+        player: number;
+        text: string;
+        canVote?: boolean;
+        result?: 'won' | 'missed' | 'undecided' | null;
+    }[];
     missions: boolean;
     finale: boolean;
     ready: number[];
@@ -265,8 +282,11 @@ export type MiniGameState = Omit<
     ChoiceGame,
     'type' | 'phase' | 'round' | 'me'
 > & {
-    type: 'mini_games';
-    settings: ChoiceGame['settings'] & { trials: MiniTrial[] };
+    type: 'mini_games' | 'confession';
+    settings: ChoiceGame['settings'] & {
+        trials: MiniTrial[];
+        intimacy?: 'light' | 'bold';
+    };
     phase: ChoiceGame['phase'] | 'observing' | 'writing' | 'waiting';
     round: Omit<ChoiceGame['round'], 'audio'> & {
         trial: MiniTrial;

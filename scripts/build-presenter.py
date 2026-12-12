@@ -1,4 +1,4 @@
-"""Render original Simon MP3 files named FR001.mp3 through FR600.mp3."""
+"""Render original Simon MP3 files named FR001.mp3 through FR700.mp3."""
 import argparse
 import array
 import hashlib
