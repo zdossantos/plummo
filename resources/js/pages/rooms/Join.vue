@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameSpotlight from '@/components/GameSpotlight.vue';
 import { gameName } from '@/lib/setup';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { provide, computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -109,6 +110,11 @@ const allReady = computed(() => {
         )
     );
 });
+const targetReached = computed(
+    () =>
+        room.value?.pointTarget != null &&
+        (room.value.ranking[0]?.score ?? 0) >= room.value.pointTarget,
+);
 const changed = ref(false);
 watch(
     () => room.value?.setupRevision,
@@ -281,6 +287,7 @@ watch(chief, (value) => {
                         .post('/join', { preserveState: false })
                 "
             >
+                <GameSpotlight type="social" class="welcome-star" />
                 <h1 class="text-4xl">{{ t('join_title') }}</h1>
                 <p>{{ t('phone_hint') }}</p>
                 <label for="room-code" class="font-bold">{{ t('code') }}</label>
@@ -508,10 +515,7 @@ watch(chief, (value) => {
                                     chief &&
                                     code &&
                                     (!game || game.exhausted) &&
-                                    (game?.exhausted ||
-                                        room?.pointTarget === null ||
-                                        (room?.ranking[0]?.score ?? 0) <
-                                            (room?.pointTarget ?? 0))
+                                    (game?.exhausted || !targetReached)
                                 "
                                 :key="game?.id ?? 0"
                                 :code="code"
@@ -547,6 +551,12 @@ watch(chief, (value) => {
                                     )
                                 "
                             >
+                                <template #modes
+                                    ><PartyLauncher
+                                        v-if="room && !game && !party"
+                                        :room="room"
+                                        :busy="busy || setupPending"
+                                /></template>
                                 <template #readiness>
                                     <GameReadiness
                                         v-if="room"
@@ -662,14 +672,18 @@ watch(chief, (value) => {
                             </div>
                             <div
                                 v-if="!game || me.status === 'waiting'"
-                                v-show="
-                                    !chief ||
-                                    (room?.pointTarget !== null &&
-                                        (room?.ranking[0]?.score ?? 0) >=
-                                            (room?.pointTarget ?? 0))
-                                "
+                                v-show="!chief || targetReached"
                                 class="game-panel justify-center"
                             >
+                                <GameSpotlight
+                                    v-if="
+                                        !chief &&
+                                        room?.gameSetup &&
+                                        me.status === 'connected'
+                                    "
+                                    :type="room.gameSetup.type"
+                                    :data-theme-game="room.gameSetup.type"
+                                />
                                 <h1 class="text-3xl">
                                     {{
                                         me.status === 'waiting'
@@ -747,7 +761,13 @@ watch(chief, (value) => {
                             </div>
 
                             <PartyLauncher
-                                v-if="chief && !game && room && !party"
+                                v-if="
+                                    chief &&
+                                    !game &&
+                                    room &&
+                                    !party &&
+                                    targetReached
+                                "
                                 :room="room"
                                 :busy="busy || setupPending"
                             />

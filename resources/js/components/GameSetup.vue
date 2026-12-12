@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import GameSpotlight from '@/components/GameSpotlight.vue';
 import { setupKey, stockIssue } from '@/lib/setup';
 import { computed, onMounted, ref, watch, onUnmounted } from 'vue';
 import {
+    ChevronsUpDown,
+    SlidersHorizontal,
     Cable,
     Speech,
     Brain,
@@ -65,6 +68,13 @@ const games = [
     { type: 'confession', label: 'confession_name', icon: Speech },
     { type: 'phrase', label: 'phrase_short', icon: MessageSquare },
 ] as const;
+const orderedGames = computed(() =>
+    [...games].sort(
+        (a, b) =>
+            Number(b.type === gameType.value) -
+            Number(a.type === gameType.value),
+    ),
+);
 const gameLabel = computed(() =>
     t(games.find((game) => game.type === gameType.value)!.label),
 );
@@ -438,7 +448,8 @@ onUnmounted(() => controller?.abort());
             </h2>
             <GameRules :type="gameType" :trials="activeTrials" />
         </div>
-        <div class="setup-main">
+        <div class="setup-main" :data-theme-game="gameType">
+            <GameSpotlight v-if="!configuring && !recover" :type="gameType" />
             <div
                 class="setup-fields"
                 :class="{ 'setup-summary': !configuring && !recover }"
@@ -456,16 +467,21 @@ onUnmounted(() => controller?.abort());
                             :disabled="recover"
                             @click="choosingGame = true"
                         >
-                            {{ gameLabel }}
+                            <component
+                                :is="
+                                    games.find((g) => g.type === gameType)?.icon
+                                "
+                            />{{ gameLabel }}<ChevronsUpDown />
                         </Button>
                     </label>
+                    <slot v-if="!recover" name="modes" />
                     <Button
                         v-if="!recover"
                         type="button"
                         variant="outline"
                         data-settings
                         @click="configure"
-                        >{{ t('setup_options') }}</Button
+                        ><SlidersHorizontal />{{ t('setup_options') }}</Button
                     ></template
                 >
                 <template v-if="recover || configuring">
@@ -842,8 +858,9 @@ onUnmounted(() => controller?.abort());
                 }}</DrawerDescription>
                 <div class="setup-game-grid">
                     <Button
-                        v-for="game in games"
+                        v-for="game in orderedGames"
                         :key="game.type"
+                        :data-theme-game="game.type"
                         type="button"
                         variant="outline"
                         :disabled="connectedPlayers < minimum(game.type)"

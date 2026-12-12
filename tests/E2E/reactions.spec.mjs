@@ -37,7 +37,6 @@ test('music opener blocks after TV reload and resumes with the same lineup', asy
     await expect
         .poll(async () => (await party.state()).room.audioReady)
         .toBe(true);
-    await host.getByTestId('other-modes').click();
     await host.getByTestId('party-open').click();
     await host.getByTestId('party-custom').click();
     await host.getByTestId('party-format').selectOption('nuit');

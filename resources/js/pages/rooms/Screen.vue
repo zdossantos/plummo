@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameSpotlight from '@/components/GameSpotlight.vue';
 import { gameName } from '@/lib/setup';
 import StudioStage from '@/components/StudioStage.vue';
 import MemoryStage from '@/components/MemoryStage.vue';
@@ -144,7 +145,13 @@ const inviting = computed(
                     <div
                         v-if="room && (players.length || !inviting)"
                         data-testid="screen-preparation"
+                        class="screen-preparation"
                     >
+                        <GameSpotlight
+                            v-if="room.gameSetup"
+                            :type="room.gameSetup.type"
+                            :data-theme-game="room.gameSetup.type"
+                        />
                         <p class="font-bold text-primary">
                             {{
                                 !inviting
