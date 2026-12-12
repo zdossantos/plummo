@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/zdossantos/plummo/compare/plummo-v0.14.0...plummo-v0.15.0) (2026-12-12)
+
+
+### Features
+
+* **party:** add La Connexion, live duels, encore votes and presenter reactions ([#122](https://github.com/zdossantos/plummo/issues/122)) ([14af747](https://github.com/zdossantos/plummo/commit/14af7472559df60786c9a64dee7818e17ef30352))
+
 ## [0.14.0](https://github.com/zdossantos/plummo/compare/plummo-v0.13.0...plummo-v0.14.0) (2026-12-12)
 
 
