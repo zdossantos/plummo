@@ -8,6 +8,7 @@ use App\Services\GameEngine;
 use App\Services\RoomService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -25,7 +26,7 @@ if ($argv[1] === 'new-session') {
         throw new RuntimeException('An isolated file cache is required.');
     }
     foreach (['room-traffic:', 'room-host:', 'room-join:'] as $prefix) {
-        Illuminate\Support\Facades\RateLimiter::clear($prefix.sha1('|127.0.0.1'));
+        RateLimiter::clear($prefix.sha1('|127.0.0.1'));
     }
     exit;
 }
