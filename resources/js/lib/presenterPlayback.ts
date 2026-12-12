@@ -1,3 +1,4 @@
+import { speechClock } from './presenterMouth';
 import type { Stage } from './presenterMemory';
 import variants from './presenterVariants.json';
 import type { PresenterEvent } from './presenterEvents';
@@ -181,7 +182,7 @@ export class PresenterVoice {
     private timeout?: ReturnType<typeof setTimeout>;
     constructor(
         private context: AudioContext,
-        private amplitude: (level: number) => void,
+        private articulate: (level: number, progress: number) => void,
         private ended: () => void,
     ) {}
 
@@ -210,7 +211,7 @@ export class PresenterVoice {
         this.gain = undefined;
         this.analyser = undefined;
         this.frame = undefined;
-        this.amplitude(0);
+        this.articulate(0, 0);
         this.ended();
     }
 
@@ -247,9 +248,16 @@ export class PresenterVoice {
             gain.gain.value = this.volume;
             analyser.fftSize = 2048;
             const samples = new Uint8Array(analyser.fftSize);
+            const progress = speechClock(
+                buffer.getChannelData(0),
+                buffer.sampleRate,
+            );
             const sample = () => {
                 analyser.getByteTimeDomainData(samples);
-                this.amplitude(jawOpening(samples));
+                this.articulate(
+                    jawOpening(samples),
+                    progress(this.context.currentTime - startedAt),
+                );
                 this.frame = requestAnimationFrame(sample);
             };
             source.buffer = buffer;
@@ -257,6 +265,7 @@ export class PresenterVoice {
             analyser.connect(gain);
             gain.connect(this.context.destination);
             source.onended = () => this.stop();
+            const startedAt = this.context.currentTime;
             source.start();
             this.source = source;
             sample();

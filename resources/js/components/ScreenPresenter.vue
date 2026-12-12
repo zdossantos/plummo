@@ -10,12 +10,13 @@ import {
 } from 'reka-ui';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
+import type { Mouth } from '@/lib/presenterMouth';
 import { presenterExpression } from '@/lib/presenterExpression';
 
 const props = defineProps<{
     line: string | null;
     lineId: string | null;
-    amplitude: number;
+    mouth: Mouth;
 }>();
 const levels = ['off', 'quiet', 'normal', 'wild'] as const;
 const level = defineModel<(typeof levels)[number]>('level', { required: true });
@@ -102,7 +103,7 @@ const expression = computed(() => presenterExpression(props.lineId));
             :motion="expression.motion"
             :motion-key="lineId ?? line"
             :accessories="['bow-tie', 'microphone']"
-            :style="{ '--jaw': 0.3 + amplitude * 1.05 }"
+            :style="{ '--lips': mouth.width, '--jaw': mouth.height }"
         />
         <p>{{ line }}</p>
     </div>
@@ -253,10 +254,10 @@ const expression = computed(() => presenterExpression(props.lineId));
     scale: 1.25 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .presenter-caption [data-plummo-part='mouth'] {
+    .presenter-caption [data-expression] [data-plummo-part='mouth'] {
         animation: none;
-        transform: scaleY(var(--jaw));
-        transition: transform 25ms linear;
+        transform: scale(var(--lips), var(--jaw));
+        transition: transform 45ms ease-out;
     }
 }
 @media (max-width: 760px) {

@@ -1,7 +1,8 @@
 import { usePage } from '@inertiajs/vue3';
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import type { SharedProps } from '@/types';
 import type { GameState, RoomState, Snapshot } from '@/types/rooms';
+import { closedMouth, frenchMouth } from '@/lib/presenterMouth';
 import { PresenterMemory } from '@/lib/presenterMemory';
 import { presenterAllowed, presenterEvents } from '@/lib/presenterEvents';
 import {
@@ -63,7 +64,8 @@ export function usePresenter(props: ScreenProps) {
     const volume = ref(preferences.volume);
     const line = ref<string | null>(null);
     const lineId = ref<string | null>(null);
-    const amplitude = ref(0);
+    const mouth = shallowRef(closedMouth);
+    let articulate = frenchMouth('');
     const available = ref(false);
     const hidden = ref(false);
     const controller = new AbortController();
@@ -81,7 +83,8 @@ export function usePresenter(props: ScreenProps) {
         if (page.props.locale !== 'fr') return;
         voice ??= new PresenterVoice(
             context,
-            (value) => (amplitude.value = value),
+            (amplitude, progress) =>
+                (mouth.value = articulate(progress, amplitude)),
             () => {
                 line.value = null;
                 lineId.value = null;
@@ -204,6 +207,7 @@ export function usePresenter(props: ScreenProps) {
                 observation.stage,
             );
             if (!cue) return;
+            articulate = frenchMouth(cue.text);
             void voice.play(cue.id, cue.windowMs).then((started) => {
                 if (!started || !voice?.busy) return;
                 history.played(cue.id, Date.now(), manifest[cue.id].durationMs);
@@ -213,5 +217,5 @@ export function usePresenter(props: ScreenProps) {
             });
         },
     );
-    return { line, lineId, amplitude, level, volume, available, unlock };
+    return { line, lineId, mouth, level, volume, available, unlock };
 }

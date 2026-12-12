@@ -36,9 +36,9 @@ test('opens a programme, introduces a game, celebrates reveal and podium once', 
     );
 });
 test('beats track the clock and spare blind tests and pauses', () => {
-    expect([38, 39, 40, 41, 42].map((now) => suspenseBeat(quiz, now))).toEqual([
-        0, 3, 2, 1, 0,
-    ]);
+    expect(
+        [33, 34, 38, 39, 40, 41, 42].map((now) => suspenseBeat(quiz, now)),
+    ).toEqual([0, 8, 4, 3, 2, 1, 0]);
     expect(suspenseBeat({ ...quiz, type: 'blind_test' } as GameState, 41)).toBe(
         0,
     );

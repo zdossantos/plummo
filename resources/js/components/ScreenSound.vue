@@ -3,6 +3,7 @@ import { computed, inject, onUnmounted, ref, watch } from 'vue';
 import { Volume2, VolumeX } from '@lucide/vue';
 import { useStudio } from '@/composables/useStudio';
 import { suspenseBeat } from '@/lib/studio';
+import PresenterWing from './PresenterWing.vue';
 import ScreenPresenter from '@/components/ScreenPresenter.vue';
 import { usePresenter } from '@/composables/usePresenter';
 import { playAudio } from '@/lib/audio';
@@ -31,12 +32,13 @@ const blocked = settings?.blocked ?? ref(false);
 const {
     line,
     lineId,
-    amplitude,
+    mouth,
     level,
     volume: voiceVolume,
     available,
     unlock,
 } = usePresenter(props);
+const wing = ref<InstanceType<typeof PresenterWing>>();
 let sound: Soundscape | undefined;
 const launches = new BonusLaunchTracker();
 let idle: ReturnType<typeof setTimeout> | undefined;
@@ -47,7 +49,13 @@ const blind = computed(
 );
 function updateVolume() {
     sound?.setVolume(
-        props.enabled && !props.closed ? props.volume : 0,
+        props.enabled &&
+            !props.closed &&
+            props.connected &&
+            !blocked.value &&
+            !['paused', 'resuming'].includes(props.game?.phase ?? '')
+            ? props.volume
+            : 0,
         blind.value || !!line.value,
     );
 }
@@ -105,7 +113,16 @@ function scheduleIdle() {
 }
 scheduleIdle();
 watch(
-    () => [props.enabled, props.volume, props.closed, blind.value, line.value],
+    () => [
+        props.enabled,
+        props.volume,
+        props.closed,
+        props.connected,
+        blocked.value,
+        props.game?.phase,
+        blind.value,
+        line.value,
+    ],
     updateVolume,
 );
 function studioEnabled() {
@@ -143,6 +160,7 @@ watch(
             props.serverNow,
             props.connected,
         );
+        wing.value?.impact(fresh);
         if (props.enabled && !props.closed)
             for (const event of fresh) sound?.prank(event.kind);
     },
@@ -155,6 +173,14 @@ onUnmounted(() => {
 });
 </script>
 <template>
+    <PresenterWing
+        v-if="room && !closed"
+        ref="wing"
+        :room="room"
+        :game="game"
+        :connected="connected"
+        :quiet="!line && level !== 'off'"
+    />
     <audio ref="media" src="/audio/plummo-ambiance.mp3" preload="auto" />
     <div v-if="!closed" class="sound-controls">
         <button
@@ -199,6 +225,6 @@ onUnmounted(() => {
         v-model:volume="voiceVolume"
         :line="line"
         :line-id="lineId"
-        :amplitude="amplitude"
+        :mouth="mouth"
     />
 </template>
