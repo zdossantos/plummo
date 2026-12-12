@@ -1,35 +1,91 @@
 import type { StudioCue } from './studio';
 
-// Short original stings. All nodes go through the existing effects gain so that
-// muting and voice ducking also apply to notes already scheduled.
+type Note = { midi: number; at: number; duration: number; velocity: number };
+
+// Syncopated answers to the C–E–G marimba figure in the 104 BPM room theme.
+// Offsets are in sixteenth notes. The clock uses seconds instead of beats.
+const motifs: Record<StudioCue, number[][]> = {
+    opening: [
+        [60, 0],
+        [72, 0],
+        [76, 1.5],
+        [79, 3],
+        [74, 5],
+        [76, 6],
+        [84, 6],
+    ],
+    game: [
+        [67, 0],
+        [72, 1],
+        [76, 1.5],
+        [79, 3],
+    ],
+    reveal: [
+        [79, 0],
+        [76, 1],
+        [72, 2.5],
+        [60, 2.5],
+    ],
+    podium: [
+        [60, 0],
+        [72, 0],
+        [76, 1],
+        [79, 2],
+        [81, 3.5],
+        [79, 5],
+        [84, 5],
+        [64, 5],
+    ],
+};
+
+export function studioScore(cue: StudioCue | number): Note[] {
+    if (typeof cue !== 'number')
+        return motifs[cue].map(([midi, step]) => ({
+            midi,
+            at: (step * 60) / (104 * 4),
+            duration: midi >= 79 ? 0.5 : 0.36,
+            velocity: midi < 67 ? 0.26 : 0.34,
+        }));
+    if (!Number.isInteger(cue) || cue < 1 || cue > 8) return [];
+    // A soft low pulse becomes a rising broken chord. The last beat stops
+    // short of the deadline, leaving a breath before the reveal.
+    const count = cue > 5 ? 1 : cue > 3 ? 2 : cue > 1 ? 3 : 4;
+    const root = [55, 55, 57, 57, 60, 62, 64, 67][8 - cue];
+    return [0, 7, 12, 7].slice(0, count).map((interval, index) => ({
+        midi: root + interval,
+        at: index * (count === 4 ? 0.19 : count === 3 ? 0.3 : 0.5),
+        duration: count > 2 ? 0.21 : 0.32,
+        velocity: (index === 0 ? 0.4 : 0.25) * (1 - (cue - 1) * 0.065),
+    }));
+}
+
 export function studioSound(
     context: AudioContext,
     output: GainNode,
     cue: StudioCue | number,
 ) {
     const start = context.currentTime;
-    const notes =
-        typeof cue === 'number'
-            ? [cue === 3 ? 220 : cue === 2 ? 277 : 330]
-            : {
-                  opening: [392, 523, 659, 784, 1047],
-                  game: [523, 784],
-                  reveal: [659, 988],
-                  podium: [392, 494, 587, 784, 988],
-              }[cue];
-    notes.forEach((hz, index) => {
-        const t = start + index * 0.13;
-        const oscillator = context.createOscillator();
-        const level = context.createGain();
-        oscillator.type = 'triangle';
-        oscillator.frequency.value = hz;
-        level.gain.setValueAtTime(0, t);
-        level.gain.linearRampToValueAtTime(0.42, t + 0.012);
-        level.gain.exponentialRampToValueAtTime(0.001, t + 0.31);
-        oscillator.connect(level).connect(output);
-        oscillator.start(t);
-        oscillator.stop(t + 0.32);
-    });
+    for (const { midi, at, duration, velocity } of studioScore(cue)) {
+        const t = start + at;
+        const frequency = 440 * 2 ** ((midi - 69) / 12);
+        // Wooden attack: the third partial dies before the round fundamental.
+        for (const harmonic of [1, 3]) {
+            const oscillator = context.createOscillator();
+            const level = context.createGain();
+            const end = t + (harmonic === 1 ? duration : 0.085);
+            oscillator.type = 'sine';
+            oscillator.frequency.value = frequency * harmonic;
+            level.gain.setValueAtTime(0, t);
+            level.gain.linearRampToValueAtTime(
+                velocity * (harmonic === 1 ? 1 : 0.23),
+                t + 0.006,
+            );
+            level.gain.exponentialRampToValueAtTime(0.0001, end);
+            oscillator.connect(level).connect(output);
+            oscillator.start(t);
+            oscillator.stop(end + 0.005);
+        }
+    }
     if (cue !== 'podium') return;
     // A small crowd of overlapping claps with a fast exponential decay.
     const rate = context.sampleRate;

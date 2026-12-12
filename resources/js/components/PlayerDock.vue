@@ -55,6 +55,7 @@ onUnmounted(() => clearTimeout(timer));
         <article
             v-for="player in room.players"
             :key="player.id"
+            :data-dock-player="player.id"
             class="player-character"
         >
             <p

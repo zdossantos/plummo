@@ -37,7 +37,7 @@ export function suspenseBeat(game: GameState | null, now: number) {
     )
         return 0;
     const remaining = Math.ceil(game.deadline - now);
-    return remaining > 0 && remaining <= 3 ? remaining : 0;
+    return remaining > 0 && remaining <= 8 ? remaining : 0;
 }
 export function podiumDelay(rank: number) {
     return Math.max(0, 3 - rank) * 320;

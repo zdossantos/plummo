@@ -171,6 +171,8 @@ test('one track at a time follows volume, amplitude and natural completion, even
     const frame = globalThis.requestAnimationFrame;
     const cancel = globalThis.cancelAnimationFrame;
     let amplitude = 0;
+    let progress = 0;
+    let sample: FrameRequestCallback = () => {};
     let ended = 0;
     let started = false;
     let canStart = false;
@@ -190,7 +192,12 @@ test('one track at a time follows volume, amplitude and natural completion, even
     };
     const context = {
         state: 'running',
-        decodeAudioData: async () => ({ duration: 1 }),
+        currentTime: 10,
+        decodeAudioData: async () => ({
+            duration: 1,
+            sampleRate: 1000,
+            getChannelData: () => new Float32Array(1000).fill(0.2),
+        }),
         createBufferSource: () => source,
         createGain: () => gain,
         createAnalyser: () => ({
@@ -203,11 +210,17 @@ test('one track at a time follows volume, amplitude and natural completion, even
     } as unknown as AudioContext;
     try {
         globalThis.fetch = (async () => new Response('audio')) as typeof fetch;
-        globalThis.requestAnimationFrame = () => 1;
+        globalThis.requestAnimationFrame = (callback) => {
+            sample = callback;
+            return 1;
+        };
         globalThis.cancelAnimationFrame = () => {};
         const voice = new PresenterVoice(
             context,
-            (value) => (amplitude = value),
+            (value, position) => {
+                amplitude = value;
+                progress = position;
+            },
             () => ended++,
         );
         voice.setVolume(0.7);
@@ -218,11 +231,16 @@ test('one track at a time follows volume, amplitude and natural completion, even
         expect(await voice.play('FR003', 5500)).toBeFalse();
         expect(gain.gain.value).toBe(0.7);
         expect(amplitude).toBe(0.5);
+        expect(progress).toBe(0);
+        Object.assign(context, { currentTime: 10.6 });
+        sample(0);
+        expect(progress).toBeCloseTo(0.6);
         voice.setVolume(0.2);
         expect(gain.gain.value).toBe(0.2);
         source.onended?.();
         expect(voice.busy).toBeFalse();
         expect(amplitude).toBe(0);
+        expect(progress).toBe(0);
         expect(ended).toBe(2);
     } finally {
         globalThis.fetch = original;

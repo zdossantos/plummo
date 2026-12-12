@@ -63,6 +63,9 @@ export class Soundscape {
     private context: AudioContext;
     private ambiance: GainNode;
     private voices: GainNode;
+    private themeMix: GainNode;
+    private motif?: GainNode;
+    private ducked = false;
     private music?: AudioBufferSourceNode;
     private loading?: Promise<void>;
     private closed = false;
@@ -75,7 +78,9 @@ export class Soundscape {
         this.voices = this.context.createGain();
         this.ambiance.gain.value = 0;
         this.voices.gain.value = 0;
-        this.ambiance.connect(this.context.destination);
+        this.themeMix = this.context.createGain();
+        this.ambiance.connect(this.themeMix);
+        this.themeMix.connect(this.context.destination);
         this.voices.connect(this.context.destination);
     }
     get audioContext() {
@@ -114,18 +119,21 @@ export class Soundscape {
         source.start();
         this.music = source;
     }
-    setVolume(volume: number, blind: boolean) {
+    setVolume(volume: number, ducked: boolean) {
         if (volume <= 0 && this.volume > 0) this.playbackGeneration++;
         this.volume = volume;
+        this.ducked = ducked;
+        if (ducked || volume <= 0) this.fadeMotif();
+        const attack = volume <= 0 ? 0.008 : ducked ? 0.04 : undefined;
         this.ambiance.gain.setTargetAtTime(
-            ambianceVolume(volume, blind),
+            ambianceVolume(volume, ducked),
             this.context.currentTime,
-            0.4,
+            attack ?? 0.4,
         );
         this.voices.gain.setTargetAtTime(
-            volume * (blind ? 0.01 : 0.09),
+            volume * (ducked ? 0.01 : 0.09),
             this.context.currentTime,
-            0.1,
+            attack ?? 0.1,
         );
     }
     private loadSample(file: string): Promise<AudioBuffer> {
@@ -171,10 +179,30 @@ export class Soundscape {
             // Missing audio remains silent; the next event can retry the request.
         }
     }
+    private fadeMotif() {
+        // Fade even scheduled notes permanently so an unmute can't revive an old cue.
+        this.motif?.gain.setTargetAtTime(0, this.context.currentTime, 0.008);
+        this.motif = undefined;
+    }
     studio(cue: StudioCue | number) {
-        if (this.closed || this.volume <= 0 || this.context.state !== 'running')
+        if (
+            this.closed ||
+            this.ducked ||
+            this.volume <= 0 ||
+            this.context.state !== 'running'
+        )
             return;
-        studioSound(this.context, this.voices, cue);
+        this.fadeMotif();
+        // The loop keeps its place. Each beat postpones the release, independently
+        // of master volume, so it cannot turn sound back on after a mute.
+        const now = this.context.currentTime;
+        const mix = this.themeMix.gain;
+        mix.cancelScheduledValues(now);
+        mix.setTargetAtTime(typeof cue === 'number' ? 0.25 : 0.4, now, 0.09);
+        mix.setTargetAtTime(1, now + (cue === 'podium' ? 1.8 : 1.1), 0.3);
+        this.motif = this.context.createGain();
+        this.motif.connect(this.voices);
+        studioSound(this.context, this.motif, cue);
     }
     chirp(seed = 0) {
         return this.sample(`/audio/sfx/select_00${(seed % 2) + 1}.mp3`);
