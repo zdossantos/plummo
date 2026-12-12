@@ -23,7 +23,7 @@ export default defineConfig({
         cwd: '../../public',
         env: { PHP_CLI_SERVER_WORKERS: '4' },
         command:
-            'php -d opcache.enable_cli=1 -S 127.0.0.1:' +
+            'php -d variables_order=EGPCS -d opcache.enable_cli=1 -S 127.0.0.1:' +
             port +
             ' ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
         url: baseURL + '/up',
