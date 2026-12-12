@@ -5,6 +5,88 @@ namespace App\Services;
 final class PartyAwards
 {
     /**
+     * Count public mini-game podiums. A missing result breaks a streak.
+     *
+     * @param  array<int,array<int,int>>  $games
+     * @param  list<int>  $eligible
+     * @return array{wins:int,seconds:int,streak:int,title:string}
+     */
+    public function personal(array $games, array $eligible, int $viewer): array
+    {
+        $wins = $seconds = $streak = $run = 0;
+        $allowed = array_flip($eligible);
+        $lateWin = false;
+        $roster = null;
+        $losses = 0;
+        foreach ($games as $podium) {
+            $scores = array_intersect_key($podium, $allowed);
+            ksort($scores);
+            $roster ??= array_keys($scores);
+            $valid = count($scores) >= 2 && isset($scores[$viewer]) && max($scores) > 0;
+            if (! $valid || $roster !== array_keys($scores)) {
+                $losses = -1;
+            } elseif ($wins === 0 && $losses >= 0 && $scores[$viewer] < max($scores)) {
+                $losses++;
+            }
+            if (! $valid || $scores[$viewer] <= 0) {
+                $run = 0;
+
+                continue;
+            }
+            $rank = 1 + count(array_filter($scores, static fn ($score) => $score > $scores[$viewer]));
+            if ($rank === 1) {
+                if ($wins === 0) {
+                    $lateWin = $losses >= 2;
+                }
+                $wins++;
+                $streak = max($streak, ++$run);
+            } else {
+                $run = 0;
+                if ($rank === 2) {
+                    $seconds++;
+                }
+            }
+        }
+        $title = match (true) {
+            $lateWin => 'diesel',
+            $streak >= 2 => 'streak',
+            $seconds >= 2 => 'silver',
+            $wins > 0 => 'winner',
+            default => 'team',
+        };
+
+        return compact('wins', 'seconds', 'streak', 'title');
+    }
+
+    /**
+     * @param  array<string,mixed>  $public
+     * @param  list<int>  $connected
+     * @return list<string>
+     */
+    public function distinctions(array $public, array $connected, int $viewer): array
+    {
+        if (! in_array($viewer, $connected, true)) {
+            return [];
+        }
+        $titles = [];
+        if (($public['duelStars'][$viewer] ?? 0) >= 2) {
+            $titles[] = 'star';
+        }
+        foreach (['tandem' => 'tandem', 'rivals' => 'rival'] as $key => $title) {
+            $pair = $public[$key] ?? [];
+            if (count(array_unique($pair)) === 2 && in_array($viewer, $pair, true) && ! array_diff($pair, $connected)) {
+                $titles[] = $title;
+            }
+        }
+        $oracle = array_intersect_key($public['oracle'] ?? [], array_flip($connected));
+        if ($oracle && ($oracle[$viewer] ?? 0) > 0 && $oracle[$viewer] === max($oracle)) {
+            $titles[] = 'oracle';
+        }
+
+        return $titles;
+    }
+
+    /**
      * Only the public scores, authors of successful bluffs and aggregate counts
      * survive a reveal. Never copy a round, a contribution or an individual vote.
      *

@@ -26,6 +26,12 @@ const oracles = computed(() =>
                 (props.party.oracle?.[a.id] ?? 0),
         ),
 );
+const duellists = computed(() =>
+    choices.value
+        .filter((p) => props.party.duelStars?.[p.id])
+        .map((p) => p.name + ' ×' + props.party.duelStars?.[p.id])
+        .join(' · '),
+);
 const leaders = computed(() => {
     const best = Math.max(0, ...Object.values(props.party.stars ?? {}));
     return best >= 2
@@ -41,7 +47,8 @@ const leaders = computed(() => {
         v-if="
             party.event ||
             party.outcome ||
-            (party.phase === 'awards' && (leaders || oracles.length))
+            (party.phase === 'awards' &&
+                (leaders || oracles.length || duellists))
         "
         class="extras"
         data-testid="party-extras"
@@ -95,6 +102,7 @@ const leaders = computed(() => {
                     })
                 }}
             </p>
+            <p v-if="duellists">{{ t('duel.stars', { names: duellists }) }}</p>
             <template v-if="oracles.length">
                 <strong><Trophy />{{ t('title') }}</strong>
                 <ol>

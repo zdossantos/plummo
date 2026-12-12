@@ -7,6 +7,7 @@ use App\Models\RoomPlayer;
 use App\Models\Tag;
 use App\Services\RoomService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 
 uses(DatabaseTransactions::class);
 beforeEach(fn () => $this->withCredentials());
@@ -124,9 +125,12 @@ it('runs the confirmed program through the ceremony and resets consent for the r
     }
     expect(Game::whereRoomId($room->id)->count())->toBe(count($p['program']));
     $body = compact('id') + ['action' => 'rematch', 'game_id' => end($p['game_ids'])];
+    $prepared = fn () => (int) DB::table('play_counts')->where('metric', 'encore_prepared')->sum('total');
+    $before = $prepared();
     $new = $call($tokens[0], $body)->assertOk()->assertJsonPath('room.party.ready', [])->json('room.party.id');
     expect($new)->not->toBe($id);
     $call($tokens[0], $body)->assertConflict();
+    expect($prepared() - $before)->toBe(1);
 })->with([['coop', 2], ['coop', 4], ['coop', 8], ['express', 3], ['express', 8]]);
 
 it('keeps quiz consent and target suspension across a change of chief and manual pause', function () {

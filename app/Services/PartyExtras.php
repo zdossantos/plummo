@@ -29,6 +29,7 @@ final class PartyExtras
         foreach (array_intersect_key($scores, $p['startScores']) as $id => $score) {
             $gains[$id] = $score - $p['startScores'][$id];
         }
+        $before = $p['startScores'];
         unset($p['startScores']);
         $best = max([0, ...array_values($gains)]);
         $winners = $best > 0 ? array_keys($gains, $best, true) : [];
@@ -66,7 +67,10 @@ final class PartyExtras
         if (($step === $last || ($step % 3 === 1 && $last - $step > 1)) && $p['program'][$step + 1] !== 'chain') {
             $p['event'] = 'oracle';
             $p['picks'] = [];
-        } elseif ($step % 2 === 0 && count($p['usedCues'] ?? []) < $limit) {
+        } elseif ($step % 3 === 0 && ! isset($p['outcome']) && count($p['duelKinds'] ?? []) < ($p['mood'] === 'chaos' ? 3 : 2)) {
+            (new PartyDuel)->schedule($p, $before, $scores);
+        }
+        if (! isset($p['duel']) && ! $p['event'] && $step % 2 === 0 && count($p['usedCues'] ?? []) < $limit) {
             $pool = match ($p['mood']) {
                 'family' => ['penguins', 'orchestra', 'statue', 'smile'],
                 'bonding' => ['smile', 'toast', 'twins', 'orchestra'],
@@ -85,6 +89,7 @@ final class PartyExtras
      * @param list<int> $connected */
     public function project(array &$p, ?int $viewer, array $connected): void
     {
+        (new PartyDuel)->project($p, $viewer, $connected);
         if (! isset($p['format'])) {
             return;
         }

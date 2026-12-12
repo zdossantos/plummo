@@ -14,11 +14,11 @@ class PartyProgram
 
     public const MOODS = [
         'chill' => ['drawing', 'quiz', 'chain', 'affinity'],
-        'friends' => ['confession', 'social', 'phrase', 'impostor', 'affinity'],
+        'friends' => ['connection', 'confession', 'social', 'phrase', 'impostor', 'affinity'],
         'chaos' => ['impostor', 'bluff', 'chain', 'tribunal'],
         'family' => ['drawing', 'chain', 'quiz'],
         'competition' => ['quiz', 'blind_test', 'bluff', 'tribunal'],
-        'bonding' => ['confession', 'affinity', 'social', 'drawing', 'chain'],
+        'bonding' => ['connection', 'confession', 'affinity', 'social', 'drawing', 'chain'],
     ];
 
     /** Reserve capacity, not the answers. Each game still draws from the live catalogue.
@@ -35,7 +35,7 @@ class PartyProgram
         }
         $remaining = [];
         foreach ($pool as $type) {
-            $capacity = $this->capacity($room, $count, $this->preset($type));
+            $capacity = $this->capacity($room, $count, $this->preset($type), $mood === 'family');
             if ($capacity > 0) {
                 $remaining[$type] = $capacity;
             }
@@ -96,12 +96,12 @@ class PartyProgram
     }
 
     /** @param array<string,mixed> $settings */
-    private function capacity(Room $room, int $count, array $settings): int
+    private function capacity(Room $room, int $count, array $settings, bool $family = false): int
     {
         $type = $settings['type'];
         $min = match ($type) {
             'quiz', 'blind_test', 'mini_games' => 1,
-            'drawing' => 2,
+            'drawing', 'connection' => 2,
             'impostor', 'chain' => 4,
             default => 3,
         };
@@ -111,7 +111,7 @@ class PartyProgram
         if ($type === 'mini_games') {
             return array_diff($settings['trials'], app(MiniGameScenes::class)->available($count)) === [] ? 1 : 0;
         }
-        if (in_array($type, ['chain', 'confession'], true)) {
+        if (in_array($type, ['chain', 'confession', 'connection'], true)) {
             return 1;
         }
         if ($type === 'blind_test') {
@@ -128,7 +128,7 @@ class PartyProgram
         if (! $enum) {
             return 0;
         }
-        $counts = app(RoomContentCatalog::class)->availability($room, $enum, $settings['packs']);
+        $counts = app(RoomContentCatalog::class)->availability($room, $enum, $settings['packs'], $family);
         $per = match ($type) {
             'drawing' => 3 * $count,
             'tribunal', 'affinity' => $count,
@@ -145,7 +145,7 @@ class PartyProgram
     /** @return list<string> */
     public function options(Room $room, int $count, string $last): array
     {
-        $types = ['mini_games', 'chain', 'confession', ...array_column(ContentType::cases(), 'value')];
+        $types = ['mini_games', 'chain', 'confession', 'connection', ...array_column(ContentType::cases(), 'value')];
         $possible = array_filter($types, fn (string $type) => $this->available($room, $count, $this->preset($type)));
 
         return array_values(count($possible) > 1 ? array_diff($possible, [$last]) : $possible);

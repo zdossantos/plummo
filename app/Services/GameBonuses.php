@@ -38,7 +38,7 @@ class GameBonuses
                 }
             }
         }
-        if ($status === 'active' && $state['phase'] === app(BonusCatalog::class)->phase($game->type) && (($state['number'] ?? 0) > ($old['number'] ?? 0) || (($old['phase'] ?? '') === 'selecting' || ($game->type === 'impostor' && ($old['phase'] ?? '') === 'preparing') || (in_array($game->type, MiniGames::TYPES, true) && in_array($old['phase'] ?? '', ['observing', 'writing'], true)) || ($game->type === 'tribunal' && ($old['phase'] ?? '') === 'speaking_second') || ($game->type === 'bluff' && ($old['phase'] ?? '') === 'presenting')))) {
+        if ($status === 'active' && $state['phase'] === app(BonusCatalog::class)->phase($game->type) && (($state['number'] ?? 0) > ($old['number'] ?? 0) || (($old['phase'] ?? '') === 'selecting' || ($game->type === 'impostor' && ($old['phase'] ?? '') === 'preparing') || ($state['phase'] === 'answer' && in_array($game->type, MiniGames::TYPES, true) && in_array($old['phase'] ?? '', ['observing', 'writing'], true)) || ($game->type === 'tribunal' && ($old['phase'] ?? '') === 'speaking_second') || ($game->type === 'bluff' && ($old['phase'] ?? '') === 'presenting')))) {
             $state = app(BonusClock::class)->start($game, $state, $bonus);
         }
         $now = app(GameEngine::class)->time();

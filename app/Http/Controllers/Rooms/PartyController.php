@@ -31,6 +31,8 @@ class PartyController
                 $data = $request->validate(['id' => 'nullable|uuid', 'game_id' => 'nullable|integer', 'mode' => 'sometimes|in:express,coop',
                     'format' => 'required_with:mood|prohibited_if:mode,coop|in:'.implode(',', array_keys(PartyProgram::FORMATS)),
                     'mood' => 'required_with:format|prohibited_if:mode,coop|in:'.implode(',', array_keys(PartyProgram::MOODS)),
+                    'option' => 'sometimes|string', 'stage' => 'required_if:action,duel|in:predict,play',
+                    'pick' => 'required_if:action,duel|integer|min:0',
                     'missions' => 'sometimes|boolean', 'owner' => 'sometimes|integer', 'verdict' => 'sometimes|in:yes,no,pass', 'finale' => 'sometimes|boolean', 'suspend_target' => 'sometimes|boolean']);
                 app(PartyService::class)->action($room, $player, $action, $data);
             }

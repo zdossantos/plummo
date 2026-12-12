@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class MiniGames
 {
-    public const TYPES = ['mini_games', 'confession'];
+    public const TYPES = ['mini_games', 'confession', 'connection'];
 
     /** @param array<string, mixed> $settings */
     public function start(Room $room, array $settings): Game
@@ -19,7 +19,12 @@ class MiniGames
             $settings = GameSetup::normalize($settings);
             $settings['trials'] = ['author'];
         }
-        $available = app(MiniGameScenes::class)->available($this->players($room)->count());
+        $count = $this->players($room)->count();
+        if ($settings['type'] === 'connection') {
+            $settings = GameSetup::normalize($settings);
+            $settings['trials'] = ['connection'];
+        }
+        $available = $this->available($settings['type'], $count);
         if (array_diff($settings['trials'], $available) !== []) {
             throw ValidationException::withMessages(['trials' => __('rooms.mini_unavailable')]);
         }
@@ -27,6 +32,16 @@ class MiniGames
         $this->next($room, $game);
 
         return $game;
+    }
+
+    /** @return list<string> */
+    private function available(string $type, int $count): array
+    {
+        if ($type === 'connection') {
+            return $count >= 2 ? ['connection'] : [];
+        }
+
+        return app(MiniGameScenes::class)->available($count);
     }
 
     /** @return Collection<int, RoomPlayer> */
@@ -37,8 +52,8 @@ class MiniGames
 
     private function next(Room $room, Game $game): void
     {
-        $players = $this->players($room)->modelKeys();
-        $available = array_values(array_intersect($game->settings['trials'], app(MiniGameScenes::class)->available(count($players))));
+        $players = array_values($this->players($room)->map(fn (RoomPlayer $player): int => $player->id)->all());
+        $available = array_values(array_intersect($game->settings['trials'], $this->available($game->type, count($players))));
         $state = $game->state;
         if ($available === []) {
             if (($state['phase'] ?? null) !== 'waiting') {
@@ -59,13 +74,15 @@ class MiniGames
             }
         }
         $trial = array_shift($bag);
-        $payload = app(MiniGameScenes::class)->generate($trial);
+        $payload = $game->type === 'connection'
+            ? app(ConnectionGame::class)->prepare($state, $game->settings['variant'], $players)
+            : app(MiniGameScenes::class)->generate($trial);
         if ($game->type === 'confession') {
             $payload['question'] = 'confession_'.$game->settings['intimacy'].'_'.random_int(1, 8);
         }
-        $phase = $trial === 'author' ? 'writing' : ($payload['observe'] > 0 ? 'observing' : 'answer');
+        $phase = in_array($trial, ['author', 'connection'], true) ? 'writing' : ($payload['observe'] > 0 ? 'observing' : 'answer');
         $duration = match ($phase) {
-            'writing' => 30, 'observing' => $payload['observe'], default => $game->settings['duration'],
+            'writing' => $game->type === 'connection' ? $game->settings['duration'] : 30, 'observing' => $payload['observe'], default => $game->settings['duration'],
         };
         $state = [...$state, 'scores' => $state['scores'] + array_fill_keys($players, 0), 'number' => $state['number'] + 1, 'bag' => $bag, 'trial' => $trial, 'excluded' => [], 'phase' => $phase, 'previous_phase' => $phase, 'remaining' => 0, 'manual_pause' => false, 'deadline' => app(GameEngine::class)->time() + $duration, 'round' => ['payload' => $payload, 'participants' => $players, 'answers' => [], 'awards' => [], 'drafts' => [], 'submitted' => [], 'author' => null]];
         app(GameEngine::class)->save($game, ['state' => $state]);
@@ -106,6 +123,11 @@ class MiniGames
         } elseif ($state['phase'] === 'writing') {
             $waiting = $this->players($room)->filter(fn ($p) => $this->eligible($p, $state) && ! isset($state['round']['submitted'][$p->id]));
             if ($waiting->isEmpty() || $state['deadline'] <= app(GameEngine::class)->time()) {
+                if ($game->type === 'connection') {
+                    $this->revealConnection($room, $game, $state);
+
+                    return $game;
+                }
                 $entries = array_filter($state['round']['drafts'], fn ($text) => trim($text) !== '');
                 if ($entries === []) {
                     $state['phase'] = 'reveal';
@@ -128,7 +150,7 @@ class MiniGames
         } elseif ($state['phase'] === 'reveal' && $state['deadline'] <= app(GameEngine::class)->time()) {
             if ($state['number'] >= ($state['total'] ?? $game->settings['rounds']) || ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target)) {
                 $state['phase'] = 'results';
-                if ($game->type === 'confession') {
+                if (in_array($game->type, ['confession', 'connection'], true)) {
                     unset($state['round']['text'],$state['queue']);
                     $state['round']['drafts'] = [];
                 }
@@ -165,7 +187,10 @@ class MiniGames
         $game = $this->current($room, $player, $id, $round, 'writing');
         $state = $game->state;
         abort_if(isset($state['round']['submitted'][$player->id]), 409);
-        abort_if($game->type === 'confession' && ! $submit, 422);
+        abort_if($game->type !== 'mini_games' && ! $submit, 422);
+        if ($game->type === 'connection' && trim($text) !== '' && (mb_strlen($text) > 32 || app(ConnectionGame::class)->key($text) === '')) {
+            throw ValidationException::withMessages(['text' => __('rooms.connection_format')]);
+        }
         $state['round']['drafts'][$player->id] = trim($text);
         if ($submit) {
             $state['round']['submitted'][$player->id] = true;
@@ -185,6 +210,22 @@ class MiniGames
         $state['round']['answers'][$player->id] = ['choice' => $choice, 'at' => app(GameEngine::class)->time()];
         app(GameEngine::class)->save($game, ['state' => $state]);
         $this->tick($room, $game);
+    }
+
+    /** @param array<string,mixed> $state */
+    private function revealConnection(Room $room, Game $game, array $state): void
+    {
+        $round = &$state['round'];
+        $payload = $round['payload'];
+        $round['awards'] = app(ConnectionGame::class)->awards($payload['variant'], $round['drafts'], $round['participants'], $payload['teams']);
+        foreach ($round['awards'] as $id => $points) {
+            $state['scores'][$id] += $points;
+            $room->players()->whereKey($id)->increment('score', $points);
+        }
+        $state['phase'] = 'reveal';
+        $state['deadline'] = app(GameEngine::class)->time() + 8;
+        app(PartyService::class)->scored($room, $game, $round);
+        app(GameEngine::class)->save($game, ['state' => $state]);
     }
 
     private function finish(Room $room, Game $game): void
@@ -236,6 +277,12 @@ class MiniGames
         }
         $scene = $screen && ($state['trial'] !== 'memory' || $phase === 'observing' || $revealed) ? $payload['scene'] : null;
 
-        return ['id' => $game->id, 'type' => $game->type, 'settings' => $game->settings, 'exhausted' => false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target, 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => ['number' => $state['number'], 'total' => $state['total'] ?? $game->settings['rounds'], 'trial' => $state['trial'], 'question' => $phase === 'observing' ? __('rooms.mini_observe_'.$state['trial']) : __('rooms.'.$payload['question'], $args), 'text' => $phase === 'writing' ? null : ($round['text'] ?? null), 'scene' => $scene, 'elapsed' => $elapsed, 'observeDuration' => $payload['observe'], 'scenePhase' => $phase, 'participants' => $state['trial'] === 'author' ? $round['participants'] : [], 'choices' => in_array($phase, ['observing', 'writing'], true) ? [] : array_map(fn ($value) => $this->label($payload['choiceKind'], $value), $payload['choices']), 'correct' => $revealed ? $payload['correct'] : null, 'answers' => $revealed ? array_map(fn ($answer) => $answer['choice'], $round['answers']) : [], 'awards' => $revealed ? $round['awards'] : []], 'me' => $me === null ? null : ['authorNumber' => ($index = array_search($me->id, array_values($round['participants']), true)) === false ? null : $index + 1, 'eligible' => $this->eligible($me, $state), 'draft' => $round['drafts'][$me->id] ?? '', 'submitted' => isset($round['submitted'][$me->id]), 'answered' => isset($round['answers'][$me->id]), 'choice' => $round['answers'][$me->id]['choice'] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
+        $connection = $game->type === 'connection' ? [
+            'variant' => $payload['variant'],
+            'teams' => $payload['teams'],
+            'responses' => $phase === 'reveal' && ($screen || $me?->connected()) ? $round['drafts'] : [],
+        ] : [];
+
+        return ['id' => $game->id, 'type' => $game->type, 'settings' => $game->settings, 'exhausted' => false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target, 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => [...$connection, 'number' => $state['number'], 'total' => $state['total'] ?? $game->settings['rounds'], 'trial' => $state['trial'], 'question' => $phase === 'observing' ? __('rooms.mini_observe_'.$state['trial']) : __('rooms.'.$payload['question'], $args), 'text' => $phase === 'writing' ? null : ($round['text'] ?? null), 'scene' => $scene, 'elapsed' => $elapsed, 'observeDuration' => $payload['observe'], 'scenePhase' => $phase, 'participants' => in_array($state['trial'], ['author', 'connection'], true) ? $round['participants'] : [], 'choices' => in_array($phase, ['observing', 'writing'], true) ? [] : array_map(fn ($value) => $this->label($payload['choiceKind'], $value), $payload['choices']), 'correct' => $revealed ? $payload['correct'] : null, 'answers' => $revealed ? array_map(fn ($answer) => $answer['choice'], $round['answers']) : [], 'awards' => $revealed ? $round['awards'] : []], 'me' => $me === null ? null : ['authorNumber' => ($index = array_search($me->id, array_values($round['participants']), true)) === false ? null : $index + 1, 'eligible' => $this->eligible($me, $state), 'draft' => $round['drafts'][$me->id] ?? '', 'submitted' => isset($round['submitted'][$me->id]), 'answered' => isset($round['answers'][$me->id]), 'choice' => $round['answers'][$me->id]['choice'] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
     }
 }

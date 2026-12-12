@@ -3,13 +3,13 @@ import { PresenterHistory } from '../../resources/js/lib/presenterPlayback';
 import texts from '../../lang/fr/presenter.json';
 import variants from '../../resources/js/lib/presenterVariants.json';
 
-test('700 unique lines and one anchor per historical variant', () => {
+test('770 unique lines and one anchor per historical variant', () => {
     const expected = Array.from(
-        { length: 700 },
+        { length: 770 },
         (_, i) => 'FR' + String(i + 1).padStart(3, '0'),
     );
     expect(Object.keys(texts)).toEqual(expected);
-    expect(new Set(Object.values(texts)).size).toBe(700);
+    expect(new Set(Object.values(texts)).size).toBe(770);
     expect(Object.values(variants).flat().sort()).toEqual(
         expected.slice(150, 600),
     );

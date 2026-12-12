@@ -325,6 +325,39 @@ test('two players share one cooperative meter across the quiz and mini-games', a
     await expect(tv.locator('.party-show h1')).toHaveText(
         wins >= 12 ? 'You beat Plummo!' : 'Plummo wins the challenge!',
     );
+    const guest = group.phones[1];
+    await expect(tv.getByTestId('personal-card')).toHaveCount(0);
+    await guest.getByTestId('personal-card').click();
+    await expect(guest.getByTestId('card-preview')).toContainText('Alex');
+    const [download] = await Promise.all([
+        guest.waitForEvent('download'),
+        guest.getByTestId('save-card').click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('Plummo-story.png');
+    expect(await download.failure()).toBeNull();
+    const vote = await clickAndRead(
+        guest,
+        guest.locator('[data-encore="last"]'),
+    );
+    expect(vote.room.party.poll.choice).toBe('last');
+    expect(vote.room.party).not.toHaveProperty('encoreVotes');
+    await guest.reload();
+    await expect(guest.locator('[data-encore="last"]')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+    );
+    await party.sync();
+    await expect(tv.locator('[data-total="last"]')).toContainText('1');
+    await expect(chief.getByTestId('encore-confirm')).toHaveCount(0);
+    await clickAndRead(chief, chief.locator('[data-encore="last"]'));
+    const next = await clickAndRead(chief, chief.getByTestId('encore-confirm'));
+    expect(next.room.party).toMatchObject({
+        phase: 'ready',
+        ready: [],
+        program: ['mini_games'],
+        single: true,
+    });
+    await expect(chief.getByTestId('party-start')).toBeDisabled();
     await clickAndRead(chief, chief.getByTestId('party-cancel'));
     await expect(chief.getByTestId('party-open')).toBeVisible();
     expect((await party.state()).room.party).toBeNull();

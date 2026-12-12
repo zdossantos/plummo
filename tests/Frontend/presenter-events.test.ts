@@ -350,3 +350,35 @@ test('confession reacts only to public phases and votes', () => {
     expect(ids(write, tv(game('confession', 'reveal')))).toContain('FR674');
     expect(ids(null, guess)).toEqual([]);
 });
+
+test('only reacts once to a new wave of applause in the lobby', () => {
+    const previous = tv();
+    const next = tv(
+        null,
+        trio.map((p) => ({ ...p, chat: { message: '👏', expiresAt: 105 } })),
+    );
+    expect(presenterEvents(previous, next)[0]?.ids).toContain('FR539');
+    expect(presenterEvents(next, next)).toEqual([]);
+});
+
+test('duel prompts stay off the timed round and silent challenge', () => {
+    const duel = (stage: string, twist = 'classic') =>
+        tv(null, trio, 100, {
+            phase: 'break',
+            id: 'a',
+            step: 0,
+            deadline: 107,
+            duel: { stage, kind: 'math', twist, pair: [1, 2] },
+        } as PartyState);
+    expect(presenterEvents(tv(), duel('predict'))[0]?.ids).toContain('FR719');
+    expect(presenterAllowed(duel('play'))).toBe(false);
+    expect(presenterEvents(tv(), duel('predict', 'silent'))).toEqual([]);
+    expect(presenterEvents(duel('predict'), duel('predict'))).toEqual([]);
+});
+test('connection introduces each rule and leaves individual submissions private', () => {
+    const round = (number: number) =>
+        tv(game('connection', 'writing', {}, { number, variant: 'original' }));
+    expect(presenterEvents(tv(), round(1))[0]?.ids).toContain('FR703');
+    expect(presenterEvents(round(1), round(1))).toEqual([]);
+    expect(presenterEvents(round(1), round(2))[0]?.ids).toContain('FR704');
+});

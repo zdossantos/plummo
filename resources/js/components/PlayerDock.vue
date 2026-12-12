@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue';
+import { ovation } from '@/lib/roomEnergy';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import BonusReception from '@/components/BonusReception.vue';
 import GamePlummoAvatar from '@/components/GamePlummoAvatar.vue';
 import { PlummoSnapshotBaseline } from '@/lib/plummo-motion';
@@ -13,6 +14,16 @@ const props = defineProps<{
     connected: boolean;
 }>();
 const { t } = useTranslations('rooms');
+const cheer = computed(() =>
+    !props.game || ['results', 'reveal'].includes(props.game.phase)
+        ? ovation(
+              props.room.players
+                  .filter((p) => p.status === 'connected')
+                  .map((p) => p.chat),
+              props.serverNow,
+          )
+        : null,
+);
 const gains = ref<Record<number, number>>({});
 let lastCelebrated = '';
 const baseline = new PlummoSnapshotBaseline();
@@ -57,6 +68,12 @@ onUnmounted(() => clearTimeout(timer));
             :key="player.id"
             :data-dock-player="player.id"
             class="player-character"
+            :class="{
+                'group-cheer':
+                    cheer &&
+                    player.chat?.message === cheer &&
+                    player.chat.expiresAt > serverNow,
+            }"
         >
             <p
                 v-if="player.chat && player.chat.expiresAt > serverNow"
@@ -136,6 +153,23 @@ onUnmounted(() => clearTimeout(timer));
     .chat-bubble,
     .points-rise {
         animation: none;
+    }
+}
+.group-cheer .chat-bubble {
+    font-size: 1.75rem;
+    box-shadow:
+        0 0 0 4px #ffc844,
+        0 6px 24px #ffae46aa;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .group-cheer .chat-bubble {
+        animation: cheer 0.4s ease-in-out 4 alternate;
+    }
+    @keyframes cheer {
+        to {
+            translate: 0 -10px;
+            rotate: 7deg;
+        }
     }
 }
 </style>

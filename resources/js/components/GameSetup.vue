@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, onUnmounted } from 'vue';
 import {
+    Cable,
     Speech,
     Brain,
     Music,
@@ -58,6 +59,7 @@ const games = [
     { type: 'blind_test', label: 'blind_name', icon: Music },
     { type: 'drawing', label: 'drawing_short', icon: Pencil },
     { type: 'mini_games', label: 'mini_name', icon: Shapes },
+    { type: 'connection', label: 'connection_name', icon: Cable },
     { type: 'confession', label: 'confession_name', icon: Speech },
     { type: 'phrase', label: 'phrase_short', icon: MessageSquare },
 ] as const;
@@ -101,8 +103,10 @@ const availability = ref<{ total: number; unseen: number } | null>(null);
 const gameType = ref<GameType>(
     props.initialType ?? props.initialSetup?.type ?? 'quiz',
 );
+const variant = ref(props.initialSetup?.variant ?? 'mixed');
 const intimacy = ref(props.initialSetup?.intimacy ?? 'light');
 const settings = ref({
+    connection: { rounds: 5, duration: 20 },
     confession: { rounds: 1, duration: 15 },
     social: { rounds: 5, duration: 15 },
     affinity: { rounds: 1, duration: 15 },
@@ -139,7 +143,7 @@ const connectedPlayers = computed(
     () => props.playerCount ?? fetchedPlayers.value,
 );
 function minimum(type: GameType) {
-    if (type === 'drawing') return 2;
+    if (type === 'drawing' || type === 'connection') return 2;
     if (type === 'impostor' || type === 'chain') return 4;
     return [
         'phrase',
@@ -156,9 +160,14 @@ const playableGames = computed(() =>
     games.filter((game) => connectedPlayers.value >= minimum(game.type)),
 );
 const labels = computed(() =>
-    ['social', 'affinity', 'impostor', 'chain', 'confession'].includes(
-        gameType.value,
-    )
+    [
+        'social',
+        'affinity',
+        'impostor',
+        'chain',
+        'confession',
+        'connection',
+    ].includes(gameType.value)
         ? {
               launch: gameType.value + '_name',
               available: 'tribunal_topics',
@@ -166,7 +175,10 @@ const labels = computed(() =>
                   gameType.value === 'affinity'
                       ? 'tribunal_tours'
                       : 'bluff_rounds',
-              duration: 'social_duration',
+              duration:
+                  gameType.value === 'connection'
+                      ? 'mini_duration'
+                      : 'social_duration',
               start: gameType.value + '_start',
           }
         : gameType.value === 'bluff'
@@ -249,7 +261,7 @@ const count = computed(
             : availability.value?.unseen) ?? 0,
 );
 const valid = computed(() =>
-    ['chain', 'confession'].includes(gameType.value)
+    ['chain', 'confession', 'connection'].includes(gameType.value)
         ? connectedPlayers.value >= minimum(gameType.value)
         : gameType.value === 'mini_games'
           ? connectedPlayers.value >= 1 && activeTrials.value.length > 0
@@ -328,6 +340,7 @@ watch(
 );
 const draft = computed<GameSetupState>(() => ({
     type: gameType.value,
+    ...(gameType.value === 'connection' ? { variant: variant.value } : {}),
     ...(gameType.value === 'confession' ? { intimacy: intimacy.value } : {}),
     ...(gameType.value === 'mini_games'
         ? { trials: activeTrials.value }
@@ -359,6 +372,7 @@ onUnmounted(() => controller?.abort());
         @submit.prevent="
             emit('start', {
                 type: gameType,
+                ...(gameType === 'connection' ? { variant } : {}),
                 ...(gameType === 'confession' ? { intimacy } : {}),
                 ...(gameType === 'mini_games'
                     ? { trials: activeTrials }
@@ -398,7 +412,11 @@ onUnmounted(() => controller?.abort());
                     </Button>
                 </label>
                 <div
-                    v-if="gameType !== 'chain' && gameType !== 'confession'"
+                    v-if="
+                        gameType !== 'chain' &&
+                        gameType !== 'confession' &&
+                        gameType !== 'connection'
+                    "
                     class="setup-pack-choice"
                 >
                     <span class="font-bold">{{
@@ -422,6 +440,31 @@ onUnmounted(() => controller?.abort());
                         }}</Button
                     >
                 </div>
+                <label
+                    v-if="gameType === 'connection'"
+                    class="setup-field font-bold"
+                >
+                    <span>{{ t('connection_variant') }}</span>
+                    <select
+                        v-model="variant"
+                        class="rounded-md border p-2"
+                        data-testid="connection-variant"
+                    >
+                        <option
+                            v-for="mode in [
+                                'mixed',
+                                'telepathy',
+                                'original',
+                                'duo',
+                                'unanimous',
+                            ]"
+                            :key="mode"
+                            :value="mode"
+                        >
+                            {{ t('connection_' + mode) }}
+                        </option>
+                    </select>
+                </label>
                 <template v-if="!recover && gameType !== 'chain'">
                     <label
                         v-if="gameType === 'confession'"
@@ -485,6 +528,7 @@ onUnmounted(() => controller?.abort());
                                 [
                                     'mini_games',
                                     'confession',
+                                    'connection',
                                     'tribunal',
                                     'social',
                                     'affinity',
@@ -510,9 +554,15 @@ onUnmounted(() => controller?.abort());
                                                   (duration + 4)) /
                                               60,
                                       )
-                                    : gameType === 'social'
+                                    : gameType === 'social' ||
+                                        gameType === 'connection'
                                       ? Math.ceil(
-                                            (rounds * (duration + 6)) / 60,
+                                            (rounds *
+                                                (duration +
+                                                    (gameType === 'connection'
+                                                        ? 8
+                                                        : 6))) /
+                                                60,
                                         )
                                       : gameType === 'affinity'
                                         ? Math.ceil(
@@ -587,7 +637,8 @@ onUnmounted(() => controller?.abort());
                     v-if="
                         gameType !== 'mini_games' &&
                         gameType !== 'chain' &&
-                        gameType !== 'confession'
+                        gameType !== 'confession' &&
+                        gameType !== 'connection'
                     "
                     class="flex gap-3 text-sm"
                     ><input v-model="repeats" type="checkbox" />{{

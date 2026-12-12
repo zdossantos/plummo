@@ -5,7 +5,15 @@ export type PartyAward = {
     total: number;
 };
 export type Personality = 'shy' | 'joker' | 'star';
+export type PersonalAward = {
+    title: string;
+    titles: string[];
+    wins: number;
+    seconds: number;
+    streak: number;
+};
 export type PartyMemories = {
+    personal?: PersonalAward;
     personalities?: Record<number, Personality>;
     owned?: { game_id: number; round: number }[];
     gameId?: number;

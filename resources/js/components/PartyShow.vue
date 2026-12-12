@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { needsSound } from '@/lib/roomEnergy';
 import { computed, inject } from 'vue';
 import { Check, Crown, Flag, Handshake, PartyPopper, Timer } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { podiumDelay } from '@/lib/studio';
+import PartyDuel from '@/components/PartyDuel.vue';
 import PartyExtras from '@/components/PartyExtras.vue';
+import PartyEncore from '@/components/PartyEncore.vue';
 import PartyCeremony from '@/components/PartyCeremony.vue';
 import PartyWheel from '@/components/PartyWheel.vue';
 import { useTranslations } from '@/composables/useTranslations';
@@ -21,6 +24,14 @@ const post = inject(postParty, undefined);
 const { t } = useTranslations('party');
 const players = computed(() =>
     props.room.players.filter((p) => p.status === 'connected'),
+);
+const { t: extras } = useTranslations('extras');
+const direct = computed(() => props.party.mode === 'duel');
+const rival = computed(() =>
+    players.value.find((p) => p.id === props.party.rivals?.[1]),
+);
+const accepted = computed(
+    () => !!rival.value && props.party.ready.includes(rival.value.id),
 );
 const chief = computed(() => props.me?.id === props.room.chiefId);
 const pending = computed(() =>
@@ -49,10 +60,21 @@ const countdown = computed(() =>
 const preparing = computed(() =>
     ['ready', 'waiting'].includes(props.party.phase),
 );
+const missingSound = computed(
+    () =>
+        preparing.value &&
+        needsSound(
+            props.party.program,
+            props.party.step,
+            props.room.audioReady,
+        ),
+);
 const coop = computed(() => props.party.mode === 'coop');
 const labels = computed(() =>
     props.party.program.map((game, i) =>
-        !coop.value && i === props.party.program.length - 1
+        !props.party.single &&
+        !coop.value &&
+        i === props.party.program.length - 1
             ? t(props.party.finale ? 'race' : 'wheel')
             : t('games.' + (props.party.trials?.[i] ?? game)),
     ),
@@ -113,7 +135,43 @@ const title = computed(() => {
             </template>
         </PartyWheel>
         <template v-else>
-            <div class="party-body">
+            <PartyDuel
+                v-if="party.phase === 'break' && party.duel"
+                :duel="party.duel"
+                :players="players"
+                :me="me"
+                :busy="busy"
+                :now="serverNow"
+                :seconds="countdown"
+            />
+            <div
+                v-else-if="direct"
+                class="party-body"
+                data-testid="duel-invitation"
+            >
+                <div class="intro">
+                    <div class="eyebrow">{{ extras('duel.direct') }}</div>
+                    <h1>{{ extras('duel.' + party.choice) }}</h1>
+                    <strong class="text-xl"
+                        >{{
+                            players.find((p) => p.id === party.rivals?.[0])
+                                ?.name
+                        }}
+                        {{ extras('duel.vs') }} {{ rival?.name }}</strong
+                    >
+                    <p>{{ extras('duel.intro') }}</p>
+                    <p role="status">
+                        {{
+                            accepted
+                                ? extras('duel.confirmed')
+                                : extras('duel.waitFor', {
+                                      name: rival?.name ?? '',
+                                  })
+                        }}
+                    </p>
+                </div>
+            </div>
+            <div v-else class="party-body">
                 <div class="intro">
                     <div class="eyebrow">
                         <Handshake v-if="coop" /><Flag
@@ -197,6 +255,14 @@ const title = computed(() => {
                             :me="me"
                             :busy="busy"
                         />
+                        <PartyEncore
+                            v-if="party.phase === 'awards' && party.poll"
+                            :party="party"
+                            :poll="party.poll"
+                            :room="room"
+                            :me="me"
+                            :busy="busy"
+                        />
                         <details v-if="me && shared.length">
                             <summary>{{ t('shared') }}</summary>
                             <p v-for="row in shared" :key="row.player">
@@ -209,6 +275,13 @@ const title = computed(() => {
                     </template>
                 </div>
                 <div v-if="preparing" class="checkin" aria-live="polite">
+                    <p
+                        v-if="missingSound"
+                        role="status"
+                        data-testid="party-sound-needed"
+                    >
+                        {{ t('sound_needed') }}
+                    </p>
                     <p>
                         {{
                             t('ready_count', {
@@ -291,11 +364,30 @@ const title = computed(() => {
                 </ol>
             </div>
             <div v-if="me" class="controls">
+                <template v-if="direct">
+                    <Button
+                        v-if="chief && preparing"
+                        data-testid="duel-start"
+                        :disabled="busy || !accepted"
+                        @click="post?.('start')"
+                        >{{ extras('duel.start') }}</Button
+                    >
+                    <Button
+                        v-else-if="preparing && me.id === rival?.id"
+                        data-testid="duel-accept"
+                        :disabled="busy || accepted"
+                        @click="post?.('ready')"
+                        >{{ extras('duel.accept') }}</Button
+                    >
+                </template>
                 <Button
-                    v-if="chief && preparing"
+                    v-else-if="chief && preparing"
                     data-testid="party-start"
                     :disabled="
-                        busy || !!pending.length || players.length < minimum
+                        busy ||
+                        missingSound ||
+                        !!pending.length ||
+                        players.length < minimum
                     "
                     @click="
                         post?.(party.phase === 'waiting' ? 'retry' : 'start')

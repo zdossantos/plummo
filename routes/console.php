@@ -62,3 +62,17 @@ Artisan::command('plummo:readiness', function () use ($schedulerHeartbeat): int 
 
     return 0;
 })->purpose('Check the game schema and the scheduler heartbeat in the shared cache');
+
+Artisan::command('plummo:stats {--days=30}', function () {
+    $days = max(1, min(365, (int) $this->option('days')));
+    $rows = DB::table('play_counts')->where('day', '>=', now()->subDays($days - 1)->toDateString())
+        ->selectRaw('metric, SUM(total) as total')->groupBy('metric')->orderBy('metric')->pluck('total', 'metric');
+    $this->table(['Indicateur', 'Total'], $rows->map(fn ($total, $name) => [$name, $total])->values()->all());
+    foreach (['duration_seconds' => 'Durée moyenne (s)', 'rounds' => 'Manches par salon'] as $name => $title) {
+        if ($rows->get('rooms_closed')) {
+            $this->line($title.' · '.round((int) $rows->get($name) / (int) $rows->get('rooms_closed'), 1));
+        }
+    }
+})->purpose('Afficher les compteurs agrégés de Plummo');
+
+Schedule::call(fn () => DB::table('play_counts')->where('day', '<', now()->subDays(364)->toDateString())->delete())->daily();

@@ -132,6 +132,7 @@ window.mountLayout = (game, phone = true) => {
 
 window.mountPreparation = (type, chief = true, failed = false) => {
     const setup = {
+        ...(type === 'connection' ? { variant: 'mixed' } : {}),
         type,
         packs: [1],
         trials: ['memory', 'hide', 'count', 'cups', 'author'],

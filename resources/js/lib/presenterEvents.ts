@@ -1,3 +1,4 @@
+import { ovation } from './roomEnergy';
 import { partyStandings } from './party';
 import type {
     BonusKind,
@@ -30,6 +31,9 @@ function debateVote(game: GameState) {
 // Screen snapshots only. No narration over music, spoken clues or debates.
 export function presenterAllowed({ me, room, game }: Snapshot): boolean {
     if (me) return false;
+    const duel = room.party?.duel;
+    if (duel && (duel.stage === 'play' || duel.twist === 'silent'))
+        return false;
     if (room.party && room.party.phase !== 'playing')
         return room.party.phase !== 'waiting';
     if (!game) return true;
@@ -153,6 +157,64 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
     const changed =
         prior?.id !== p.id || prior.step !== p.step || prior.phase !== p.phase;
     const now = current.serverTime;
+    if (p.duel) {
+        const d = p.duel;
+        if (
+            (!changed && prior?.duel?.stage === d.stage) ||
+            now === undefined ||
+            !p.deadline
+        )
+            return [];
+        const window = (p.deadline - now) * 1000;
+        if (d.stage === 'result')
+            return cue(
+                key + ':result',
+                d.winners?.length ? [728, 735] : [728],
+                window,
+            );
+        if (d.stage !== 'predict') return [];
+        const twists: Record<string, number> = {
+            fusion: 737,
+            crowd: 738,
+            double: 739,
+            gift: 740,
+            agent: 741,
+            bank: 742,
+            chaos: 743,
+        };
+        const kinds = {
+            reflex: 722,
+            math: 723,
+            memory: 724,
+            odd: 725,
+            bluff: 726,
+            focus: 727,
+        };
+        const lines = [kinds[d.kind]];
+        if (twists[d.twist]) lines.push(twists[d.twist]);
+        if (d.reason === 'close') lines.push(718);
+        if (d.reason === 'cross') lines.push(716, 717);
+        if (
+            d.twist !== 'crowd' &&
+            current.room.players.some(
+                (player) =>
+                    player.status === 'connected' &&
+                    !d.pair.includes(player.id),
+            )
+        )
+            lines.push(719, 720);
+        return cue(key + ':predict', lines, window);
+    }
+    if (p.phase === 'awards' && p.poll && !changed && prior?.poll) {
+        if (
+            p.poll.winner &&
+            p.poll.winner !== prior.poll.winner &&
+            p.poll.winner !== 'stop'
+        )
+            return cue(key + ':majority', [765, 766]);
+        if (p.poll.count > 0 && !prior.poll.count && !p.poll.winner)
+            return cue(key + ':poll', [762, 763, 764]);
+    }
     if (p.phase === 'wheel' && p.deadline !== null && now !== undefined) {
         // Express reserves two seconds after the wheel stops (PartyWheel.vue).
         const end = p.deadline - (p.mode === 'free' ? 0 : 2);
@@ -231,6 +293,7 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
         );
         return cue(key, [
             ...ceremony(p),
+            ...(p.poll ? [756, 757, 758, 759, 762, 763] : []),
             ...predictionResult(p),
             ...podium(table.map((row) => row.value)),
             131,
@@ -248,12 +311,18 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
 
 function intro(game: GameState) {
     if (game.type === 'mini_games' || game.type === 'confession') {
-        const line = { memory: 66, hide: 67, count: 68, cups: 69, author: 0 }[
-            game.round.trial
-        ];
+        const line = {
+            memory: 66,
+            hide: 67,
+            count: 68,
+            cups: 69,
+            author: 0,
+            connection: 0,
+        }[game.round.trial];
         return line ? [line, 70] : [];
     }
     const lines = {
+        connection: [],
         drawing: [47],
         social: [48, 49],
         quiz: [50, 51],
@@ -398,6 +467,25 @@ export function presenterEvents(
         (before !== undefined && now !== undefined && now < before)
     )
         return [];
+    if (!game && !room.party && !previous.game && !previous.room.party) {
+        const wave = (snapshot: Snapshot) =>
+            ovation(
+                snapshot.room.players
+                    .filter((p) => p.status === 'connected')
+                    .map((p) => p.chat),
+                snapshot.serverTime ?? 0,
+            );
+        const emoji = wave(current);
+        const lines: Record<string, number[]> = {
+            '👏': [539, 744, 745],
+            '😂': [746, 747],
+            '🔥': [748],
+            '❤️': [749],
+            '👀': [750],
+        };
+        if (emoji && lines[emoji] && wave(previous) !== emoji)
+            return cue(room.code + ':wave:' + now, lines[emoji], 5000);
+    }
     if (room.party && room.party.phase !== 'playing')
         return partyEvents(previous, current, room.party);
     if (
@@ -413,6 +501,36 @@ export function presenterEvents(
     const old = previous.game;
     const key = `${room.code}:game:${game.id}:${game.round.number}:`;
     const remaining = now === undefined ? 0 : (game.deadline - now) * 1000;
+    if (game.type === 'connection' && game.round.variant) {
+        const r = game.round;
+        if (
+            game.phase === 'writing' &&
+            (old?.id !== game.id || old.round.number !== r.number)
+        ) {
+            const lines = {
+                telepathy: [701, 702],
+                original: [703, 704],
+                unanimous: [707, 708],
+                duo: r.teams?.some((team) => team.length === 3)
+                    ? [711]
+                    : [705, 706],
+            };
+            return cue(key + 'rule', lines[game.round.variant], remaining);
+        }
+        if (
+            game.phase === 'reveal' &&
+            old?.id === game.id &&
+            old.phase === 'writing'
+        ) {
+            const replies = Object.values(r.responses ?? {});
+            if (
+                replies.length > 1 &&
+                replies.length === r.participants.length &&
+                new Set(replies).size === 1
+            )
+                return cue(key + 'same', [712, 713, 715], remaining);
+        }
+    }
     if (game.type === 'confession') {
         const r = game.round;
         if (old?.id !== game.id)
