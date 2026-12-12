@@ -1,6 +1,6 @@
-# Missions et pronostics · brouillon pour écoute
+# Missions et pronostics · prises validées
 
-25 propositions à valider avant génération. Grand écran français uniquement. Simon, +3 demi-tons, sans accélération. Aucun export ni crédit consommé. Les identifiants sont provisoires.
+25 textes validés et enregistrés. Grand écran français uniquement. Simon, +3 demi-tons, sans accélération. Exports privés hors Git.
 
 Une seule variante par occasion, seulement à la transition publique du plateau. La prise de mission, la saisie des pronostics et les bulletins restent silencieux. Ne citer ni nom ni mission. Laisser passer les dialogues et le podium. Respecter les silences du lecteur et le mode muet. Aucun rattrapage à la reconnexion.
 

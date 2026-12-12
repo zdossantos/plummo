@@ -98,7 +98,8 @@ final class PartyExtras
         if (isset($p['spotlight']) && ! isset($allowed[$p['spotlight']])) {
             unset($p['spotlight']);
         }
-        if (! empty($p['event'])) {
+        $halfway = $p['phase'] === 'break' && isset($p['interlude']) && ($p['step'] + 1) * 2 === count($p['program']);
+        if ($halfway || ! empty($p['event'])) {
             unset($p['interlude']);
         }
         if (isset($p['tandem']) && ($p['phase'] !== 'awards' || array_diff($p['tandem'], $connected))) {

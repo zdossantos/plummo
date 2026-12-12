@@ -1,6 +1,6 @@
 # Défis et mémoire du groupe
 
-Brouillons FR676 à FR700 pour Simon à +3 demi-tons. Une seule réplique au déclenchement si la scène est encore visible. Ne pas couper une voix en cours. Les consignes complètes restent à l’écran et les défis sont facultatifs. Pas de prénom synthétisé.
+Prises validées FR676 à FR700 pour Simon à +3 demi-tons. Une seule réplique au déclenchement si la scène est encore visible. Ne pas couper une voix en cours. Les consignes complètes restent à l’écran et les défis sont facultatifs. Pas de prénom synthétisé.
 
 | ID | Quand | Réplique |
 |---|---|---|

@@ -72,6 +72,8 @@ function lobby(previous: Snapshot, room: RoomState) {
         return cue(`${room.code}:back:${id}`, [20]);
     const lines = [11, 12, 13, 14, 15];
     if (here.length <= 3) lines.push(15 + here.length);
+    if (here.length === 3) lines.push(603);
+    if (here.length === 8) lines.push(604);
     return cue(`${room.code}:join:${id}`, lines);
 }
 
@@ -82,6 +84,67 @@ function podium(values: number[]) {
     return values.length >= 3
         ? [122, 123, 124, 125, 126, 129, 130]
         : [122, 123, 124, 125, 126];
+}
+
+const challenges: Record<string, number[]> = {
+    statue: [676, 677, 678],
+    orchestra: [679, 680, 681],
+    smile: [682, 683, 684],
+    toast: [685, 686, 687],
+    twins: [688, 689, 690],
+    penguins: [691, 692],
+    slow: [693, 694],
+    robot: [695, 696],
+    oracle: [641, 642, 643, 644],
+};
+function programme(p: PartyState) {
+    const formats = { apero: [605, 606], grande: [607, 608], nuit: [609, 610] };
+    const moods = {
+        chill: [611, 612],
+        friends: [613, 614],
+        chaos: [615, 616],
+        family: [617, 618],
+        competition: [619, 620],
+        bonding: [621, 622],
+    };
+    return [
+        ...(p.format ? formats[p.format] : []),
+        ...(p.mood ? moods[p.mood] : []),
+        ...(p.missions ? [626, 627, 628] : []),
+    ];
+}
+function predictionResult(p: PartyState) {
+    if (!p.outcome) return [];
+    return [p.outcome.length === 0 ? 647 : p.outcome.length === 1 ? 645 : 646];
+}
+function ceremony(p: PartyState) {
+    const best = Math.max(0, ...Object.values(p.oracle ?? {}));
+    const oracles = Object.values(p.oracle ?? {}).filter((v) => v === best);
+    const stars = Object.values(p.stars ?? {});
+    const max = Math.max(0, ...stars);
+    return [
+        ...(p.tandem
+            ? [697, 698]
+            : max > 1 && stars.filter((v) => v === max).length === 1
+              ? [699, 700]
+              : []),
+        ...(best ? (oracles.length === 1 ? [648, 649] : [650]) : []),
+    ];
+}
+function verdict(p: PartyState, prior?: PartyState | null) {
+    const current = p.reveals?.find((r) => !r.result) ?? p.reveals?.at(-1);
+    if (!current) return [];
+    const before =
+        prior?.phase === 'awards'
+            ? (prior.reveals?.find((r) => !r.result) ?? prior.reveals?.at(-1))
+            : null;
+    if (before?.player === current.player && before.result === current.result)
+        return [];
+    return current.result
+        ? { won: [635, 636, 637], missed: [638, 639], undecided: [640] }[
+              current.result
+          ]
+        : [632, 633, 634];
 }
 
 function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
@@ -110,16 +173,55 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
                 p.mode === 'free' ? 8000 : (p.deadline - now) * 1000,
             );
     }
+    if (p.phase === 'awards') {
+        const reaction = verdict(p, prior);
+        if (reaction.length)
+            return cue(
+                key +
+                    ':vote:' +
+                    p.reveals.length +
+                    ':' +
+                    p.reveals.filter((r) => r.result).length,
+                reaction,
+            );
+    }
     if (!changed) return [];
     if (p.phase === 'ready')
         return cue(
             key,
             prior?.phase === 'awards'
-                ? [142, 143]
-                : [21, 22, 23, 24, 25, 26, 27],
+                ? [
+                      142,
+                      143,
+                      ...(previous.room.players
+                          .map((x) => x.id)
+                          .sort()
+                          .join() ===
+                      current.room.players
+                          .map((x) => x.id)
+                          .sort()
+                          .join()
+                          ? [623, 624]
+                          : []),
+                  ]
+                : [...programme(p), 21, 22, 23, 24, 25, 26, 27],
         );
-    if (p.phase === 'break' && p.deadline !== null && now !== undefined)
-        return cue(key, [28, 29, 30], (p.deadline - now) * 1000);
+    if (p.phase === 'break' && p.deadline !== null && now !== undefined) {
+        const result = predictionResult(p);
+        const pause = p.event
+            ? challenges[p.event]
+            : !p.interlude &&
+                p.format &&
+                p.program.length >= 6 &&
+                p.step + 1 === p.program.length / 2
+              ? [625]
+              : [];
+        const special = [...(pause ?? []), ...result];
+        return [
+            ...cue(key, special, (p.deadline - now) * 1000),
+            ...cue(key + ':pause', [28, 29, 30], (p.deadline - now) * 1000),
+        ];
+    }
     if (p.phase === 'awards') {
         if (p.mode === 'coop')
             return cue(key, p.coopWon ? [134] : [131, 132, 133]);
@@ -128,6 +230,8 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
             p.finale ? p.race : p.scores,
         );
         return cue(key, [
+            ...ceremony(p),
+            ...predictionResult(p),
             ...podium(table.map((row) => row.value)),
             131,
             132,
@@ -286,7 +390,7 @@ export function presenterEvents(
     const { room, game, serverTime: now } = current;
     if (!previous)
         return !game && !room.party && !room.players.length
-            ? cue(room.code + ':welcome', [1, 2, 3, 4, 5, 6, 7, 8, 9])
+            ? cue(room.code + ':welcome', [1, 2, 3, 4, 5, 6, 7, 8, 9, 601, 602])
             : [];
     const before = previous.serverTime;
     if (
@@ -296,10 +400,86 @@ export function presenterEvents(
         return [];
     if (room.party && room.party.phase !== 'playing')
         return partyEvents(previous, current, room.party);
+    if (
+        !game &&
+        room.gameSetup?.type === 'confession' &&
+        previous.room.gameSetup?.type !== 'confession'
+    )
+        return cue(
+            room.code + ':confession:setup:' + room.setupRevision,
+            [651, 652, 653, 654, 655, 656],
+        );
     if (!game) return lobby(previous, room);
     const old = previous.game;
     const key = `${room.code}:game:${game.id}:${game.round.number}:`;
     const remaining = now === undefined ? 0 : (game.deadline - now) * 1000;
+    if (game.type === 'confession') {
+        const r = game.round;
+        if (old?.id !== game.id)
+            return game.phase === 'writing'
+                ? cue(
+                      key + 'intro',
+                      [
+                          657,
+                          658,
+                          659,
+                          ...(game.settings?.intimacy === 'bold'
+                              ? [662, 663]
+                              : [660, 661]),
+                      ],
+                      remaining,
+                  )
+                : [];
+        if (!presenterAllowed(previous) || old.phase === game.phase) return [];
+        if (game.phase === 'answer')
+            return cue(
+                key + 'guess',
+                r.number === 1
+                    ? [664, 665, 666]
+                    : r.number === r.total
+                      ? [669]
+                      : [667, 668],
+                remaining,
+            );
+        if (game.phase === 'reveal') {
+            if (old.phase === 'writing')
+                return cue(key + 'empty', [674], remaining);
+            const votes = Object.values(r.answers ?? {});
+            const right = votes.filter((v) => v === r.correct).length;
+            return cue(
+                key + 'vote',
+                !votes.length
+                    ? []
+                    : !right
+                      ? [670]
+                      : votes.length < 2
+                        ? []
+                        : right === votes.length
+                          ? [671]
+                          : right === 1
+                            ? [672]
+                            : [673],
+                remaining,
+            );
+        }
+        if (
+            game.phase === 'results' &&
+            old.type === 'confession' &&
+            old.round.text
+        )
+            return cue(key + 'results', [675]);
+        return [];
+    }
+    if (
+        room.party?.phase === 'playing' &&
+        room.party.id === previous.room.party?.id &&
+        room.party.reveals?.length === 1 &&
+        !previous.room.party?.reveals?.length &&
+        old?.id === game.id &&
+        old.phase === game.phase &&
+        game.phase !== 'results'
+    )
+        return cue(room.party.id + ':mission', [629, 630, 631], remaining);
     if (old?.id !== game.id) {
         if (
             game.round.number !== 1 ||

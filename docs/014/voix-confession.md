@@ -1,6 +1,6 @@
-# Confessionnal · brouillon pour écoute
+# Confessionnal · prises validées
 
-25 propositions à valider avant génération. Grand écran français uniquement. Simon, +3 demi-tons, sans accélération. Aucun export ni crédit consommé. Les identifiants sont provisoires.
+25 textes validés et enregistrés. Grand écran français uniquement. Simon, +3 demi-tons, sans accélération. Exports privés hors Git.
 
 Jouer une seule variante par occasion, sur une transition publique. Ton complice et doux. Les petites maladresses sont celles de Plummo. Ne jamais lire les confidences, citer une personne ou réagir à un passage individuel. Laisser le temps de lire et de discuter. Respecter le mode muet et les silences du lecteur. Aucun rattrapage à la reconnexion.
 

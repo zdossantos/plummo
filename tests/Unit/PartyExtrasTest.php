@@ -61,3 +61,16 @@ it('recalls a repeated shared win without exposing previous pairs or removed pla
     $e->project($p, null, [2, 3]);
     expect($p)->not->toHaveKeys(['pairs', 'tandem']);
 });
+
+it('reserves the halfway break for the host unless a challenge takes priority', function () {
+    $extras = new PartyExtras;
+    foreach ([6, 12] as $length) {
+        $p = ['phase' => 'break', 'format' => $length === 6 ? 'grande' : 'nuit', 'step' => intdiv($length, 2) - 1, 'program' => array_fill(0, $length, 'quiz'), 'interlude' => 'wave'];
+        $before = $p;
+        $before['step']--;
+        $extras->project($before, null, []);
+        expect($before['interlude'])->toBe('wave');
+        $extras->project($p, null, []);
+        expect($p)->not->toHaveKey('interlude');
+    }
+});

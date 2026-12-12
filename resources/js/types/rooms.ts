@@ -283,7 +283,10 @@ export type MiniGameState = Omit<
     'type' | 'phase' | 'round' | 'me'
 > & {
     type: 'mini_games' | 'confession';
-    settings: ChoiceGame['settings'] & { trials: MiniTrial[] };
+    settings: ChoiceGame['settings'] & {
+        trials: MiniTrial[];
+        intimacy?: 'light' | 'bold';
+    };
     phase: ChoiceGame['phase'] | 'observing' | 'writing' | 'waiting';
     round: Omit<ChoiceGame['round'], 'audio'> & {
         trial: MiniTrial;

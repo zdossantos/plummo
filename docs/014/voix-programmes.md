@@ -1,6 +1,6 @@
-# Programmes et accueil · brouillon pour écoute
+# Programmes et accueil · prises validées
 
-25 propositions à valider avant génération. Grand écran français uniquement. Simon, +3 demi-tons, sans accélération. Aucun export ni crédit consommé. Les identifiants sont provisoires.
+25 textes validés et enregistrés. Grand écran français uniquement. Simon, +3 demi-tons, sans accélération. Exports privés hors Git.
 
 Une seule variante par occasion, choisie parmi celles qui correspondent à la situation. À la publication du programme, préférer soit la durée, soit l’ambiance. Si c’est une revanche, une réplique de revanche suffit. Respecter les silences du lecteur, la désactivation du son et les dialogues de jeu. Aucun rattrapage à la reconnexion.
 
