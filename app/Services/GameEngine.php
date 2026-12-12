@@ -18,19 +18,29 @@ class GameEngine
     }
 
     /** @param array<string, mixed> $settings */
-    public function start(Room $room, array $settings): Game
+    public function start(Room $room, array $settings, bool $scheduled = false): Game
     {
         abort_if($this->active($room) !== null, 409);
         if ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target) {
             throw ValidationException::withMessages(['target' => __('rooms.target_reached')]);
         }
-        app(GameSetup::class)->requireReady($room, $settings);
+        if (! $scheduled) {
+            abort_if($room->party !== null, 409);
+            app(GameSetup::class)->requireReady($room, $settings);
+            app(PartyMemories::class)->forget($room, keepDrawing: true);
+        }
         app(GameSetup::class)->reset($room);
         if ($settings['type'] === 'drawing') {
             return app(DrawingGame::class)->start($room, $settings);
         }
         if ($settings['type'] === 'phrase') {
             return app(PhraseGame::class)->start($room, $settings);
+        }
+        if (in_array($settings['type'], SocialGame::TYPES, true)) {
+            return app(SocialGame::class)->start($room, $settings);
+        }
+        if ($settings['type'] === 'chain') {
+            return app(ChainGame::class)->start($room, $settings);
         }
         if ($settings['type'] === 'bluff') {
             return app(BluffGame::class)->start($room, $settings);
@@ -62,6 +72,10 @@ class GameEngine
     {
         if (isset($changes['state']) || isset($changes['status'])) {
             $changes['state'] = app(GameBonuses::class)->transition($game, $changes['state'] ?? $game->state, $changes['status'] ?? $game->status ?? 'active');
+            $history = app(PartyAwards::class)->record($game->type, $game->state['highlights'] ?? [], $changes['state']);
+            if ($history !== []) {
+                $changes['state']['highlights'] = $history;
+            }
         }
         $game->update($changes);
         if (config('broadcasting.default') !== 'null') {
@@ -71,7 +85,7 @@ class GameEngine
 
     private function nextRound(Room $room, Game $game): void
     {
-        $players = $room->players()->get()->filter(fn (RoomPlayer $player) => $player->connected())->modelKeys();
+        $players = $room->players()->get()->filter(fn (RoomPlayer $player) => $room->participating($player))->modelKeys();
         if ($players === []) {
             return;
         }
@@ -112,7 +126,7 @@ class GameEngine
             return null;
         }
         $state = $game->state;
-        $connected = $room->players()->get()->filter(fn (RoomPlayer $player) => $player->connected());
+        $connected = $room->players()->get()->filter(fn (RoomPlayer $player) => $room->participating($player));
         $blocked = $connected->isEmpty() || $room->screen_seen_at === null || $room->screen_seen_at->addSeconds(15)->lte(now());
         if ($blocked && $state['phase'] !== 'paused') {
             $state = $this->paused($state);
@@ -145,6 +159,12 @@ class GameEngine
         }
         if ($game->type === 'phrase') {
             return app(PhraseGame::class)->tick($room, $game);
+        }
+        if (in_array($game->type, SocialGame::TYPES, true)) {
+            return app(SocialGame::class)->tick($room, $game);
+        }
+        if ($game->type === 'chain') {
+            return app(ChainGame::class)->tick($room, $game);
         }
         if ($game->type === 'bluff') {
             return app(BluffGame::class)->tick($room, $game);
@@ -213,6 +233,11 @@ class GameEngine
     {
         $current = $this->active($room);
         abort_unless($current !== null && $current->id === $gameId && $current->state['number'] === $roundNumber, 409);
+        if (in_array($current->type, SocialGame::TYPES, true)) {
+            app(SocialGame::class)->answer($room, $player, $gameId, $roundNumber, $choice);
+
+            return;
+        }
         if ($current->type === 'mini_games') {
             app(MiniGames::class)->answer($room, $player, $gameId, $roundNumber, $choice);
 
@@ -244,6 +269,7 @@ class GameEngine
             }
             $rank += $tied->count();
         }
+        app(PartyService::class)->scored($room, $game, $state['round']);
         $state['phase'] = 'reveal';
         $state['deadline'] = $this->time() + 3;
         $this->save($game, ['state' => $state]);
@@ -314,11 +340,17 @@ class GameEngine
         if ($game->type === 'phrase') {
             return [...app(PhraseGame::class)->view($room, $game, $me), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
         }
+        if (in_array($game->type, SocialGame::TYPES, true)) {
+            return [...app(SocialGame::class)->view($room, $game, $screen ? null : $me), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
+        }
+        if ($game->type === 'chain') {
+            return [...app(ChainGame::class)->view($room, $game, $me, $screen), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
+        }
         if ($game->type === 'bluff') {
             return [...app(BluffGame::class)->view($room, $game, $me), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
         }
         if ($game->type === 'tribunal') {
-            return [...app(TribunalGame::class)->view($room, $game, $me), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
+            return [...app(TribunalGame::class)->view($room, $game, $me, $screen), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];
         }
         if ($game->type === 'mini_games') {
             return [...app(MiniGames::class)->view($room, $game, $me, $screen), 'bonuses' => app(GameBonuses::class)->view($game, $me, $screen)];

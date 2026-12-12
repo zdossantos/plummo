@@ -9,7 +9,8 @@ import {
 } from '@lucide/vue';
 import BonusEffects from '@/components/BonusEffects.vue';
 import { activeBonusEffects } from '@/lib/bonuses';
-import { computed, ref, watch } from 'vue';
+import { postParty } from '@/lib/party';
+import { computed, inject, ref, watch } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import DrawingBoard from '@/components/DrawingBoard.vue';
 import {
@@ -72,6 +73,15 @@ const artist = computed(
 const editable = computed(
     () => !!props.phone && props.game.me?.canDraw && props.connected !== false,
 );
+const post = inject(postParty);
+const memories = useTranslations('memories');
+const sharing = computed(() =>
+    props.room.memories?.owned?.some(
+        (item) =>
+            item.game_id === props.game.id &&
+            item.round === props.game.round.number,
+    ),
+);
 const canGuess = computed(() => !!props.phone && props.game.me?.canGuess);
 async function sendDrawingAction(
     action: string,
@@ -119,6 +129,26 @@ watch(
                 }}
             </h1>
             <div v-if="phone" class="grid gap-4">
+                <button
+                    v-if="post && game.me?.words.length"
+                    type="button"
+                    class="flex items-center gap-2 text-left text-sm font-bold"
+                    role="checkbox"
+                    :aria-checked="!!sharing"
+                    @click="
+                        post(sharing ? 'memory_revoke' : 'memory_share', {
+                            game_id: game.id,
+                            round: game.round.number,
+                        })
+                    "
+                >
+                    <span
+                        aria-hidden="true"
+                        class="grid size-6 shrink-0 place-items-center rounded-lg border-2 border-current"
+                        >{{ sharing ? '✓' : '' }}</span
+                    >
+                    {{ memories.t('consent') }}
+                </button>
                 <Button
                     v-for="(word, index) in game.me?.words"
                     :key="index"

@@ -4,6 +4,8 @@ Date : 7 octobre 2026.
 
 Ce document rassemble les décisions prises avec le porteur du projet. Il décrit le métier de la première version, sans choix de stack technique. Les suites de conception et les essais à effectuer sont regroupés à la fin.
 
+Les [règles de la Grande Soirée](soiree/regles.md) décrivent les nouveaux jeux, les confirmations, les scores et les souvenirs ajoutés depuis ce cadrage.
+
 ## 1. Concept et public
 
 Plummo est un site de mini-jeux pour les amis et les familles réunis dans une même pièce.

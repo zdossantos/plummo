@@ -1502,14 +1502,17 @@
     white-space: nowrap;
 }
 .setup-game-grid {
+    overflow-y: auto;
     flex: 1;
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: center;
+    align-content: safe center;
     gap: 16px 12px;
 }
 .setup-game-grid [data-slot='button'] {
+    white-space: normal;
+    line-height: 1.1;
     position: relative;
     flex-direction: column;
     height: auto;

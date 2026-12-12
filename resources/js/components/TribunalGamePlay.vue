@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Gavel, Mic, Check } from '@lucide/vue';
+import DrawingBoard from '@/components/DrawingBoard.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import AnswerTexture from '@/components/AnswerTexture.vue';
 import { Button } from '@/components/ui/button';
@@ -155,6 +156,12 @@ const voters = (index: number) =>
                     stroke-width="5"
                 />
             </svg>
+            <div v-if="!phone && game.round.exhibit" class="court-exhibit">
+                <DrawingBoard
+                    :strokes="game.round.exhibit.strokes"
+                    :canvas-height="game.round.exhibit.height"
+                />
+            </div>
             <div class="tribunal-cast">
                 <template v-for="index in [0, 1]" :key="index">
                     <div
@@ -334,6 +341,17 @@ const voters = (index: number) =>
     min-height: 0;
     container-type: size;
     isolation: isolate;
+}
+.court-exhibit {
+    position: absolute;
+    top: 8%;
+    width: 30%;
+    height: 72%;
+    display: flex;
+    flex-direction: column;
+    left: 35%;
+    rotate: -3deg;
+    filter: drop-shadow(0 6px 6px #25124b30);
 }
 .tribunal-scenery {
     position: absolute;

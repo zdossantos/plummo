@@ -21,6 +21,9 @@ class ContentImportPreview
             ContentType::BlindTest => ['titre', 'artiste', 'fichier_audio', 'tags'],
             ContentType::Drawing => ['mot', 'tags'],
             ContentType::Phrase => ['debut_phrase', 'tags'],
+            ContentType::Social => ['question', 'tags'],
+            ContentType::Affinity => ['question', 'reponse_a', 'reponse_b', 'reponse_c', 'reponse_d', 'tags'],
+            ContentType::Impostor => ['mot', 'autre', 'tags'],
             ContentType::Tribunal => ['sujet', 'tags'],
             ContentType::Bluff => ['question', 'reponse', 'format', 'tags'],
         };
@@ -69,6 +72,9 @@ class ContentImportPreview
                 ContentType::BlindTest => ['title' => $values['titre'], 'artist' => $values['artiste']],
                 ContentType::Drawing => ['word' => $values['mot']],
                 ContentType::Phrase => ['prompt' => $values['debut_phrase']],
+                ContentType::Social => ['question' => $values['question']],
+                ContentType::Affinity => ['question' => $values['question'], 'choices' => array_map(fn ($letter) => $values['reponse_'.$letter], ['a', 'b', 'c', 'd'])],
+                ContentType::Impostor => ['word' => $values['mot'], 'other' => $values['autre']],
                 ContentType::Tribunal => ['question' => $values['sujet']],
                 ContentType::Bluff => ['question' => $values['question'], 'answer' => $values['reponse'], 'format' => $values['format']],
             };

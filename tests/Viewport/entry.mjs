@@ -73,6 +73,16 @@ window.mountLayout = (game, phone = true) => {
                                             },
                                         ],
                                         players: [
+                                            ...Array.from(
+                                                { length: 6 },
+                                                (_, i) => ({
+                                                    id: i + 3,
+                                                    name:
+                                                        'Alexandre Plummo ' + i,
+                                                    color: 'violet',
+                                                    accessories: [],
+                                                }),
+                                            ),
                                             {
                                                 id: 1,
                                                 name: 'Camille',
@@ -125,7 +135,11 @@ window.mountPreparation = (type, chief = true, failed = false) => {
         type,
         packs: [1],
         trials: ['memory', 'hide', 'count', 'cups', 'author'],
-        rounds: ['drawing', 'phrase', 'tribunal'].includes(type) ? 1 : 5,
+        rounds: ['drawing', 'phrase', 'tribunal', 'affinity'].includes(type)
+            ? 1
+            : type === 'chain'
+              ? 4
+              : 5,
         duration: 30,
     };
     const players = Array.from({ length: 8 }, (_, i) => ({

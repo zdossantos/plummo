@@ -1,5 +1,13 @@
 export type ContentType =
-    'quiz' | 'blind_test' | 'drawing' | 'phrase' | 'tribunal' | 'bluff';
+    | 'quiz'
+    | 'blind_test'
+    | 'drawing'
+    | 'phrase'
+    | 'tribunal'
+    | 'bluff'
+    | 'social'
+    | 'affinity'
+    | 'impostor';
 export type Tag = {
     id: number;
     name: string;
@@ -18,6 +26,7 @@ export type Content = {
         artist?: string;
         audio_path?: string;
         word?: string;
+        other?: string;
         prompt?: string;
         answer?: string;
         format?: 'definition' | 'expression' | 'anecdote';
@@ -37,4 +46,7 @@ export const contentTypes: ContentType[] = [
     'phrase',
     'tribunal',
     'bluff',
+    'social',
+    'affinity',
+    'impostor',
 ];

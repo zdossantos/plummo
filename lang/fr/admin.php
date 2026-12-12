@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'impostor_distinct' => 'Choisis deux mots différents.',
+    'social' => 'Qui serait capable de… ?',
+    'affinity' => 'Tu me connais ?',
+    'impostor' => 'L’imposteur',
+    'other_word' => 'Mot voisin',
     'import_cell_type' => 'La colonne :column doit contenir du texte, pas une date ni un type de cellule complexe.',
     'imports' => 'Imports',
     'import_help' => 'Chargez un tableau, vérifiez les lignes puis confirmez leur ajout. Un aperçu expire après une heure.',

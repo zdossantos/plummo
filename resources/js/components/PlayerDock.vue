@@ -86,6 +86,7 @@ onUnmounted(() => clearTimeout(timer));
                     class="relative z-10"
                     :game="game"
                     :player="player"
+                    :personality="room.memories?.personalities?.[player.id]"
                     :connected="connected"
                 />
                 <p

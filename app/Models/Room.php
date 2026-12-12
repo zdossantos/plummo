@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
+ * @property array<string, mixed>|null $party
+ * @property array<string, mixed>|null $memories
  * @property CarbonImmutable|null $empty_since
  * @property CarbonImmutable|null $screen_seen_at
  */
@@ -23,11 +25,18 @@ class Room extends Model
 
     protected $attributes = ['entry_locked' => false, 'chat_enabled' => true];
 
-    protected $fillable = ['code', 'owner_id', 'empty_since', 'point_target', 'screen_seen_at', 'game_setup', 'setup_revision', 'entry_locked', 'chat_enabled'];
+    protected $fillable = ['code', 'owner_id', 'empty_since', 'point_target', 'screen_seen_at', 'game_setup', 'setup_revision', 'entry_locked', 'chat_enabled', 'party', 'memories'];
 
     protected function casts(): array
     {
-        return ['empty_since' => 'immutable_datetime', 'screen_seen_at' => 'immutable_datetime', 'point_target' => 'integer', 'game_setup' => 'array', 'setup_revision' => 'integer', 'entry_locked' => 'boolean', 'chat_enabled' => 'boolean'];
+        return ['empty_since' => 'immutable_datetime', 'screen_seen_at' => 'immutable_datetime', 'point_target' => 'integer', 'game_setup' => 'array', 'setup_revision' => 'integer', 'entry_locked' => 'boolean', 'party' => 'array', 'memories' => 'array', 'chat_enabled' => 'boolean'];
+    }
+
+    public function participating(RoomPlayer $player): bool
+    {
+        $party = $this->party;
+
+        return $player->connected() && (($party['phase'] ?? null) !== 'playing' || in_array($player->id, $party['ready'], true));
     }
 
     /** @return HasMany<RoomPlayer, $this> */

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PlayerAppearanceRequest;
 use App\Models\Room;
 use App\Services\GameEngine;
+use App\Services\PartyMemories;
 use App\Services\RoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,7 @@ class PlayerController extends Controller
     {
         return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
             $player = $this->rooms->requirePlayer($room, $request);
+            app(PartyMemories::class)->forget($room, $player->id);
             $player->update(['left_at' => now(), 'waiting' => false, 'ready_revision' => null]);
             app(GameEngine::class)->withdraw($room, $player);
             $this->rooms->refreshPresence($room);
@@ -120,6 +122,7 @@ class PlayerController extends Controller
                     'removed_at' => now(), 'left_at' => now(), 'waiting' => false, 'ready_revision' => null,
                     'chat_message' => null, 'chat_sent_at' => null,
                 ]);
+                app(PartyMemories::class)->forget($room, $target->id);
                 app(GameEngine::class)->withdraw($room, $target);
                 event(new RoomChanged($room->code));
             }

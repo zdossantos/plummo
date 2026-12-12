@@ -9,6 +9,10 @@ import {
     Shapes,
     Gavel,
     VenetianMask,
+    Users,
+    Heart,
+    Fingerprint,
+    GalleryHorizontalEnd,
 } from '@lucide/vue';
 import PagedList from '@/components/PagedList.vue';
 import TextReader from '@/components/TextReader.vue';
@@ -33,14 +37,7 @@ const props = defineProps<{
     playerCount?: number;
     audioReady?: boolean;
     initialPacks?: number[];
-    initialType?:
-        | 'quiz'
-        | 'blind_test'
-        | 'drawing'
-        | 'phrase'
-        | 'mini_games'
-        | 'tribunal'
-        | 'bluff';
+    initialType?: GameType;
 }>();
 const emit = defineEmits<{
     start: [settings: object];
@@ -50,6 +47,10 @@ const { t } = useTranslations('rooms');
 const choosingPacks = ref(false);
 const choosingGame = ref(false);
 const games = [
+    { type: 'social', label: 'social_name', icon: Users },
+    { type: 'affinity', label: 'affinity_name', icon: Heart },
+    { type: 'impostor', label: 'impostor_name', icon: Fingerprint },
+    { type: 'chain', label: 'chain_name', icon: GalleryHorizontalEnd },
     { type: 'bluff', label: 'bluff_name', icon: VenetianMask },
     { type: 'tribunal', label: 'tribunal_name', icon: Gavel },
     { type: 'quiz', label: 'quiz_name', icon: Brain },
@@ -99,6 +100,10 @@ const gameType = ref<GameType>(
     props.initialType ?? props.initialSetup?.type ?? 'quiz',
 );
 const settings = ref({
+    social: { rounds: 5, duration: 15 },
+    affinity: { rounds: 1, duration: 15 },
+    impostor: { rounds: 5, duration: 15 },
+    chain: { rounds: 4, duration: 30 },
     bluff: { rounds: 5, duration: 60 },
     tribunal: { rounds: 1, duration: 20 },
     mini_games: { rounds: 10, duration: 20 },
@@ -129,73 +134,83 @@ const fetchedPlayers = ref(0);
 const connectedPlayers = computed(
     () => props.playerCount ?? fetchedPlayers.value,
 );
+function minimum(type: GameType) {
+    if (type === 'drawing') return 2;
+    if (type === 'impostor' || type === 'chain') return 4;
+    return ['phrase', 'tribunal', 'bluff', 'social', 'affinity'].includes(type)
+        ? 3
+        : 1;
+}
 const playableGames = computed(() =>
-    games.filter(
-        (game) =>
-            connectedPlayers.value >=
-            (game.type === 'drawing'
-                ? 2
-                : ['phrase', 'tribunal', 'bluff'].includes(game.type)
-                  ? 3
-                  : 1),
-    ),
+    games.filter((game) => connectedPlayers.value >= minimum(game.type)),
 );
 const labels = computed(() =>
-    gameType.value === 'bluff'
+    ['social', 'affinity', 'impostor', 'chain'].includes(gameType.value)
         ? {
-              launch: 'launch_bluff',
-              available: 'available_bluffs',
-              count: 'bluff_rounds',
-              duration: 'bluff_duration',
-              start: 'start_bluff',
+              launch: gameType.value + '_name',
+              available: 'tribunal_topics',
+              count:
+                  gameType.value === 'affinity'
+                      ? 'tribunal_tours'
+                      : 'bluff_rounds',
+              duration: 'social_duration',
+              start: gameType.value + '_start',
           }
-        : gameType.value === 'tribunal'
+        : gameType.value === 'bluff'
           ? {
-                launch: 'launch_tribunal',
-                available: 'tribunal_topics',
-                count: 'tribunal_tours',
-                duration: 'tribunal_duration',
-                start: 'start_tribunal',
+                launch: 'launch_bluff',
+                available: 'available_bluffs',
+                count: 'bluff_rounds',
+                duration: 'bluff_duration',
+                start: 'start_bluff',
             }
-          : gameType.value === 'mini_games'
+          : gameType.value === 'tribunal'
             ? {
-                  launch: 'launch_mini',
-                  available: 'mini_selected',
-                  count: 'mini_count',
-                  duration: 'mini_duration',
-                  start: 'start_mini',
+                  launch: 'launch_tribunal',
+                  available: 'tribunal_topics',
+                  count: 'tribunal_tours',
+                  duration: 'tribunal_duration',
+                  start: 'start_tribunal',
               }
-            : gameType.value === 'phrase'
+            : gameType.value === 'mini_games'
               ? {
-                    launch: 'launch_phrase',
-                    available: 'available_phrases',
-                    count: 'phrase_tours',
-                    duration: 'phrase_duration',
-                    start: 'start_phrase',
+                    launch: 'launch_mini',
+                    available: 'mini_selected',
+                    count: 'mini_count',
+                    duration: 'mini_duration',
+                    start: 'start_mini',
                 }
-              : gameType.value === 'drawing'
+              : gameType.value === 'phrase'
                 ? {
-                      launch: 'launch_drawing',
-                      available: 'available_words',
-                      count: 'drawing_tours',
-                      duration: 'drawing_duration',
-                      start: 'start_drawing',
+                      launch: 'launch_phrase',
+                      available: 'available_phrases',
+                      count: 'phrase_tours',
+                      duration: 'phrase_duration',
+                      start: 'start_phrase',
                   }
-                : gameType.value === 'quiz'
+                : gameType.value === 'drawing'
                   ? {
-                        launch: 'launch_quiz',
-                        available: 'available_questions',
-                        count: 'question_count',
-                        duration: 'answer_duration',
-                        start: 'start_game',
+                        launch: 'launch_drawing',
+                        available: 'available_words',
+                        count: 'drawing_tours',
+                        duration: 'drawing_duration',
+                        start: 'start_drawing',
                     }
-                  : {
-                        launch: 'launch_blind',
-                        available: 'available_clips',
-                        count: 'clip_count',
-                        duration: 'clip_duration',
-                        start: 'start_blind',
-                    },
+                  : gameType.value === 'quiz'
+                    ? {
+                          launch: 'launch_quiz',
+                          available: 'available_questions',
+                          count: 'question_count',
+                          duration: 'answer_duration',
+                          start: 'start_game',
+                      }
+                    : {
+                          launch: 'launch_blind',
+                          available: 'available_clips',
+                          count: 'clip_count',
+                          duration: 'clip_duration',
+                          start: 'start_blind',
+                      },
 );
 const required = computed(() =>
     gameType.value === 'drawing'
@@ -204,7 +219,7 @@ const required = computed(() =>
             : connectedPlayers.value * rounds.value * 3
         : props.recover || repeats.value
           ? 1
-          : gameType.value === 'tribunal'
+          : gameType.value === 'tribunal' || gameType.value === 'affinity'
             ? connectedPlayers.value * rounds.value
             : rounds.value,
 );
@@ -221,21 +236,19 @@ const count = computed(
             : availability.value?.unseen) ?? 0,
 );
 const valid = computed(() =>
-    gameType.value === 'mini_games'
-        ? connectedPlayers.value >= 1 && activeTrials.value.length > 0
-        : !!availability.value &&
-          (gameType.value !== 'blind_test' ||
-              (distinctSongs.value ?? 0) >= 8) &&
-          (gameType.value !== 'drawing' ||
-              props.recover ||
-              connectedPlayers.value >= 2) &&
-          (!['phrase', 'tribunal', 'bluff'].includes(gameType.value) ||
-              props.recover ||
-              connectedPlayers.value >= 3) &&
-          count.value >= required.value &&
-          (gameType.value !== 'blind_test' ||
-              props.recover ||
-              props.audioReady === true),
+    gameType.value === 'chain'
+        ? connectedPlayers.value >= 4
+        : gameType.value === 'mini_games'
+          ? connectedPlayers.value >= 1 && activeTrials.value.length > 0
+          : !!availability.value &&
+            (gameType.value !== 'blind_test' ||
+                (distinctSongs.value ?? 0) >= 8) &&
+            (props.recover ||
+                connectedPlayers.value >= minimum(gameType.value)) &&
+            count.value >= required.value &&
+            (gameType.value !== 'blind_test' ||
+                props.recover ||
+                props.audioReady === true),
 );
 async function load() {
     controller?.abort();
@@ -304,7 +317,10 @@ const draft = computed<GameSetupState>(() => ({
     type: gameType.value,
     ...(gameType.value === 'mini_games'
         ? { trials: activeTrials.value }
-        : { packs: selected.value, allow_repeats: repeats.value }),
+        : {
+              packs: selected.value,
+              allow_repeats: gameType.value !== 'chain' && repeats.value,
+          }),
     rounds: rounds.value,
     duration: duration.value,
     bonuses: bonuses.value && connectedPlayers.value > 1,
@@ -331,7 +347,10 @@ onUnmounted(() => controller?.abort());
                 type: gameType,
                 ...(gameType === 'mini_games'
                     ? { trials: activeTrials }
-                    : { packs: selected, allow_repeats: repeats }),
+                    : {
+                          packs: selected,
+                          allow_repeats: gameType !== 'chain' && repeats,
+                      }),
                 rounds,
                 duration,
                 ...(!recover
@@ -363,7 +382,7 @@ onUnmounted(() => controller?.abort());
                         {{ gameLabel }}
                     </Button>
                 </label>
-                <div class="setup-pack-choice">
+                <div v-if="gameType !== 'chain'" class="setup-pack-choice">
                     <span class="font-bold">{{
                         t(
                             gameType === 'mini_games'
@@ -385,7 +404,7 @@ onUnmounted(() => controller?.abort());
                         }}</Button
                     >
                 </div>
-                <template v-if="!recover">
+                <template v-if="!recover && gameType !== 'chain'">
                     <label class="setup-field font-bold"
                         ><span>{{ t(labels.count) }}</span
                         ><input
@@ -393,16 +412,22 @@ onUnmounted(() => controller?.abort());
                             v-model.number="rounds"
                             type="number"
                             :min="
-                                ['drawing', 'phrase', 'tribunal'].includes(
-                                    gameType,
-                                )
+                                [
+                                    'drawing',
+                                    'phrase',
+                                    'tribunal',
+                                    'affinity',
+                                ].includes(gameType)
                                     ? 1
                                     : 5
                             "
                             :max="
-                                ['drawing', 'phrase', 'tribunal'].includes(
-                                    gameType,
-                                )
+                                [
+                                    'drawing',
+                                    'phrase',
+                                    'tribunal',
+                                    'affinity',
+                                ].includes(gameType)
                                     ? 5
                                     : 30
                             "
@@ -422,7 +447,13 @@ onUnmounted(() => controller?.abort());
                                     : 10
                             "
                             :max="
-                                ['mini_games', 'tribunal'].includes(gameType)
+                                [
+                                    'mini_games',
+                                    'tribunal',
+                                    'social',
+                                    'affinity',
+                                    'impostor',
+                                ].includes(gameType)
                                     ? 60
                                     : 150
                             "
@@ -436,35 +467,61 @@ onUnmounted(() => controller?.abort());
                     {{
                         t('estimated_minutes', {
                             count:
-                                gameType === 'tribunal'
-                                    ? Math.ceil(
-                                          (rounds *
-                                              connectedPlayers *
-                                              (41 + 2 * duration)) /
-                                              60,
-                                      )
-                                    : Math.ceil(
-                                          (rounds *
-                                              (gameType === 'drawing'
-                                                  ? connectedPlayers
-                                                  : 1) *
-                                              (duration +
-                                                  (gameType === 'bluff'
-                                                      ? (connectedPlayers + 1) *
-                                                            3 +
-                                                        33
-                                                      : gameType === 'phrase'
-                                                        ? connectedPlayers *
-                                                              12 +
-                                                          33
-                                                        : gameType === 'drawing'
-                                                          ? 18
-                                                          : gameType ===
-                                                              'mini_games'
-                                                            ? 34
-                                                            : 3))) /
-                                              60,
-                                      ),
+                                gameType === 'social'
+                                    ? Math.ceil((rounds * (duration + 6)) / 60)
+                                    : gameType === 'affinity'
+                                      ? Math.ceil(
+                                            (rounds *
+                                                connectedPlayers *
+                                                (2 * duration + 6)) /
+                                                60,
+                                        )
+                                      : gameType === 'impostor'
+                                        ? Math.ceil(
+                                              (rounds *
+                                                  (8 * connectedPlayers +
+                                                      duration +
+                                                      6)) /
+                                                  60,
+                                          )
+                                        : gameType === 'chain'
+                                          ? Math.ceil(
+                                                (rounds * duration +
+                                                    connectedPlayers * 8) /
+                                                    60,
+                                            )
+                                          : gameType === 'tribunal'
+                                            ? Math.ceil(
+                                                  (rounds *
+                                                      connectedPlayers *
+                                                      (41 + 2 * duration)) /
+                                                      60,
+                                              )
+                                            : Math.ceil(
+                                                  (rounds *
+                                                      (gameType === 'drawing'
+                                                          ? connectedPlayers
+                                                          : 1) *
+                                                      (duration +
+                                                          (gameType === 'bluff'
+                                                              ? (connectedPlayers +
+                                                                    1) *
+                                                                    3 +
+                                                                33
+                                                              : gameType ===
+                                                                  'phrase'
+                                                                ? connectedPlayers *
+                                                                      12 +
+                                                                  33
+                                                                : gameType ===
+                                                                    'drawing'
+                                                                  ? 18
+                                                                  : gameType ===
+                                                                      'mini_games'
+                                                                    ? 34
+                                                                    : 3))) /
+                                                      60,
+                                              ),
                         })
                     }}
                 </p>
@@ -481,7 +538,7 @@ onUnmounted(() => controller?.abort());
                     }}
                 </p>
                 <label
-                    v-if="gameType !== 'mini_games'"
+                    v-if="gameType !== 'mini_games' && gameType !== 'chain'"
                     class="flex gap-3 text-sm"
                     ><input v-model="repeats" type="checkbox" />{{
                         t('allow_repeats')

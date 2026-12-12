@@ -5,9 +5,11 @@ use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\PackController;
 use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Rooms\BonusController;
+use App\Http\Controllers\Rooms\ChainController;
 use App\Http\Controllers\Rooms\ChatController;
 use App\Http\Controllers\Rooms\DrawingController;
 use App\Http\Controllers\Rooms\GameController;
+use App\Http\Controllers\Rooms\PartyController;
 use App\Http\Controllers\Rooms\PhraseController;
 use App\Http\Controllers\Rooms\PlayerController;
 use App\Http\Controllers\Rooms\RoomController;
@@ -32,6 +34,8 @@ Route::post('/join', [RoomController::class, 'find'])->middleware('throttle:30,1
 Route::get('/join/{code}', [RoomController::class, 'joinPage'])->name('rooms.join');
 Route::get('/screen/{code}', [RoomController::class, 'screen'])->name('rooms.screen');
 Route::prefix('rooms/{code}')->middleware('throttle:900,1,room-traffic:')->group(function (): void {
+    Route::post('chain', ChainController::class);
+    Route::post('party', PartyController::class);
     Route::post('screen-presence', [RoomController::class, 'screenPresence']);
     Route::post('broadcast-auth', [RoomController::class, 'broadcastAuth']);
     Route::get('games/{game}/rounds/{round}/audio', [GameController::class, 'audio'])->whereNumber(['game', 'round']);

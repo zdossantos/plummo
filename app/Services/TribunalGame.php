@@ -30,6 +30,8 @@ class TribunalGame
         $game = Game::create(['room_id' => $room->id, 'type' => 'tribunal', 'settings' => $settings, 'state' => ['scores' => [], 'number' => 0, 'tour' => 0, 'queue' => []]]);
         $this->next($room, $game);
 
+        app(PartyMemories::class)->assignDebate($room, $game);
+
         return $game;
     }
 
@@ -144,6 +146,7 @@ class TribunalGame
                 $this->finish($room, $game);
             }
         } elseif ($phase === 'reveal' && $state['deadline'] <= app(GameEngine::class)->time()) {
+            app(PartyMemories::class)->closeDebate($room, $game);
             if ($room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target) {
                 $state['phase'] = 'results';
                 app(GameEngine::class)->save($game, ['state' => $state, 'status' => 'finished']);
@@ -193,8 +196,9 @@ class TribunalGame
     }
 
     /** @return array<string, mixed> */
-    public function view(Room $room, Game $game, ?RoomPlayer $me): array
+    public function view(Room $room, Game $game, ?RoomPlayer $me, bool $screen = false): array
     {
+        $exhibit = app(PartyMemories::class)->exhibit($room, $game);
         $state = $game->state;
         $round = $state['round'];
         $phase = in_array($state['phase'], ['paused', 'resuming'], true) ? $state['previous_phase'] : $state['phase'];
@@ -204,6 +208,6 @@ class TribunalGame
         $eligible = $me !== null && $this->eligible($me, $state);
         $camp = $me === null ? false : array_search($me->id, $round['advocates'], true);
 
-        return ['id' => $game->id, 'type' => 'tribunal', 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target, 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => ['number' => $state['number'], 'total' => $state['number'] + count($state['queue']), 'tour' => $state['tour'], 'tours' => $game->settings['rounds'], 'question' => $round['question'] ?? __('tribunal.topics.'.$round['topic']), 'advocates' => $round['advocates'], 'speakerId' => $speaker, 'votes' => $revealed && ! $round['canceled'] ? $round['votes'] : [], 'counts' => $revealed && ! $round['canceled'] ? $counts : [], 'awards' => $revealed ? $round['awards'] : [], 'canceled' => $round['canceled']], 'me' => $me === null ? null : ['eligible' => $eligible, 'camp' => $camp === false ? null : $camp, 'canSpeak' => $eligible && $speaker === $me->id && $state['phase'] === $phase, 'canVote' => $eligible && $camp === false && $state['phase'] === 'voting', 'answered' => isset($round['votes'][$me->id]), 'choice' => $round['votes'][$me->id] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
+        return ['id' => $game->id, 'type' => 'tribunal', 'settings' => $game->settings, 'exhausted' => $state['exhausted'] ?? false, 'targetReached' => $game->status === 'finished' && $room->point_target !== null && (int) $room->players()->max('score') >= $room->point_target, 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => ['number' => $state['number'], 'total' => $state['number'] + count($state['queue']), 'tour' => $state['tour'], 'tours' => $game->settings['rounds'], 'exhibit' => $screen && $exhibit ? ['strokes' => $exhibit['strokes'], 'height' => $exhibit['height']] : null, 'question' => $exhibit ? __('memories.exhibit', ['word' => $exhibit['word']]) : ($round['question'] ?? __('tribunal.topics.'.$round['topic'])), 'advocates' => $round['advocates'], 'speakerId' => $speaker, 'votes' => $revealed && ! $round['canceled'] ? $round['votes'] : [], 'counts' => $revealed && ! $round['canceled'] ? $counts : [], 'awards' => $revealed ? $round['awards'] : [], 'canceled' => $round['canceled']], 'me' => $me === null ? null : ['eligible' => $eligible, 'camp' => $camp === false ? null : $camp, 'canSpeak' => $eligible && $speaker === $me->id && $state['phase'] === $phase, 'canVote' => $eligible && $camp === false && $state['phase'] === 'voting', 'answered' => isset($round['votes'][$me->id]), 'choice' => $round['votes'][$me->id] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
     }
 }

@@ -1,3 +1,4 @@
+import type { PartyMemories } from '@/types/memories';
 export type BonusKind =
     | 'bolt'
     | 'dice'
@@ -66,7 +67,11 @@ export type GameType =
     | 'phrase'
     | 'mini_games'
     | 'tribunal'
-    | 'bluff';
+    | 'bluff'
+    | 'social'
+    | 'affinity'
+    | 'impostor'
+    | 'chain';
 export type GameSetupState = {
     type: GameType;
     packs?: number[];
@@ -86,7 +91,29 @@ export type Player = {
     chat: { message: string; expiresAt: number } | null;
     status: 'connected' | 'disconnected' | 'waiting' | 'left';
 };
+export type PartyState = {
+    id: string;
+    mode: 'free' | 'express' | 'coop';
+    phase: 'wheel' | 'ready' | 'playing' | 'break' | 'awards' | 'waiting';
+    options: string[];
+    choice: string | null;
+    deadline: number | null;
+    step: number;
+    program: string[];
+    scores: Record<number, number>;
+    race: Record<number, number>;
+    wins: number;
+    attempts: number;
+    coopWon?: boolean;
+    mission: string | null;
+    reveals: { player: number; text: string }[];
+    missions: boolean;
+    finale: boolean;
+    ready: number[];
+};
 export type RoomState = {
+    memories?: PartyMemories;
+    party?: PartyState | null;
     entryLocked: boolean;
     chatEnabled: boolean;
     gameSetup?: GameSetupState | null;
@@ -278,6 +305,7 @@ export type TribunalGameState = Omit<
         tours: number;
         question: string;
         advocates: [number, number];
+        exhibit?: { strokes: Stroke[]; height: number } | null;
         speakerId: number | null;
         votes: Record<number, number>;
         counts: number[];
@@ -334,7 +362,75 @@ export type BluffGameState = Omit<
         points: number | null;
     } | null;
 };
+export type SocialGameState = Omit<
+    ChoiceGame,
+    'type' | 'phase' | 'round' | 'me'
+> & {
+    type: 'social' | 'affinity' | 'impostor';
+    phase:
+        | 'preparing'
+        | 'selecting'
+        | 'voting'
+        | 'reveal'
+        | 'results'
+        | 'paused'
+        | 'resuming'
+        | 'waiting';
+    round: {
+        number: number;
+        total: number;
+        question: string;
+        candidates: (number | null)[];
+        choices: string[];
+        subject: number | null;
+        solution: number | null;
+        impostor: number | null;
+        words: string[];
+        totals: Record<number, number>;
+        winners: number[];
+        canceled: boolean;
+        awards: Record<number, number>;
+    };
+    me: {
+        eligible: boolean;
+        answered: boolean;
+        canVote: boolean;
+        word: string | null;
+        points: number | null;
+    } | null;
+};
+export type ChainEntry = { text: string | null; strokes: number[][][] };
+export type ChainGameState = Omit<
+    ChoiceGame,
+    'type' | 'phase' | 'me' | 'round'
+> & {
+    type: 'chain';
+    phase:
+        | 'writing'
+        | 'drawing'
+        | 'answer'
+        | 'reveal'
+        | 'results'
+        | 'paused'
+        | 'resuming';
+    me: {
+        eligible: boolean;
+        submitted: boolean;
+        answered: boolean;
+        previous: ChainEntry | null;
+    } | null;
+    round: {
+        number: number;
+        total: number;
+        participants: number[];
+        index: number;
+        entries: (ChainEntry & { player: number })[];
+        awards: Record<number, number>;
+    };
+};
 export type GameState =
+    | ChainGameState
+    | SocialGameState
     | ChoiceGame
     | DrawingGameState
     | PhraseGameState

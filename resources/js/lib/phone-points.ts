@@ -9,7 +9,7 @@ export class PhonePointsTracker {
 
     observe(game: GameState | null, connected = true): number | null {
         const state = this.baseline.observe(game, connected);
-        if (state === 'waiting' || !game) return null;
+        if (state === 'waiting' || !game || game.type === 'chain') return null;
         const context = `${game.id}:${game.round.number}`;
         const points = Math.max(0, game.me?.points ?? 0);
         const gain = points - this.previous;

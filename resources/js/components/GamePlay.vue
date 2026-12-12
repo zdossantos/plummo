@@ -7,6 +7,8 @@ import TextReader from '@/components/TextReader.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import GameWinners from '@/components/GameWinners.vue';
 import PhrasePlay from '@/components/PhrasePlay.vue';
+import ChainGamePlay from '@/components/ChainGamePlay.vue';
+import SocialGamePlay from '@/components/SocialGamePlay.vue';
 import BluffGamePlay from '@/components/BluffGamePlay.vue';
 import TribunalGamePlay from '@/components/TribunalGamePlay.vue';
 import MiniGamePlay from '@/components/MiniGamePlay.vue';
@@ -28,6 +30,7 @@ const props = defineProps<{
     connected?: boolean;
     sendDrawing?: DrawingSender;
     sendPhrase?: DrawingSender;
+    sendChain?: DrawingSender;
     sendMini?: DrawingSender;
     sendTribunal?: DrawingSender;
     sendBluff?: DrawingSender;
@@ -144,19 +147,24 @@ const ranking = computed(() => {
             <p>
                 {{
                     t(
-                        game.type === 'bluff'
-                            ? 'bluff_round'
-                            : game.type === 'tribunal'
-                              ? 'tribunal_round'
-                              : game.type === 'phrase'
-                                ? 'phrase_round'
-                                : game.type === 'drawing'
-                                  ? 'drawing_round'
-                                  : game.type === 'mini_games'
-                                    ? 'mini_round'
-                                    : game.type === 'quiz'
-                                      ? 'quiz_round'
-                                      : 'blind_round',
+                        game.type === 'social' ||
+                            game.type === 'affinity' ||
+                            game.type === 'impostor' ||
+                            game.type === 'chain'
+                            ? game.type + '_round'
+                            : game.type === 'bluff'
+                              ? 'bluff_round'
+                              : game.type === 'tribunal'
+                                ? 'tribunal_round'
+                                : game.type === 'phrase'
+                                  ? 'phrase_round'
+                                  : game.type === 'drawing'
+                                    ? 'drawing_round'
+                                    : game.type === 'mini_games'
+                                      ? 'mini_round'
+                                      : game.type === 'quiz'
+                                        ? 'quiz_round'
+                                        : 'blind_round',
                         {
                             number:
                                 game.type === 'drawing'
@@ -213,6 +221,16 @@ const ranking = computed(() => {
                 ['answer', 'reveal'].includes(game.phase) && connected !== false
             "
         />
+        <ChainGamePlay
+            v-if="game.type === 'chain' && game.phase !== 'results'"
+            v-show="game.phase !== 'paused' && game.phase !== 'resuming'"
+            :game="game"
+            :room="room"
+            :phone="phone"
+            :busy="busy"
+            :connected="connected"
+            :send="sendChain"
+        />
         <PhrasePlay
             v-if="
                 game.type === 'phrase' &&
@@ -242,47 +260,54 @@ const ranking = computed(() => {
             }}</strong>
         </div>
         <template v-else-if="game.phase === 'results'">
-            <h1 class="text-2xl">{{ t('game_results') }}</h1>
-            <p
-                v-if="ranking.filter((p) => p.rank === 1).length === 1"
-                class="results-congratulations text-summary"
-            >
-                {{
-                    t('game_winners', {
-                        names: ranking
-                            .filter((p) => p.rank === 1)
-                            .map((p) => p.name)
-                            .join(', '),
-                    })
-                }}
-            </p>
-            <GameWinners
-                :winners="ranking.slice(0, 3)"
-                :motion-key="`${game.id}:results`"
-            />
-            <p v-if="game.targetReached" class="text-sm">
-                {{ t('session_results') }}
-            </p>
-            <PagedList
-                v-if="phone && ranking.length > 3"
-                :items="ranking.slice(3)"
-                :row-height="40"
-            >
-                <template #default="{ item: player }">
-                    <div class="results-row flex items-center gap-2 font-bold">
-                        <PlummoAvatar
-                            :color="player.color"
-                            :accessories="player.accessories"
-                            :label="player.name"
-                            class="w-7 shrink-0"
-                        />
-                        <span class="text-summary"
-                            >{{ player.rank }} · {{ player.name }}</span
+            <h1 v-if="game.type === 'chain'" class="my-auto text-2xl">
+                {{ t('chain_finished') }}
+            </h1>
+            <template v-else>
+                <h1 class="text-2xl">{{ t('game_results') }}</h1>
+                <p
+                    v-if="ranking.filter((p) => p.rank === 1).length === 1"
+                    class="results-congratulations text-summary"
+                >
+                    {{
+                        t('game_winners', {
+                            names: ranking
+                                .filter((p) => p.rank === 1)
+                                .map((p) => p.name)
+                                .join(', '),
+                        })
+                    }}
+                </p>
+                <GameWinners
+                    :winners="ranking.slice(0, 3)"
+                    :motion-key="`${game.id}:results`"
+                />
+                <p v-if="game.targetReached" class="text-sm">
+                    {{ t('session_results') }}
+                </p>
+                <PagedList
+                    v-if="phone && ranking.length > 3"
+                    :items="ranking.slice(3)"
+                    :row-height="40"
+                >
+                    <template #default="{ item: player }">
+                        <div
+                            class="results-row flex items-center gap-2 font-bold"
                         >
-                        <span>{{ player.score }} {{ t('score') }}</span>
-                    </div>
-                </template>
-            </PagedList>
+                            <PlummoAvatar
+                                :color="player.color"
+                                :accessories="player.accessories"
+                                :label="player.name"
+                                class="w-7 shrink-0"
+                            />
+                            <span class="text-summary"
+                                >{{ player.rank }} · {{ player.name }}</span
+                            >
+                            <span>{{ player.score }} {{ t('score') }}</span>
+                        </div>
+                    </template>
+                </PagedList>
+            </template>
             <Button
                 v-if="chief && phone"
                 :disabled="busy"
@@ -299,6 +324,22 @@ const ranking = computed(() => {
             :connected="connected"
             :server-now="serverNow"
             :send="sendDrawing"
+        />
+        <SocialGamePlay
+            v-else-if="
+                game.type === 'social' ||
+                game.type === 'affinity' ||
+                game.type === 'impostor'
+            "
+            :effects="effects"
+            :concealed="concealed"
+            :game="game"
+            :room="room"
+            :phone="phone"
+            :busy="busy"
+            :connected="connected"
+            :server-now="serverNow"
+            @answer="choose"
         />
         <BluffGamePlay
             v-else-if="game.type === 'bluff'"
@@ -332,7 +373,9 @@ const ranking = computed(() => {
             :send="sendMini"
             @answer="emit('answer', $event)"
         />
-        <template v-else-if="game.type !== 'phrase'">
+        <template
+            v-else-if="game.type === 'quiz' || game.type === 'blind_test'"
+        >
             <div class="game-question">
                 <h1 class="text-summary text-xl lg:text-3xl">
                     {{ question }}

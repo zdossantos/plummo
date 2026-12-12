@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { provide, ref } from 'vue';
+import MemoryStage from '@/components/MemoryStage.vue';
+import PartyShow from '@/components/PartyShow.vue';
+import PartyProgress from '@/components/PartyProgress.vue';
+import { computed, provide, ref } from 'vue';
 import ScreenSound from '@/components/ScreenSound.vue';
 import BonusLaunch from '@/components/BonusLaunch.vue';
 import { soundSettings } from '@/lib/soundscape';
@@ -41,15 +44,22 @@ const { room, game, seconds, serverNow, closed, error, connected } = useRoom(
     () => soundEnabled.value && !audioBlocked.value && soundVolume.value > 0,
 );
 const { t } = useTranslations('rooms');
+const party = computed(() => room.value?.party);
 </script>
 <template>
     <Head :title="t('title')" />
     <ViewportShell
         class="display-screen"
-        :data-lobby="!game || undefined"
+        :data-lobby="(!game && !party) || undefined"
         display-only
     >
         <RoomNotice :message="error" />
+        <MemoryStage
+            v-if="room && !closed"
+            :room="room"
+            :game="game"
+            :server-now="serverNow"
+        />
         <BonusLaunch
             screen
             :game="game"
@@ -66,7 +76,12 @@ const { t } = useTranslations('rooms');
                     data-testid="screen-header-qr"
                     :src="`/rooms/${room.code}/qr`"
                     :alt="t('qr_alt')" /></span
-            ><small>{{
+            ><PartyProgress
+                v-if="room && party?.phase === 'playing'"
+                :party="party"
+                :players="room.players"
+            />
+            <small v-else>{{
                 room?.pointTarget === null
                     ? t('nonstop')
                     : t('point_target', { count: room?.pointTarget ?? 0 })
@@ -81,7 +96,7 @@ const { t } = useTranslations('rooms');
                 :connected="connected"
             />
             <aside
-                v-if="room && !closed && !game"
+                v-if="room && !closed && !game && !party"
                 class="screen-join"
                 data-testid="screen-join"
             >
@@ -98,7 +113,13 @@ const { t } = useTranslations('rooms');
         </div>
         <template v-else>
             <div class="phone-scene max-w-none" data-testid="screen-content">
-                <section v-if="!game" class="screen-lobby">
+                <PartyShow
+                    v-if="party && room && party.phase !== 'playing'"
+                    :room="room"
+                    :party="party"
+                    :server-now="serverNow"
+                />
+                <section v-else-if="!game" class="screen-lobby">
                     <div>
                         <p class="mb-4 font-bold text-primary">
                             {{ t('screen_intro') }}
@@ -117,7 +138,7 @@ const { t } = useTranslations('rooms');
                     </div>
                 </section>
                 <GamePlay
-                    v-if="game && room"
+                    v-else-if="game && room"
                     :game="game"
                     :room="room"
                     :seconds="seconds"
