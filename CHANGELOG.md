@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/zdossantos/plummo/compare/plummo-v0.11.0...plummo-v0.12.0) (2026-12-12)
+
+
+### Features
+
+* **party:** donner vie au présentateur et au plateau de Grande Soirée ([#116](https://github.com/zdossantos/plummo/issues/116)) ([d760c59](https://github.com/zdossantos/plummo/commit/d760c5962e7faf1581b6ae27003dbda47a0d4ee9))
+
 ## [0.11.0](https://github.com/zdossantos/plummo/compare/plummo-v0.10.1...plummo-v0.11.0) (2026-12-12)
 
 
