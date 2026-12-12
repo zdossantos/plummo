@@ -14,10 +14,13 @@ class PartyProgram
     public function preset(string $type, ?string $trial = null): array
     {
         $rounds = match ($type) {
-            'drawing','phrase','tribunal','affinity' => 1,'chain' => 4,default => 5
+            'drawing', 'phrase', 'tribunal', 'affinity' => 1,
+            'chain' => 4,
+            default => 5,
         };
         $duration = match ($type) {
-            'drawing','phrase','bluff','chain' => 30,default => 15
+            'drawing', 'phrase', 'bluff', 'chain' => 30,
+            default => 15,
         };
 
         return GameSetup::normalize(['type' => $type, 'rounds' => $rounds, 'duration' => $duration, 'trials' => $trial === null ? self::VISUAL : [$trial], 'packs' => []]);
@@ -28,7 +31,10 @@ class PartyProgram
     {
         $type = $settings['type'];
         $min = match ($type) {
-            'quiz','blind_test','mini_games' => 1,'drawing' => 2,'impostor','chain' => 4,default => 3
+            'quiz', 'blind_test', 'mini_games' => 1,
+            'drawing' => 2,
+            'impostor', 'chain' => 4,
+            default => 3,
         };
         if ($count < $min) {
             return false;
@@ -55,7 +61,9 @@ class PartyProgram
         }
         $counts = app(RoomContentCatalog::class)->availability($room, $enum, $settings['packs']);
         $per = match ($type) {
-            'drawing' => 3 * $count,'tribunal','affinity' => $count,default => 1
+            'drawing' => 3 * $count,
+            'tribunal', 'affinity' => $count,
+            default => 1,
         };
 
         return ($settings['allow_repeats'] ?? false) ? $counts['total'] >= ($type === 'drawing' ? 3 : 1) : $counts['unseen'] >= $settings['rounds'] * $per;

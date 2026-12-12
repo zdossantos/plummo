@@ -196,3 +196,12 @@ it('validates affinity choices and distinct impostor words in the admin editor',
     $this->postJson('/admin/contents', ['type' => 'affinity', 'published' => true, 'payload' => ['question' => 'Choix ?', 'choices' => ['A', 'a', 'B', 'C']], 'tag_ids' => []])->assertUnprocessable();
     $this->postJson('/admin/contents', ['type' => 'social', 'published' => true, 'payload' => ['question' => 'Qui voterait ?', 'correct' => 1], 'tag_ids' => []])->assertCreated()->assertJsonPath('payload', ['question' => 'Qui voterait ?']);
 });
+
+it('discards private votes when the chief stops a round', function () {
+    [$room, , $game, $vote] = socialRoom();
+    $vote(0, 1)->assertOk();
+    $engine = app(GameEngine::class);
+    $engine->control($room, 'pause');
+    $engine->control($room, 'stop');
+    expect(Game::findOrFail($game['id'])->state['round']['votes'])->toBeEmpty();
+});

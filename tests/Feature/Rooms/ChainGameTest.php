@@ -47,3 +47,17 @@ it('advances a chain on timeout without inventing contributions', function () {
     $game->update(['state' => [...$game->state, 'deadline' => 0]]);
     $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.phase', 'drawing')->assertJsonPath('game.me.previous', null);
 });
+
+it('discards private sketches and phrases when the chief stops a chain', function () {
+    $this->withCredentials();
+    $room = openRoom();
+    foreach (range(1, 4) as $index) {
+        [, $tokens[]] = enterRoom($room, 'J'.$index);
+    }
+    $base = '/rooms/'.$room->code;
+    $game = $this->withCookie('plummo_player_'.$room->code, $tokens[0])->startReadyGame($room, ['type' => 'chain', 'packs' => [], 'rounds' => 4, 'duration' => 30])->assertCreated()->json('game');
+    $this->postJson($base.'/chain', ['game_id' => $game['id'], 'round' => 1, 'text' => 'Phrase privée'])->assertOk();
+    $this->postJson($base.'/game/pause')->assertOk();
+    $this->postJson($base.'/game/stop')->assertOk();
+    expect(Game::findOrFail($game['id'])->state['chains'])->toBeEmpty();
+});

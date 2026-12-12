@@ -300,7 +300,13 @@ class GameEngine
                 app(DrawingGame::class)->cancelRound($room, $game);
             }
             app(GameAudio::class)->retire($state['round']['payload']['audio_path'] ?? null);
-            $this->save($game, ['status' => 'stopped']);
+            if ($game->type === 'chain') {
+                $state['chains'] = [];
+            } elseif (in_array($game->type, SocialGame::TYPES, true)) {
+                $state['round']['votes'] = [];
+                unset($state['round']['solution'], $state['round']['words'], $state['round']['impostor']);
+            }
+            $this->save($game, ['status' => 'stopped', 'state' => $state]);
 
             return;
         }
