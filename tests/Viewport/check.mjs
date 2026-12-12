@@ -359,6 +359,8 @@ for (const [width, height] of formats.filter(
             ({ game, phone }) => window.mountLayout(game, phone),
             { game, phone: width < 1000 },
         );
+        // Compare geometry using the same font metrics before and after each effect.
+        await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(100);
         const geometry = await page.evaluate(() => {
             const canvas = document
