@@ -382,3 +382,31 @@ test('connection introduces each rule and leaves individual submissions private'
     expect(presenterEvents(round(1), round(1))).toEqual([]);
     expect(presenterEvents(round(1), round(2))[0]?.ids).toContain('FR704');
 });
+
+test('existing clips can host new rounds and the invite never announces a programme', () => {
+    expect(
+        ids(
+            tv(),
+            tv(game('connection', 'writing', {}, { variant: 'telepathy' })),
+        ),
+    ).toContain('FR248');
+    const invite = tv(null, trio, 100, {
+        phase: 'ready',
+        id: 'direct',
+        mode: 'duel',
+    } as PartyState);
+    expect(ids(tv(), invite)).not.toContain('FR021');
+    const prediction = tv(null, trio, 100, {
+        phase: 'break',
+        id: 'direct',
+        mode: 'duel',
+        deadline: 107,
+        duel: {
+            stage: 'predict',
+            twist: 'classic',
+            kind: 'reflex',
+            pair: [1, 2],
+        },
+    } as PartyState);
+    expect(ids(invite, prediction)).toContain('FR587');
+});

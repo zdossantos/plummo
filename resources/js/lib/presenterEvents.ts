@@ -55,7 +55,11 @@ export function presenterAllowed({ me, room, game }: Snapshot): boolean {
 function lobby(previous: Snapshot, room: RoomState) {
     if (previous.game || previous.room.party) {
         const last = previous.room.party?.id ?? previous.game?.id;
-        return cue(`${room.code}:return:${last}`, [10, 150]);
+        return cue(`${room.code}:return:${last}`, [
+            10,
+            150,
+            ...(previous.room.party?.poll?.winner === 'stop' ? [770] : []),
+        ]);
     }
     const before = previous.room.players;
     const here = room.players.filter((p) => p.status === 'connected');
@@ -169,7 +173,25 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
         if (d.stage === 'result')
             return cue(
                 key + ':result',
-                d.winners?.length ? [728, 735] : [728],
+                d.winners?.length
+                    ? [
+                          728,
+                          735,
+                          ...(d.winners.length > 1 &&
+                          !['crowd', 'fusion'].includes(d.twist)
+                              ? [730]
+                              : []),
+                          ...(p.mode !== 'duel' && d.twist !== 'gift'
+                              ? [733]
+                              : []),
+                      ]
+                    : [
+                          728,
+                          ...(['math', 'memory', 'odd'].includes(d.kind) &&
+                          d.twist !== 'fusion'
+                              ? [731]
+                              : []),
+                      ],
                 window,
             );
         if (d.stage !== 'predict') return [];
@@ -202,7 +224,7 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
                     !d.pair.includes(player.id),
             )
         )
-            lines.push(719, 720);
+            lines.push(719, 720, 587, 643);
         return cue(key + ':predict', lines, window);
     }
     if (p.phase === 'awards' && p.poll && !changed && prior?.poll) {
@@ -248,6 +270,7 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
             );
     }
     if (!changed) return [];
+    if (p.phase === 'ready' && p.mode === 'duel') return [];
     if (p.phase === 'ready')
         return cue(
             key,
@@ -255,6 +278,11 @@ function partyEvents(previous: Snapshot, current: Snapshot, p: PartyState) {
                 ? [
                       142,
                       143,
+                      ...(p.single
+                          ? [769]
+                          : p.format === 'apero'
+                            ? [767]
+                            : [768]),
                       ...(previous.room.players
                           .map((x) => x.id)
                           .sort()
@@ -515,7 +543,11 @@ export function presenterEvents(
                     ? [711]
                     : [705, 706],
             };
-            return cue(key + 'rule', lines[game.round.variant], remaining);
+            return cue(
+                key + 'rule',
+                [...lines[game.round.variant], 248],
+                remaining,
+            );
         }
         if (
             game.phase === 'reveal' &&
@@ -528,7 +560,7 @@ export function presenterEvents(
                 replies.length === r.participants.length &&
                 new Set(replies).size === 1
             )
-                return cue(key + 'same', [712, 713, 715], remaining);
+                return cue(key + 'same', [712, 713, 715, 82], remaining);
         }
     }
     if (game.type === 'confession') {

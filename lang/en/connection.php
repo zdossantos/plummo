@@ -49,5 +49,5 @@ return [
     'connection_prompt_28' => 'A carnival costume',
     'connection_prompt_29' => 'Something shiny',
     'connection_prompt_30' => 'Something you dip in sauce',
-    'rules_connection' => "Match or surprise the others depending on the variant.\nEveryone sees one prompt. Answers and authors are then revealed for eight seconds.\nWrite up to 32 characters or pass. Telepathy rewards each match, Originality a unique answer among at least two, Unlikely pairs matching one teammate (a trio if needed), and Unanimous everyone agreeing.\nEarn 65 points per success. In Telepathy earn the fraction of 65 corresponding to the other players who match you.",
+    'rules_connection' => "Goal: Match or surprise the others depending on the variant.\nFlow: Everyone sees one prompt. Answers and authors are then revealed for eight seconds.\nYour turn: Write up to 32 characters or pass. Telepathy rewards each match, Originality a unique answer among at least two, Unlikely pairs matching one teammate (a trio if needed), and Unanimous everyone agreeing.\nPoints: Earn 65 points per success. In Telepathy earn the fraction of 65 corresponding to the other players who match you.",
 ];

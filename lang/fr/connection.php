@@ -49,5 +49,5 @@ return [
     'connection_prompt_28' => 'Un déguisement de carnaval',
     'connection_prompt_29' => 'Un objet qui brille',
     'connection_prompt_30' => 'Un aliment qu’on trempe dans une sauce',
-    'rules_connection' => "Devinez ce que les autres vont écrire ou surprenez-les selon la variante.\nUne consigne commune, puis les réponses et leurs auteurs apparaissent pendant huit secondes.\nÉcris jusqu’à 32 caractères ou passe. Télépathie récompense chaque accord, Originalité une réponse unique parmi au moins deux, Duos un accord avec un partenaire (un trio si besoin) et Unanimité un accord général.\n65 points par réussite. En Télépathie, gagne la fraction de 65 correspondant aux autres joueurs qui pensent comme toi.",
+    'rules_connection' => "But : Devinez ce que les autres vont écrire ou surprenez-les selon la variante.\nDéroulement : Une consigne commune, puis les réponses et leurs auteurs apparaissent pendant huit secondes.\nÀ toi : Écris jusqu’à 32 caractères ou passe. Télépathie récompense chaque accord, Originalité une réponse unique parmi au moins deux, Duos un accord avec un partenaire (un trio si besoin) et Unanimité un accord général.\nPoints : 65 points par réussite. En Télépathie, gagne la fraction de 65 correspondant aux autres joueurs qui pensent comme toi.",
 ];
