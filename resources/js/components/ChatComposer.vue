@@ -63,7 +63,7 @@ async function submit(text = message.value) {
             v-if="
                 canChat && (!game || ['results', 'reveal'].includes(game.phase))
             "
-            class="mt-2 grid grid-cols-4 gap-1"
+            class="chat-reactions mt-2 grid grid-cols-4 gap-1"
         >
             <button
                 v-for="emoji in reactions"

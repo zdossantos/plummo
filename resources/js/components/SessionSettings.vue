@@ -46,17 +46,13 @@ function configure(action: 'configure' | 'restart') {
 }
 </script>
 <template>
-    <section
-        class="game-panel session-board"
-        :aria-label="t('session_settings')"
-    >
-        <h2 class="text-xl font-bold">{{ t('session_settings') }}</h2>
-        <p class="mt-2 text-sm text-muted-foreground">
-            {{
-                room.pointTarget === null
-                    ? t('nonstop')
-                    : t('point_target', { count: room.pointTarget })
-            }}
+    <section class="game-panel session-board" :aria-label="t('setup_scores')">
+        <h2 class="text-xl font-bold">{{ t('setup_scores') }}</h2>
+        <p
+            v-if="room.pointTarget !== null"
+            class="mt-2 text-sm text-muted-foreground"
+        >
+            {{ t('point_target', { count: room.pointTarget }) }}
         </p>
         <div class="session-command-board">
             <form class="grid gap-2" @submit.prevent="configure('configure')">
@@ -88,6 +84,7 @@ function configure(action: 'configure' | 'restart') {
             </form>
             <div class="session-secondary-actions">
                 <Button
+                    v-if="room.pointTarget !== null"
                     variant="outline"
                     :disabled="busy"
                     data-session-extend

@@ -124,6 +124,17 @@ const ranking = computed(() => {
             return { ...p, rank };
         });
 });
+function stopGame() {
+    if (window.confirm(t('confirm_stop'))) emit('control', 'stop');
+}
+const answerSections = computed(() =>
+    choices.value
+        .filter(({ index }) => !concealed(index))
+        .map(({ choice, index }) => ({
+            label: String.fromCharCode(65 + index),
+            text: choiceText(choice),
+        })),
+);
 </script>
 <template>
     <section
@@ -145,7 +156,10 @@ const ranking = computed(() => {
         <div
             class="game-phase-bar flex items-center justify-between gap-5 font-bold text-primary"
         >
-            <p>
+            <p v-if="game.type === 'chain' && game.phase === 'reveal'">
+                {{ t('chain_name') }}
+            </p>
+            <p v-else>
                 {{
                     t(
                         game.type === 'social' ||
@@ -392,6 +406,16 @@ const ranking = computed(() => {
             <p v-if="phone && !game.me?.eligible && !revealed" class="text-sm">
                 {{ t('next_round_wait') }}
             </p>
+            <TextReader
+                v-if="phone && answerSections.length"
+                :key="game.round.number"
+                class="answer-reader"
+                text=""
+                force
+                :sections="answerSections"
+                :trigger-label="t('read_answers')"
+                :upside="hasEffect('alphabet')"
+            />
             <TransitionGroup
                 tag="div"
                 class="game-choices"
@@ -491,13 +515,6 @@ const ranking = computed(() => {
                             :label="player.name"
                         />
                     </div>
-                    <TextReader
-                        v-if="phone && !concealed(index)"
-                        :text="choiceText(choice)"
-                        :force="phone"
-                        :upside="hasEffect('alphabet')"
-                        :label="String.fromCharCode(65 + index)"
-                    />
                 </div>
             </TransitionGroup>
             <p
@@ -524,12 +541,9 @@ const ranking = computed(() => {
                 @click="emit('control', 'resume')"
                 >{{ t('resume_game') }}</Button
             >
-            <Button
-                variant="outline"
-                :disabled="busy"
-                @click="emit('control', 'stop')"
-                >{{ t('stop_game') }}</Button
-            >
+            <Button variant="outline" :disabled="busy" @click="stopGame">{{
+                t('stop_game')
+            }}</Button>
         </div>
     </section>
 </template>

@@ -31,7 +31,7 @@ it('uses the available answer height for long text and keeps the TV question pro
         if ($phone) {
             $page->assertVisible('.game-choice[data-answer="0"] .choice-letter')->assertPresent('.text-reader-trigger');
             expect($page->page()->evaluate('() => Array.from(document.querySelectorAll(".controller-answers .choice-face > .text-summary")).every(e => getComputedStyle(e).display === "none")'))->toBeTrue();
-            $page->click('.game-choice[data-answer="0"] .text-reader-trigger')->assertSee($answer)->click('Close');
+            $page->click('.answer-reader')->assertSee($answer)->click('Close');
         } else {
             $page->assertSee($answer);
         }

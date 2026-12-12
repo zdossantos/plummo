@@ -168,7 +168,19 @@ const showChoices = computed(
         :class="{ 'mini-phone': phone }"
         data-testid="mini-play"
     >
-        <h1 class="mini-question">{{ title }}</h1>
+        <h1 class="mini-question">
+            {{ title
+            }}<small
+                v-if="
+                    phone &&
+                    showChoices &&
+                    game.phase === 'answer' &&
+                    game.round.trial === 'hide'
+                "
+                class="block text-sm"
+                >{{ t('mini_number_hint') }}</small
+            >
+        </h1>
         <ConnectionBoard
             v-if="connection && game.phase !== 'waiting'"
             :game="game"
@@ -223,14 +235,20 @@ const showChoices = computed(
                     :disabled="connected === false || submitting"
                     @input="input"
                 />
-                <p v-if="!explicit" class="text-sm" role="status">
+                <p
+                    v-if="!explicit || draft.trim()"
+                    class="text-sm"
+                    role="status"
+                >
                     {{
                         t(
-                            pending
-                                ? 'phrase_saving'
-                                : dirty
-                                  ? 'phrase_unsaved'
-                                  : 'phrase_saved',
+                            explicit
+                                ? 'draft_only'
+                                : pending
+                                  ? 'phrase_saving'
+                                  : dirty
+                                    ? 'phrase_unsaved'
+                                    : 'phrase_saved',
                         )
                     }}
                 </p>

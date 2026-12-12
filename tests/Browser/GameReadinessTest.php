@@ -29,8 +29,8 @@ it('clears a preparation error after the chief corrects the settings', function 
     try {
         $chief = visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
         $chief->page()->evaluate('() => { const originalFetch = window.fetch; window.fetch = (url, options) => String(url).endsWith("/game-setup") && JSON.parse(options.body).duration === 40 ? Promise.resolve(new Response(JSON.stringify({ errors: { duration: ["Invalid game duration"] } }), { status: 422, headers: { "Content-Type": "application/json" } })) : originalFetch(url, options); }');
-        $chief->fill('game-duration', '40')->assertSee('Invalid game duration');
-        $chief->fill('game-duration', '50')->assertMissing('[data-ready]')->assertDontSee('Invalid game duration');
+        $chief->click('[data-settings]')->fill('game-duration', '40')->click('[data-apply]')->assertSee('Invalid game duration');
+        $chief->click('[data-settings]')->fill('game-duration', '50')->click('[data-apply]')->assertMissing('[data-ready]')->assertDontSee('Invalid game duration');
         expect($room->fresh()->game_setup['duration'])->toBe(50);
         $chief->assertNoJavaScriptErrors();
     } finally {
@@ -51,7 +51,7 @@ it('lets both phones read rules and only the guest confirm before the chief star
     try {
         $chief = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
         $guest = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
-        $chief->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->fill('game-rounds', '5');
+        $chief->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->fill('game-rounds', '5')->click('[data-apply]');
         Execution::instance()->waitForExpectation(fn () => expect($room->fresh()->game_setup['rounds'])->toBe(5));
         $guest->click('[data-game-rules]')->assertSee('Quiz')->assertSee('Goal')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $chief->assertDisabled('button:has-text("Start quiz")')->assertMissing('[data-ready]');
@@ -62,7 +62,9 @@ it('lets both phones read rules and only the guest confirm before the chief star
         $guest->click('[data-ready]')->assertSee('I’m ready');
         $chief->assertDisabled('button:has-text("Start quiz")');
         $guest->click('[data-ready]')->assertSee('Withdraw readiness');
-        $chief->fill('game-duration', '40')->assertMissing('[data-ready]');
+        $chief->click('[data-settings]')->fill('game-duration', '35')->click('Cancel');
+        $guest->assertSee('Withdraw readiness');
+        $chief->click('[data-settings]')->fill('game-duration', '40')->click('[data-apply]')->assertMissing('[data-ready]');
         Execution::instance()->waitForExpectation(fn () => expect($room->fresh()->game_setup['duration'])->toBe(40));
         $guest->assertSee('I’m ready');
         confirmReadyPhone($chief, $room);

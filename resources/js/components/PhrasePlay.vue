@@ -181,7 +181,13 @@ const author = (id?: number) =>
                     v-for="entry in game.round.entries"
                     :key="entry.id"
                     class="game-choice"
-                    :class="{ chosen: game.me?.choice === entry.id }"
+                    :class="{
+                        chosen: game.me?.choice === entry.id,
+                        'own-phrase':
+                            phone &&
+                            game.phase === 'voting' &&
+                            entry.id === game.me?.ownEntry,
+                    }"
                 >
                     <button
                         v-if="phone && game.phase === 'voting'"

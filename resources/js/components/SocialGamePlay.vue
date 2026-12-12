@@ -96,6 +96,9 @@ const options = computed(() => {
             >
                 {{ t('social_pick') }}
             </p>
+            <small v-if="interactive" class="font-bold">{{
+                t('send_choice')
+            }}</small>
             <div class="social-options">
                 <button
                     v-for="o in options"

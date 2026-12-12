@@ -38,10 +38,10 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
     try {
         $phone = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')
             ->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        $phone->click('button[aria-label="Controls"]')->click('Session')->assertSee('No point limit')->click('label:has-text("No point limit")')->fill('session-target', '50')->click('Save target')->assertSee('Target: 50 points');
+        $phone->click('button[aria-label="Controls"]')->click('Score target')->assertSee('No point limit')->click('label:has-text("No point limit")')->fill('session-target', '50')->click('Save target')->assertSee('Target: 50 points');
         $phone->click('button[aria-label="Play"]')->assertSee('Mini-game');
         $phone->click('[data-choose-game]')->click('[data-game-option="blind_test"]');
-        $phone->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('8 unseen clips')->fill('game-rounds', '5');
+        $phone->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('8 unseen clips')->fill('game-rounds', '5')->click('[data-apply]');
         $phone->assertDisabled('button:has-text("Start blind test")')->assertSee('Press Enable sound on the big screen');
         $screen->click('button[aria-label="Enable sound"]')->assertPresent('.sound-controls button[aria-pressed="true"]');
         expect($screen->page()->evaluate('() => { window.unlockedAudio = document.querySelector("audio"); return !!window.unlockedAudio; }'))->toBeTrue();
@@ -90,7 +90,7 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
         $phone->assertSee('Mini-game leaderboard');
         Storage::disk('local')->assertMissing($game->state['round']['payload']['audio_path']);
         $phone->page()->locator('button:has-text("Back to lobby")')->click(['noWaitAfter' => true]);
-        $screen->assertSee('Everyone plays.')->assertSee('65 Points')->assertNoJavaScriptErrors();
+        $screen->assertVisible('[data-testid="screen-preparation"]')->assertSee('65 Points')->assertNoJavaScriptErrors();
         $screen->click('button[aria-label="Mute sound"]')->assertPresent('.sound-controls button[aria-pressed="false"]')->click('button[aria-label="Enable sound"]')->assertPresent('.sound-controls button[aria-pressed="true"]');
         Execution::instance()->waitForExpectation(function () use ($screen) {
             expect($screen->page()->evaluate('() => document.querySelector("audio") === window.unlockedAudio && new URL(window.unlockedAudio.src).pathname === "/audio/plummo-ambiance.mp3" && !window.unlockedAudio.loop && window.unlockedAudio.paused'))->toBeTrue();

@@ -8,6 +8,7 @@ test('applause travels from two phones to TV without replacing a draft', async (
         phones.slice(0, 2).map(async (p) => {
             await p.locator('.message-shortcut').click();
             await p.locator('#chat-message').fill('Still private');
+            await p.locator('#chat-message').blur();
             await p.getByRole('button', { name: '👏', exact: true }).click();
             await expect(
                 p.getByRole('button', { name: '👏', exact: true }),

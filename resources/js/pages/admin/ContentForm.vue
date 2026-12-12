@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import TextReader from '@/components/TextReader.vue';
-import PageDeck from '@/components/PageDeck.vue';
-import PagedList from '@/components/PagedList.vue';
+
 import PagedTextField from '@/components/PagedTextField.vue';
 import { computed } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
@@ -69,8 +68,8 @@ function upload(event: Event) {
                 </p>
                 <TextReader :text="Object.values(form.errors).join(' · ')" />
             </div>
-            <PageDeck
-                ><label class="grid gap-2"
+            <div class="editor-fields">
+                <label class="grid gap-2"
                     >{{ t('type')
                     }}<select
                         id="content-type"
@@ -96,31 +95,34 @@ function upload(event: Event) {
                             :maxlength="form.type === 'affinity' ? 180 : 500"
                         />
                     </label>
-                    <label
+                    <div
                         v-for="(_, index) in form.payload.choices"
                         :key="index"
-                        class="grid gap-2"
-                        >{{ t('choice', { number: index + 1 })
-                        }}<PagedTextField
-                            v-model="form.payload.choices[index]"
-                            :maxlength="form.type === 'affinity' ? 60 : 200"
-                    /></label>
-                    <label v-if="form.type === 'quiz'" class="grid gap-2"
-                        >{{ t('correct')
-                        }}<select
-                            v-model="form.payload.correct"
-                            class="rounded-xl border bg-background p-3"
-                        >
-                            <option
-                                v-for="(_, index) in form.payload.choices"
-                                :key="index"
-                                :value="index"
-                            >
-                                {{ t('choice', { number: index + 1 }) }}
-                            </option>
-                        </select></label
+                        class="grid min-w-0 gap-1"
                     >
-                </template>
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <label :for="'choice-' + index">{{
+                                t('choice', { number: index + 1 })
+                            }}</label>
+                            <label
+                                v-if="form.type === 'quiz'"
+                                class="flex items-center gap-2"
+                                ><input
+                                    v-model="form.payload.correct"
+                                    type="radio"
+                                    name="correct"
+                                    :value="index"
+                                />{{ t('correct') }}</label
+                            >
+                        </div>
+                        <textarea
+                            :id="'choice-' + index"
+                            v-model="form.payload.choices[index]"
+                            rows="2"
+                            class="w-full resize-y"
+                            :maxlength="form.type === 'affinity' ? 60 : 200"
+                        /></div
+                ></template>
                 <template v-else-if="form.type === 'blind_test'">
                     <label class="grid gap-2"
                         >{{ t('song_title')
@@ -230,27 +232,27 @@ function upload(event: Event) {
                     />
                 </label>
                 <fieldset
-                    class="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border p-4"
+                    class="col-span-full grid gap-2 rounded-xl border p-3"
                 >
                     <legend class="px-2 font-bold">{{ t('tags') }}</legend>
                     <p v-if="!tags.length">{{ t('no_tags') }}</p>
-                    <PagedList :items="tags" :row-height="72"
-                        ><template #default="{ item: tag }">
-                            <label class="flex items-center gap-2"
-                                ><input
-                                    v-model="form.tag_ids"
-                                    type="checkbox"
-                                    :value="tag.id" /><span
-                                    class="text-summary flex-1 min-w-0"
-                                    >{{ tag.name }}</span
-                                ><TextReader :text="tag.name"
-                            /></label> </template
-                    ></PagedList>
+                    <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        <label
+                            v-for="tag in tags"
+                            :key="tag.id"
+                            class="flex items-center gap-2 wrap-anywhere"
+                            ><input
+                                v-model="form.tag_ids"
+                                type="checkbox"
+                                :value="tag.id"
+                            />{{ tag.name }}</label
+                        >
+                    </div>
                 </fieldset>
                 <p class="text-sm text-muted-foreground">
                     {{ t('publish_help') }}
-                </p></PageDeck
-            >
+                </p>
+            </div>
             <div class="flex flex-wrap gap-4">
                 <Button
                     type="button"

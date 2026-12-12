@@ -32,6 +32,6 @@ test('[compact] two players choose, confirm and finish a direct duel back in the
     await party.sync();
     await expect(tv.getByTestId('duel-result')).toBeInViewport();
     expect((await party.advance()).room.party).toBeNull();
-    await expect(host.getByTestId('duel-open')).toBeInViewport();
+    await expect(host.getByTestId('party-open')).toBeInViewport();
     await expect(tv.getByTestId('duel')).toHaveCount(0);
 });

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'import_issues' => 'Show only rows needing review',
+    'chosen_tags' => 'All these tags are required ({count})',
     'impostor_distinct' => 'Choose two different words.',
     'social' => 'Most likely to…',
     'affinity' => 'Know me well?',

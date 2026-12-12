@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { PartyPopper, Flag, Handshake, Shuffle, Swords, X } from '@lucide/vue';
+import {
+    ChevronRight,
+    PartyPopper,
+    Flag,
+    Handshake,
+    Shuffle,
+    Swords,
+    X,
+} from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import {
     Drawer,
@@ -15,6 +23,7 @@ import { postParty } from '@/lib/party';
 import type { RoomState } from '@/types/rooms';
 const props = defineProps<{ room: RoomState; busy: boolean }>();
 const post = inject(postParty)!;
+const rooms = useTranslations('rooms');
 const { t } = useTranslations('party');
 const { t: extras } = useTranslations('extras');
 const opponents = computed(() =>
@@ -75,22 +84,29 @@ async function prepare() {
 }
 </script>
 <template>
-    <div class="grid grid-cols-2 gap-2">
+    <div
+        class="other-modes"
+        data-testid="other-modes"
+        role="group"
+        :aria-label="rooms.t('party_other')"
+    >
         <Button
             class="party-trigger"
-            variant="secondary"
+            type="button"
+            variant="outline"
             data-testid="party-open"
             @click="show"
-            ><PartyPopper />{{ extras('duel.party') }}</Button
-        >
+            ><PartyPopper />{{ extras('duel.party') }}<ChevronRight
+        /></Button>
         <Button
             class="party-trigger"
+            type="button"
             variant="outline"
             data-testid="duel-open"
             :disabled="busy || !opponents.length"
             @click="challenge"
-            ><Swords />{{ extras('duel.direct') }}</Button
-        >
+            ><Swords />{{ extras('duel.direct') }}<ChevronRight
+        /></Button>
     </div>
     <Drawer v-model:open="open" :swipe-direction="desktop ? 'right' : 'down'">
         <DrawerContent v-if="open" class="game-drawer party-drawer">
@@ -201,19 +217,24 @@ async function prepare() {
                     </p>
                 </template>
                 <p v-else>{{ t(mode + '_intro') }}</p>
-                <label v-if="mode !== 'coop'"
-                    ><input v-model="finale" type="checkbox" />{{
-                        t('race')
-                    }}</label
-                >
-                <p v-if="mode !== 'coop' && finale" class="text-sm">
-                    {{ t('race_rule') }}
-                </p>
-                <label
-                    ><input v-model="missions" type="checkbox" />{{
-                        t('missions')
-                    }}</label
-                >
+                <details>
+                    <summary class="cursor-pointer font-bold">
+                        {{ rooms.t('party_rules') }}
+                    </summary>
+                    <label v-if="mode !== 'coop'"
+                        ><input v-model="finale" type="checkbox" />{{
+                            t('race')
+                        }}</label
+                    >
+                    <p v-if="mode !== 'coop' && finale" class="text-sm">
+                        {{ t('race_rule') }}
+                    </p>
+                    <label
+                        ><input v-model="missions" type="checkbox" />{{
+                            t('missions')
+                        }}</label
+                    >
+                </details>
                 <label v-if="room.pointTarget !== null"
                     ><input v-model="suspend" type="checkbox" />{{
                         t('suspend', { count: room.pointTarget })
@@ -245,12 +266,26 @@ async function prepare() {
     </Drawer>
 </template>
 <style scoped>
-.party-trigger[data-slot='button'] {
-    --control-height: 34px;
-    font-size: clamp(12px, 3.8vw, 15px);
+.other-modes {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+}
+
+.other-modes .party-trigger[data-slot='button'] {
+    --control-height: 46px;
+    justify-content: space-between;
+    width: 100%;
+    padding-inline: 16px;
+    background: var(--pink);
+    color: var(--ink);
+    font-size: clamp(15px, 4.5vw, 19px);
     min-width: 0;
     --control-padding: 5px 10px;
     --button-depth: 3px;
+}
+.other-modes .party-trigger[data-testid='duel-open'] {
+    background: var(--mint);
 }
 .party-drawer.game-drawer[data-swipe-direction='down'] {
     height: min(650px, calc(100dvh - 24px));
@@ -265,12 +300,12 @@ async function prepare() {
 }
 .choices {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 }
 .choices [data-slot='button'] {
     --control-padding: 8px 4px;
-    flex-direction: column;
+    flex-direction: row;
 }
 .choices [data-slot='button'].custom {
     grid-column: 1 / -1;
@@ -287,7 +322,7 @@ async function prepare() {
     padding: 6px 10px;
     border: 2px solid var(--ink);
     border-radius: 12px;
-    background: var(--card);
+    background: var(--paper);
     color: var(--ink);
     font-size: 16px;
 }

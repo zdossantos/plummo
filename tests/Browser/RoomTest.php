@@ -15,10 +15,10 @@ it('connects a customized phone to the screen and restores it on refresh', funct
         $phone->click('button[aria-label="Head"]');
         $phone->click('Cap');
         $phone->click('button[aria-label="Close"]');
-        $phone->click('Enter the room')->assertSee('Camille')->assertSee('You are the room leader.')->assertNoJavaScriptErrors();
+        $phone->click('Enter the room')->assertSee('Camille')->assertPresent('[data-settings]')->assertNoJavaScriptErrors();
         $screen->assertSee('Camille')->assertNoJavaScriptErrors()->screenshot(filename: 'rooms-screen');
-        $phone->refresh()->assertSee('Camille')->assertSee('You are the room leader.')->assertNoJavaScriptErrors();
-        $phone->click('button[aria-label="Controls"]')->click('Session')->assertSee('No point limit')->click('label:has-text("No point limit")')->fill('session-target', '500')->click('Save target')->assertSee('Target: 500 points');
+        $phone->refresh()->assertSee('Camille')->assertPresent('[data-settings]')->assertNoJavaScriptErrors();
+        $phone->click('button[aria-label="Controls"]')->click('Score target')->assertSee('No point limit')->click('label:has-text("No point limit")')->fill('session-target', '500')->click('Save target')->assertSee('Target: 500 points');
         $screen->assertSee('Target: 500 points')->assertSee('Camille')->assertMissing('button')->assertMissing('.page-controls');
         $phone->click('[data-session-extend]')->fill('session-extra', '250')->click('[data-slot="drawer-content"] button[type="submit"]')->assertSee('Target: 250 points')->assertValue('session-target', '250')->assertNoJavaScriptErrors();
         $phone->screenshot(filename: 'rooms-phone');

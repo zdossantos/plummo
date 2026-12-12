@@ -30,6 +30,7 @@ const expected = computed(() =>
             player.status === 'connected' && player.id !== props.chiefId,
     ),
 );
+const missing = computed(() => expected.value.filter((p) => !p.ready));
 const count = computed(
     () => expected.value.filter((player) => player.ready).length,
 );
@@ -45,9 +46,22 @@ const count = computed(
             @click="emit('ready', !me.ready)"
             >{{ t(me.ready ? 'ready_withdraw' : 'ready_confirm') }}</Button
         >
-        <Button type="button" variant="outline" @click="open = true">{{
-            t('ready_count', { count, total: expected.length })
-        }}</Button>
+        <Button
+            type="button"
+            variant="outline"
+            class="ready-meter"
+            :style="{
+                '--ready':
+                    (expected.length ? (100 * count) / expected.length : 0) +
+                    '%',
+            }"
+            @click="open = true"
+            >{{
+                me.id === chiefId && missing.length === 1
+                    ? t('waiting_for', { name: missing[0].name })
+                    : t('ready_count', { count, total: expected.length })
+            }}</Button
+        >
     </div>
     <Drawer v-model:open="open" :swipe-direction="desktop ? 'right' : 'down'">
         <DrawerContent v-if="open" class="game-drawer">

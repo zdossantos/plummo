@@ -52,7 +52,9 @@ function choose(next: string) {
             v-if="chatEnabled !== false"
             variant="outline"
             class="message-shortcut"
-            :aria-label="rooms.t('chat_label')"
+            :class="{ 'draft-only': !chat }"
+            :aria-label="rooms.t(chat ? 'chat_label' : 'chat_draft_only')"
+            :title="!chat ? rooms.t('chat_unavailable') : undefined"
             @click="choose('chat')"
             ><MessageCircle /><span>{{ t('chat') }}</span></Button
         >
@@ -73,16 +75,12 @@ function choose(next: string) {
                         v-if="session"
                         variant="outline"
                         @click="choose('settings')"
-                        ><SlidersHorizontal />{{ t('settings') }}</Button
+                        ><SlidersHorizontal />{{
+                            rooms.t('setup_scores')
+                        }}</Button
                     >
                     <Button variant="outline" @click="choose('ranking')"
                         ><Trophy />{{ rooms.t('ranking') }}</Button
-                    >
-                    <Button
-                        v-if="chat"
-                        variant="outline"
-                        @click="choose('chat')"
-                        ><MessageCircle />{{ t('chat') }}</Button
                     >
                     <Button variant="outline" @click="choose('more')"
                         ><DoorOpen />{{ t('more') }}</Button
