@@ -55,13 +55,15 @@ it('lets both phones read rules and only the guest confirm before the chief star
         Execution::instance()->waitForExpectation(fn () => expect($room->fresh()->game_setup['rounds'])->toBe(5));
         $guest->click('[data-game-rules]')->assertSee('Quiz')->assertSee('Goal')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $chief->assertDisabled('button:has-text("Start quiz")')->assertMissing('[data-ready]');
+        $chief->assertAttribute('.setup-board', 'aria-busy', 'false');
         $guest->screenshot(filename: 'player-guest-preparation');
         confirmReadyPhone($guest, $room);
         confirmReadyPhone($chief, $room)->assertEnabled('button:has-text("Start quiz")');
         $guest->click('[data-ready]')->assertSee('I’m ready');
         $chief->assertDisabled('button:has-text("Start quiz")');
-        $guest->click('[data-ready]');
+        $guest->click('[data-ready]')->assertSee('Withdraw readiness');
         $chief->fill('game-duration', '40')->assertMissing('[data-ready]');
+        Execution::instance()->waitForExpectation(fn () => expect($room->fresh()->game_setup['duration'])->toBe(40));
         $guest->assertSee('I’m ready');
         confirmReadyPhone($chief, $room);
         confirmReadyPhone($guest, $room);

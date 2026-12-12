@@ -298,6 +298,7 @@ class GameEngine
             abort_unless($state['phase'] === 'paused', 409);
             if ($game->type === 'drawing') {
                 app(DrawingGame::class)->cancelRound($room, $game);
+                $state = $game->state;
             }
             app(GameAudio::class)->retire($state['round']['payload']['audio_path'] ?? null);
             if ($game->type === 'chain') {

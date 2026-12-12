@@ -672,6 +672,12 @@ watch(chief, (value) => {
                                     class="phone-plummo"
                                 />
                             </div>
+                            <p
+                                v-if="chief && !game && !party"
+                                class="text-xs text-muted-foreground"
+                            >
+                                {{ t('chief_hint') }}
+                            </p>
                             <PartyLauncher
                                 v-if="chief && !game && room && !party"
                                 :room="room"

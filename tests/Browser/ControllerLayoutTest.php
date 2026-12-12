@@ -19,8 +19,8 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
     $ids = $tag->contents()->pluck('contents.id');
     try {
         // Join at a comfortable size; then test the actual game at each usable viewport.
-        $phone = visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
-        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
+        $phone = visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
+        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
         $engine = app(GameEngine::class);
         prepareReadyGame($room, ['type' => 'drawing', 'packs' => [$pack->id], 'rounds' => 1, 'duration' => 150, 'bonuses' => true]);
         $game = $engine->start($room, ['type' => 'drawing', 'packs' => [$pack->id], 'rounds' => 1, 'duration' => 150, 'bonuses' => true]);
