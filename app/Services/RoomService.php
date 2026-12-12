@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Room;
 use App\Models\RoomPlayer;
 use Closure;
+use Illuminate\Database\Eloquent\Collection as Players;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -43,7 +44,7 @@ class RoomService
         abort(503);
     }
 
-    /** @param Closure(Room): mixed $action */
+    /** @param Closure(Room, Players<int, RoomPlayer>): mixed $action */
     public function locked(string $code, Closure $action): mixed
     {
         $result = DB::transaction(function () use ($code, $action): mixed {
@@ -51,14 +52,14 @@ class RoomService
             if ($room === null) {
                 return null;
             }
-            $this->refreshPresence($room);
+            $players = $this->refreshPresence($room);
             if ($room->empty_since !== null && $room->empty_since->addMinutes(30)->lte(now())) {
                 $room->delete();
 
                 return null;
             }
 
-            return $action($room);
+            return $action($room, $players);
         }, 3);
         // Outside the transaction so deleting an expired room is committed even on a 404.
         abort_if($result === null, 404);
@@ -66,7 +67,8 @@ class RoomService
         return $result;
     }
 
-    public function refreshPresence(Room $room): void
+    /** @return Players<int, RoomPlayer> Snapshot after expiry, valid until the next player mutation. */
+    public function refreshPresence(Room $room): Players
     {
         $players = $room->players()->orderBy('id')->get();
         foreach ($players as $player) {
@@ -81,6 +83,8 @@ class RoomService
             $last = $players->map(fn (RoomPlayer $player) => $player->left_at ?? $player->disconnected_at)->filter()->sort()->last();
             $room->update(['empty_since' => $last ?? now()]);
         }
+
+        return $players;
     }
 
     public function prune(): int

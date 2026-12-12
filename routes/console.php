@@ -1,15 +1,12 @@
 <?php
 
-use App\Models\Game;
-use App\Models\Room;
+use App\Console\Commands\TickGames;
 use App\Services\ContentImports;
-use App\Services\GameEngine;
 use App\Services\RoomService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 Artisan::command('rooms:prune', function (RoomService $rooms) {
     $this->info('Expired rooms removed: '.$rooms->prune());
@@ -22,22 +19,9 @@ Artisan::command('imports:prune', function (ContentImports $imports) {
 })->purpose('Remove expired import previews and temporary files');
 Schedule::command('imports:prune')->everyMinute()->withoutOverlapping();
 
-$schedulerHeartbeat = 'plummo:games-tick:alive';
-
-Artisan::command('games:tick', function (RoomService $rooms, GameEngine $games) use ($schedulerHeartbeat) {
-    $codes = Room::whereIn('id', Game::where('status', 'active')->select('room_id'))->orderBy('id')->pluck('code');
-    foreach ($codes as $code) {
-        try {
-            $rooms->locked($code, fn ($room) => $games->tick($room));
-        } catch (NotFoundHttpException) {
-            // A concurrent closure may already have removed this room.
-        }
-    }
-    Cache::put($schedulerHeartbeat, true, 10);
-})->purpose('Advance game deadlines and connection pauses');
 Schedule::command('games:tick')->everySecond()->withoutOverlapping();
 
-Artisan::command('plummo:readiness', function () use ($schedulerHeartbeat): int {
+Artisan::command('plummo:readiness', function (): int {
     try {
         DB::table('rooms')->limit(1)->value('entry_locked');
     } catch (Throwable) {
@@ -47,7 +31,7 @@ Artisan::command('plummo:readiness', function () use ($schedulerHeartbeat): int 
     }
 
     try {
-        $running = Cache::get($schedulerHeartbeat) === true;
+        $running = Cache::get(TickGames::HEARTBEAT) === true;
     } catch (Throwable) {
         $this->error('Shared cache unavailable.');
 

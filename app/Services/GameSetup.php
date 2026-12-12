@@ -16,7 +16,7 @@ class GameSetup
         $tours = in_array($type, ['drawing', 'phrase', 'tribunal', 'affinity'], true);
 
         return [
-            'type' => ['required', 'in:quiz,blind_test,drawing,phrase,mini_games,tribunal,bluff,social,affinity,impostor,chain,confession,connection'],
+            'type' => ['required', 'in:'.implode(',', GameModes::types())],
             'packs' => ['exclude_if:type,mini_games', 'present', 'array', 'max:3'],
             'packs.*' => ['integer', 'distinct', 'exists:packs,id'],
             'variant' => ['exclude_unless:type,connection', 'sometimes', 'in:mixed,'.implode(',', ConnectionGame::VARIANTS)],

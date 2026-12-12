@@ -5,9 +5,10 @@ namespace App\Services;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-final class ChainGame
+final class ChainGame implements GameMode
 {
     /** @param array<string,mixed> $settings */
     public function start(Room $room, array $settings): Game
@@ -67,7 +68,8 @@ final class ChainGame
         app(GameEngine::class)->save($game, ['state' => $s]);
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $s = $game->state;
         $now = app(GameEngine::class)->time();
@@ -83,7 +85,7 @@ final class ChainGame
                 return $game;
             }
         } else {
-            if ($s['deadline'] > $now && $room->players()->get()->contains(fn (RoomPlayer $p) => $this->eligible($s, $p) && ! isset($s['round']['answers'][$p->id]))) {
+            if ($s['deadline'] > $now && $online->contains(fn (RoomPlayer $p) => $this->eligible($s, $p) && ! isset($s['round']['answers'][$p->id]))) {
                 return $game;
             }
             if ($s['number'] === 4) {

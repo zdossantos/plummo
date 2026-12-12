@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,13 @@ class Room extends Model
         $party = $this->party;
 
         return $player->connected() && (($party['phase'] ?? null) !== 'playing' || in_array($player->id, $party['ready'], true));
+    }
+
+    /** @return Collection<int, RoomPlayer> */
+    public function connectedPlayers(): Collection
+    {
+        return $this->players()->whereNull('left_at')->whereNull('disconnected_at')
+            ->where('waiting', false)->orderBy('id')->get();
     }
 
     /** @return HasMany<RoomPlayer, $this> */

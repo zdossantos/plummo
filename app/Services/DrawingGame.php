@@ -6,9 +6,10 @@ use App\Enums\ContentType;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-class DrawingGame
+class DrawingGame implements GameMode
 {
     private function time(): float
     {
@@ -110,10 +111,11 @@ class DrawingGame
         return $state;
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $state = $game->state;
-        $connected = $this->connected($room);
+        $connected = $online->sortBy([['connected_since', 'asc'], ['id', 'asc']])->modelKeys();
         // Keep pending artists in live connection order, without drawing twice in a tour.
         $state['queue'] = array_values(array_filter($state['queue'], fn ($id) => in_array($id, $connected, true)));
         foreach ($connected as $id) {
@@ -219,7 +221,7 @@ class DrawingGame
         $game = $this->current($room, $gameId, $number, ['selecting']);
         abort_unless($player->connected() && $game->state['round']['artist'] === $player->id, 403);
         $this->begin($game, $choice);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     /** @param array<string,mixed> $state */
@@ -248,7 +250,7 @@ class DrawingGame
         if ($found) {
             $this->award($room, $game);
         }
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     private function distance(string $a, string $b): int
@@ -310,7 +312,7 @@ class DrawingGame
         $state = $game->state;
         $state['round']['votes'] = array_values(array_unique([...$state['round']['votes'], $player->id]));
         $this->save($game, $state);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     /** @param array<string,mixed> $values */
@@ -371,7 +373,7 @@ class DrawingGame
     }
 
     /** @return array<string,mixed> */
-    public function view(Room $room, Game $game, ?RoomPlayer $me): array
+    public function view(Room $room, Game $game, ?RoomPlayer $me, bool $screen = false): array
     {
         $state = $game->state;
         $round = $state['round'];

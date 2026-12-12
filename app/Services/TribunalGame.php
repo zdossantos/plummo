@@ -6,9 +6,10 @@ use App\Enums\ContentType;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-class TribunalGame
+class TribunalGame implements GameMode
 {
     /** @return list<int> */
     private function players(Room $room): array
@@ -121,12 +122,13 @@ class TribunalGame
         app(GameEngine::class)->save($game, ['state' => $state]);
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $state = $game->state;
         $phase = $state['phase'];
         if (in_array($phase, ['preparing', 'speaking_first', 'speaking_second', 'voting'], true)) {
-            $players = $this->players($room);
+            $players = $online->modelKeys();
             if (array_diff($state['round']['advocates'], array_diff($players, $state['excluded'] ?? [])) !== []) {
                 $state['round']['canceled'] = true;
                 $state['phase'] = 'reveal';
@@ -141,7 +143,7 @@ class TribunalGame
         } elseif (in_array($phase, ['preparing', 'speaking_first', 'speaking_second'], true) && $state['deadline'] <= app(GameEngine::class)->time()) {
             $this->advance($game);
         } elseif ($phase === 'voting') {
-            $waiting = $room->players()->get()->filter(fn (RoomPlayer $p) => $this->eligible($p, $state) && ! in_array($p->id, $state['round']['advocates'], true) && ! isset($state['round']['votes'][$p->id]));
+            $waiting = $online->filter(fn (RoomPlayer $p) => $this->eligible($p, $state) && ! in_array($p->id, $state['round']['advocates'], true) && ! isset($state['round']['votes'][$p->id]));
             if ($waiting->isEmpty() || $state['deadline'] <= app(GameEngine::class)->time()) {
                 $this->finish($room, $game);
             }
@@ -174,7 +176,7 @@ class TribunalGame
             abort_if(isset($state['round']['votes'][$player->id]), 409);
             $state['round']['votes'][$player->id] = $choice;
             app(GameEngine::class)->save($game, ['state' => $state]);
-            $this->tick($room, $game);
+            $this->tick($room, $game, $room->connectedPlayers());
         }
     }
 

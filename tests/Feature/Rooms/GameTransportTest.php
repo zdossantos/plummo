@@ -2,6 +2,7 @@
 
 use App\Events\RoomChanged;
 use App\Models\Game;
+use App\Services\GameEngine;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 uses(DatabaseTransactions::class);
@@ -40,4 +41,16 @@ it('reports when the shared scheduler heartbeat exceeds its validity', function 
     $this->artisan('plummo:readiness')->assertSuccessful();
     $this->travel(11)->seconds();
     $this->artisan('plummo:readiness')->expectsOutputToContain('Scheduler')->assertFailed();
+});
+
+it('does not reload every player for each step of an unchanged quiz tick', function () {
+    $room = openRoom();
+    [, $token] = enterRoom($room);
+    $this->withCookie('plummo_player_'.$room->code, $token)->startReadyGame($room, ['type' => 'quiz', 'packs' => [quizPack()], 'rounds' => 5, 'duration' => 10])->assertCreated();
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    app(GameEngine::class)->tick($room->fresh());
+    $queries = collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'from `room_players`'));
+    DB::disableQueryLog();
+    expect($queries)->toHaveCount(1);
 });

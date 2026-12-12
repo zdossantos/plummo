@@ -6,9 +6,10 @@ use App\Enums\ContentType;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-class BluffGame
+class BluffGame implements GameMode
 {
     /** @param array<string, mixed> $settings */
     public function start(Room $room, array $settings): Game
@@ -92,7 +93,7 @@ class BluffGame
             $state['round']['submitted'][$player->id] = $text;
         }
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     public function vote(Room $room, RoomPlayer $player, string $choice, int $gameId, int $round): void
@@ -109,7 +110,7 @@ class BluffGame
         abort_if(in_array($player->id, $entry['authors'], true), 403);
         $state['round']['votes'][$player->id] = $choice;
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     /**
@@ -140,11 +141,12 @@ class BluffGame
         app(GameEngine::class)->save($game, ['state' => $state]);
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $state = $game->state;
         $time = app(GameEngine::class)->time();
-        $players = $room->players()->get()->filter(fn ($player) => $this->eligible($player, $state));
+        $players = $online->filter(fn ($player) => $this->eligible($player, $state));
         if ($state['phase'] === 'writing' && ($state['deadline'] <= $time || $players->every(fn ($player) => isset($state['round']['submitted'][$player->id])))) {
             $entries = app(BluffAnswers::class)->build($state['round']['truth'], $state['round']['submitted']);
             $state['round']['entries'] = $entries;
@@ -188,7 +190,7 @@ class BluffGame
     }
 
     /** @return array<string, mixed> */
-    public function view(Room $room, Game $game, ?RoomPlayer $me): array
+    public function view(Room $room, Game $game, ?RoomPlayer $me, bool $screen = false): array
     {
         $state = $game->state;
         $round = $state['round'];

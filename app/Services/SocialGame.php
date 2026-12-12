@@ -6,9 +6,10 @@ use App\Enums\ContentType;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-class SocialGame
+class SocialGame implements AcceptsChoice
 {
     public const TYPES = ['social', 'affinity', 'impostor'];
 
@@ -97,10 +98,10 @@ class SocialGame
         ]]);
     }
 
-    public function answer(Room $room, RoomPlayer $player, int $gameId, int $number, int $choice): void
+    public function answer(Room $room, RoomPlayer $player, int $gameId, int $roundNumber, int $choice): void
     {
         $game = app(GameEngine::class)->tick($room);
-        abort_unless($game && $game->id === $gameId && $game->state['number'] === $number && in_array($game->state['phase'], ['selecting', 'voting'], true), 409);
+        abort_unless($game && $game->id === $gameId && $game->state['number'] === $roundNumber && in_array($game->state['phase'], ['selecting', 'voting'], true), 409);
         $state = $game->state;
         $round = $state['round'];
         abort_unless($player->connected() && in_array($player->id, $round['participants'], true) && ! in_array($player->id, $state['excluded'] ?? [], true), 403);
@@ -123,7 +124,7 @@ class SocialGame
             $state['round']['votes'][$player->id] = $choice;
         }
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     /** @param array<int,int> $totals
@@ -183,7 +184,8 @@ class SocialGame
         app(GameEngine::class)->save($game, ['state' => $state]);
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $state = $game->state;
         $round = $state['round'];
@@ -201,7 +203,7 @@ class SocialGame
         if ($state['phase'] === 'reveal') {
             return $game;
         }
-        $excluded = array_values(array_unique([...($state['excluded'] ?? []), ...array_diff($round['participants'], $this->players($room))]));
+        $excluded = array_values(array_unique([...($state['excluded'] ?? []), ...array_diff($round['participants'], $online->filter($room->participating(...))->modelKeys())]));
         if ($excluded !== ($state['excluded'] ?? [])) {
             $state['excluded'] = $excluded;
             app(GameEngine::class)->save($game, ['state' => $state]);
@@ -228,8 +230,11 @@ class SocialGame
     }
 
     /** @return array<string,mixed> */
-    public function view(Room $room, Game $game, ?RoomPlayer $me): array
+    public function view(Room $room, Game $game, ?RoomPlayer $me, bool $screen = false): array
     {
+        if ($screen) {
+            $me = null;
+        }
         $state = $game->state;
         $round = $state['round'];
         $phase = $state['phase'];

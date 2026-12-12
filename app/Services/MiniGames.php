@@ -8,7 +8,7 @@ use App\Models\RoomPlayer;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
-class MiniGames
+class MiniGames implements AcceptsChoice
 {
     public const TYPES = ['mini_games', 'confession', 'connection'];
 
@@ -111,7 +111,8 @@ class MiniGames
         $state['deadline'] = app(GameEngine::class)->time() + $game->settings['duration'];
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $state = $game->state;
         if ($state['phase'] === 'waiting') {
@@ -121,7 +122,7 @@ class MiniGames
             $state['deadline'] = app(GameEngine::class)->time() + $game->settings['duration'];
             app(GameEngine::class)->save($game, ['state' => $state]);
         } elseif ($state['phase'] === 'writing') {
-            $waiting = $this->players($room)->filter(fn ($p) => $this->eligible($p, $state) && ! isset($state['round']['submitted'][$p->id]));
+            $waiting = $online->filter($room->participating(...))->filter(fn ($p) => $this->eligible($p, $state) && ! isset($state['round']['submitted'][$p->id]));
             if ($waiting->isEmpty() || $state['deadline'] <= app(GameEngine::class)->time()) {
                 if ($game->type === 'connection') {
                     $this->revealConnection($room, $game, $state);
@@ -143,7 +144,7 @@ class MiniGames
                 app(GameEngine::class)->save($game, ['state' => $state]);
             }
         } elseif ($state['phase'] === 'answer') {
-            $waiting = $this->players($room)->filter(fn ($p) => $this->eligible($p, $state) && ! isset($state['round']['answers'][$p->id]));
+            $waiting = $online->filter($room->participating(...))->filter(fn ($p) => $this->eligible($p, $state) && ! isset($state['round']['answers'][$p->id]));
             if ($waiting->isEmpty() || $state['deadline'] <= app(GameEngine::class)->time()) {
                 $this->finish($room, $game);
             }
@@ -196,12 +197,12 @@ class MiniGames
             $state['round']['submitted'][$player->id] = true;
         }
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
-    public function answer(Room $room, RoomPlayer $player, int $id, int $round, int $choice): void
+    public function answer(Room $room, RoomPlayer $player, int $gameId, int $roundNumber, int $choice): void
     {
-        $game = $this->current($room, $player, $id, $round, 'answer');
+        $game = $this->current($room, $player, $gameId, $roundNumber, 'answer');
         if ($choice >= count($game->state['round']['payload']['choices'])) {
             throw ValidationException::withMessages(['choice' => __('rooms.mini_invalid_choice')]);
         }
@@ -209,7 +210,7 @@ class MiniGames
         abort_if(isset($state['round']['answers'][$player->id]), 409);
         $state['round']['answers'][$player->id] = ['choice' => $choice, 'at' => app(GameEngine::class)->time()];
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     /** @param array<string,mixed> $state */

@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Rooms;
 
 use App\Enums\ContentType;
 use App\Http\Controllers\Controller;
-use App\Models\Pack;
 use App\Models\Room;
 use App\Services\BlindChoices;
 use App\Services\BluffGame;
 use App\Services\ContentCatalog;
 use App\Services\GameEngine;
+use App\Services\GameModes;
 use App\Services\GameSetup;
 use App\Services\MiniGames;
 use App\Services\MiniGameScenes;
@@ -68,9 +68,9 @@ class GameController extends Controller
     {
         return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
             $this->rooms->requireChief($room, $this->rooms->requirePlayer($room, $request));
-            $packs = $request->validate(['type' => ['sometimes', 'in:quiz,blind_test,drawing,phrase,mini_games,tribunal,bluff,social,affinity,impostor,chain,confession,connection'], 'packs' => ['sometimes', 'array', 'max:3'], 'packs.*' => ['integer', 'distinct', 'exists:packs,id']]);
+            $packs = $request->validate(['type' => ['sometimes', 'in:'.implode(',', GameModes::types())], 'packs' => ['sometimes', 'array', 'max:3'], 'packs.*' => ['integer', 'distinct', 'exists:packs,id']]);
             $connected = $room->players()->get()->filter(fn ($player) => $player->connected())->count();
-            $games = array_values(array_filter(['quiz', 'blind_test', 'drawing', 'phrase', 'mini_games', 'tribunal', 'bluff', 'social', 'affinity', 'impostor', 'chain', 'confession', 'connection'], fn ($game) => $connected >= match ($game) {
+            $games = array_values(array_filter(GameModes::types(), fn ($game) => $connected >= match ($game) {
                 'drawing', 'connection' => 2, 'phrase', 'tribunal', 'bluff', 'social', 'affinity','confession' => 3, 'impostor', 'chain' => 4, default => 1
             }));
             if (in_array($packs['type'] ?? '', ['chain', 'confession', 'connection'], true)) {
@@ -82,7 +82,7 @@ class GameController extends Controller
             $type = ContentType::from($packs['type'] ?? 'quiz');
             $packs = $packs['packs'] ?? [];
 
-            $available = Pack::orderBy('name')->get(['id', 'name'])->filter(fn ($pack) => app(ContentCatalog::class)->query($type, [$pack->id])->exists())->values();
+            $available = app(ContentCatalog::class)->availablePacks($type);
 
             return response()->json(['games' => $games, 'connectedPlayers' => $connected, 'packs' => $available, 'distinctSongs' => $type === ContentType::BlindTest ? app(BlindChoices::class)->count() : null, 'availability' => app(RoomContentCatalog::class)->availability($room, $type, $packs)]);
         });

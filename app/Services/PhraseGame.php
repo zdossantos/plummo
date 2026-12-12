@@ -6,10 +6,11 @@ use App\Enums\ContentType;
 use App\Models\Game;
 use App\Models\Room;
 use App\Models\RoomPlayer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class PhraseGame
+class PhraseGame implements GameMode
 {
     /** @param array<string, mixed> $settings */
     public function start(Room $room, array $settings): Game
@@ -81,7 +82,7 @@ class PhraseGame
             $state['round']['submitted'][$player->id] = true;
         }
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     public function vote(Room $room, RoomPlayer $player, string $choice, int $gameId, int $round): void
@@ -102,7 +103,7 @@ class PhraseGame
         abort_if($entry['author'] === $player->id, 403);
         $state['round']['votes'][$player->id] = $choice;
         app(GameEngine::class)->save($game, ['state' => $state]);
-        $this->tick($room, $game);
+        $this->tick($room, $game, $room->connectedPlayers());
     }
 
     /** @param array<string, mixed> $state */
@@ -120,11 +121,12 @@ class PhraseGame
         app(GameEngine::class)->save($game, ['state' => $state]);
     }
 
-    public function tick(Room $room, Game $game): Game
+    /** @param Collection<int, RoomPlayer> $online */
+    public function tick(Room $room, Game $game, Collection $online): Game
     {
         $state = $game->state;
         $time = app(GameEngine::class)->time();
-        $players = $room->players()->get()->filter(fn ($player) => $this->eligible($player, $state));
+        $players = $online->filter(fn ($player) => $this->eligible($player, $state));
         if ($state['phase'] === 'writing' && ($state['deadline'] <= $time || $players->every(fn ($player) => isset($state['round']['submitted'][$player->id])))) {
             $entries = [];
             foreach ($state['round']['drafts'] as $author => $suffix) {
@@ -175,7 +177,7 @@ class PhraseGame
     }
 
     /** @return array<string, mixed> */
-    public function view(Room $room, Game $game, ?RoomPlayer $me): array
+    public function view(Room $room, Game $game, ?RoomPlayer $me, bool $screen = false): array
     {
         $state = $game->state;
         $round = $state['round'];
