@@ -12,18 +12,24 @@ Artisan::command('rooms:prune', function (RoomService $rooms) {
     $this->info('Expired rooms removed: '.$rooms->prune());
 })->purpose('Remove rooms empty for thirty minutes');
 
-Schedule::command('rooms:prune')->everyMinute()->withoutOverlapping();
+Schedule::command('rooms:prune')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
 Artisan::command('imports:prune', function (ContentImports $imports) {
     $this->info('Expired imports removed: '.$imports->prune());
 })->purpose('Remove expired import previews and temporary files');
-Schedule::command('imports:prune')->everyMinute()->withoutOverlapping();
+Schedule::command('imports:prune')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
-Schedule::command('games:tick')->everySecond()->withoutOverlapping();
+foreach (array_keys(TickGames::heartbeats()) as $worker) {
+    $tick = Schedule::command("games:tick --worker=$worker")->everySecond()->withoutOverlapping(2);
+    if (config('app.tick_workers') > 1) {
+        $tick->runInBackground();
+    }
+}
 
 Artisan::command('plummo:readiness', function (): int {
     try {
         DB::table('rooms')->limit(1)->value('entry_locked');
+        DB::table('games')->limit(1)->value('tick_at');
     } catch (Throwable) {
         $this->error('Database or room schema unavailable.');
 
@@ -31,7 +37,8 @@ Artisan::command('plummo:readiness', function (): int {
     }
 
     try {
-        $running = Cache::get(TickGames::HEARTBEAT) === true;
+        $keys = TickGames::heartbeats();
+        $running = count(array_filter(Cache::many($keys), fn ($value) => $value === true)) === count($keys);
     } catch (Throwable) {
         $this->error('Shared cache unavailable.');
 

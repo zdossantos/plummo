@@ -49,7 +49,7 @@ it('keeps social votes secret, distinguishes namesakes and credits correct predi
     $vote(0, 0)->assertOk()->assertJsonPath('game.round.totals', []);
     $vote(0, 1)->assertConflict();
     $vote(1, 0)->assertOk();
-    $public = app(GameEngine::class)->view($room, null, true);
+    $public = app(GameEngine::class)->advanceAndView($room, null, true);
     expect($public['round'])->not->toHaveKeys(['votes', 'answers'])->and($public['round']['totals'])->toBe([]);
     $vote(2, 8)->assertJsonPath('game.phase', 'reveal')->assertJsonPath('game.round.winners', [$ids[0]])->assertJsonPath('game.round.totals.'.$ids[0], 2);
     $vote(2, 1)->assertConflict();
@@ -88,7 +88,7 @@ it('waits after losing quorum and never scores canceled ballots', function () {
     $player = $room->players()->findOrFail($ids[2]);
     $player->update(['left_at' => now()]);
     app(GameEngine::class)->withdraw($room, $player);
-    expect(app(GameEngine::class)->view($room, null)['phase'])->toBe('waiting');
+    expect(app(GameEngine::class)->advanceAndView($room, null)['phase'])->toBe('waiting');
     expect((int) $room->players()->sum('score'))->toBe(0);
 });
 
@@ -99,19 +99,19 @@ it('keeps preferences private until the last prediction and rotates the subject'
     $vote($first, 1)->assertForbidden();
     $vote($subject, 2)->assertOk()->assertJsonPath('game.phase', 'voting');
     $vote($first, 2)->assertOk();
-    expect(app(GameEngine::class)->view($room, null, true)['round']['solution'])->toBeNull();
+    expect(app(GameEngine::class)->advanceAndView($room, null, true)['round']['solution'])->toBeNull();
     $vote($second, 3)->assertJsonPath('game.round.solution', 2);
     expect((int) $room->players()->sum('score'))->toBe(65);
     $this->travel(7)->seconds();
-    expect(app(GameEngine::class)->view($room, null)['round']['subject'])->not->toBe($ids[$subject]);
+    expect(app(GameEngine::class)->advanceAndView($room, null)['round']['subject'])->not->toBe($ids[$subject]);
 });
 
 it('never sends impostor words to TV before results and gives one different word', function () {
     [$room, $ids, $game, $vote] = socialRoom('impostor', 4);
     $engine = app(GameEngine::class);
-    $tv = $engine->view($room, null, true);
+    $tv = $engine->advanceAndView($room, null, true);
     expect(json_encode($tv))->not->toContain('Plage', 'Piscine');
-    $words = array_map(fn ($id) => $engine->view($room, $room->players()->findOrFail($id))['me']['word'], $ids);
+    $words = array_map(fn ($id) => $engine->advanceAndView($room, $room->players()->findOrFail($id))['me']['word'], $ids);
     expect(count(array_unique($words)))->toBe(2);
     $game = Game::findOrFail($game['id']);
     $state = $game->state;
@@ -121,7 +121,7 @@ it('never sends impostor words to TV before results and gives one different word
     foreach ($ids as $i => $id) {
         $vote($i, $i === $intruder ? 8 : $intruder)->assertOk();
     }
-    expect($engine->view($room, null, true)['round']['impostor'])->toBe($ids[$intruder]);
+    expect($engine->advanceAndView($room, null, true)['round']['impostor'])->toBe($ids[$intruder]);
     expect((int) $room->players()->sum('score'))->toBe(195);
 });
 
@@ -159,7 +159,7 @@ it('cancels the round when the impostor leaves despite quorum', function () {
     $spy = Game::findOrFail($game['id'])->state['round']['impostor'];
     $engine = app(GameEngine::class);
     $engine->withdraw($room, $room->players()->findOrFail($spy));
-    $tv = $engine->view($room, null, true);
+    $tv = $engine->advanceAndView($room, null, true);
     expect($tv['round']['canceled'])->toBeTrue()->and($tv['round']['words'])->toBe([])->and($tv['round']['impostor'])->toBeNull();
 });
 
@@ -183,7 +183,7 @@ it('refuses late social votes', function () {
     $state['deadline'] = app(GameEngine::class)->time();
     $model->update(['state' => $state]);
     $vote(0, 0)->assertConflict();
-    expect(app(GameEngine::class)->view($room, null, true)['phase'])->toBe('reveal');
+    expect(app(GameEngine::class)->advanceAndView($room, null, true)['phase'])->toBe('reveal');
 });
 it('accepts a private affinity pass', function () {
     [$room,$ids,$game,$vote] = socialRoom('affinity');

@@ -8,6 +8,7 @@ use App\Models\Room;
 use App\Models\RoomPlayer;
 use App\Services\GameEngine;
 use App\Services\PartyMemories;
+use App\Services\RoomSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,11 +18,13 @@ class PlayerController extends RoomActionController
 {
     public function store(PlayerAppearanceRequest $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
+        $state = $this->rooms->locked($code, function (Room $room) use ($request): RoomSnapshot {
             $player = $this->rooms->join($room, $request, $request->validated());
 
-            return response()->json($this->rooms->state($room, $player), 201);
+            return $this->rooms->snapshot($room, $player);
         });
+
+        return $state->response($request, 201);
     }
 
     public function update(PlayerAppearanceRequest $request, string $code): JsonResponse

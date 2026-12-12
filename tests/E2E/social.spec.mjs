@@ -8,11 +8,23 @@ const pass = (page) => page.getByRole('button', { name: 'Pass', exact: true });
 // projections have distinct permissions even when running in the same room.
 async function presence(page, phase, screen = false) {
     const path = screen ? '/screen-presence' : '/presence';
-    const response = await page.waitForResponse(async (response) => {
-        if (!response.url().endsWith(path) || !response.ok()) return false;
-        const snapshot = await response.json().catch(() => null);
-        return snapshot?.game?.phase === phase;
-    });
+    // Request a full projection for this privacy check, even on unchanged polls.
+    const pattern = '**' + path;
+    const full = (route) =>
+        route.continue({
+            headers: {
+                ...route.request().headers(),
+                'x-plummo-revision': undefined,
+            },
+        });
+    await page.route(pattern, full);
+    const response = await page
+        .waitForResponse(async (response) => {
+            if (!response.url().endsWith(path) || !response.ok()) return false;
+            const snapshot = await response.json().catch(() => null);
+            return snapshot?.game?.phase === phase;
+        })
+        .finally(() => page.unroute(pattern, full));
     const data = await response.json();
     if (screen) expect(data.game.me).toBeNull();
     return data;

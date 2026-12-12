@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\RoomPlayer;
 use App\Services\RoomService;
+use App\Services\RoomSnapshot;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,11 +25,13 @@ abstract class RoomActionController extends Controller
      */
     protected function asPlayer(Request $request, string $code, Closure $action, int $status = 200): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request, $action, $status): JsonResponse {
+        $state = $this->rooms->locked($code, function (Room $room) use ($request, $action): RoomSnapshot {
             $player = $this->rooms->requirePlayer($room, $request);
             $action($room, $player);
 
-            return response()->json($this->rooms->state($room, $player), $status);
+            return $this->rooms->snapshot($room, $player);
         });
+
+        return $state->response($request, $status);
     }
 }

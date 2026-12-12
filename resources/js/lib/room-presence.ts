@@ -41,7 +41,14 @@ export class RoomPresence {
     }
 
     invalidate() {
-        if (!this.active || this.retryDelay || this.dirty || this.due) return;
+        if (
+            !this.active ||
+            this.retryDelay ||
+            this.dirty ||
+            this.due ||
+            this.requests.remaining(true)
+        )
+            return;
         this.dirty = true;
         if (this.requests.pending) this.clearTimer();
         else this.arm(150);
@@ -55,6 +62,8 @@ export class RoomPresence {
     private run() {
         this.clearTimer();
         this.dirty = false;
+        const wait = this.requests.remaining(true);
+        if (wait) return this.arm(wait);
         this.due = this.requests.pending;
         if (!this.due) this.refresh();
     }
@@ -62,6 +71,12 @@ export class RoomPresence {
     // Undefined means a player action completed, possibly replacing a poll.
     settled(presenceSucceeded?: boolean) {
         if (!this.active) return;
+        if (this.requests.remaining(true)) {
+            this.due = false;
+            this.retryDelay = 0;
+            this.run();
+            return;
+        }
         if (this.due) return this.run();
         if (presenceSucceeded === false) {
             this.dirty = false;

@@ -15,7 +15,7 @@ class PartyService
     /** @return array<int,int> */
     private function scores(Room $room): array
     {
-        return $room->players()->get()->filter(fn (RoomPlayer $p) => $p->connected())->pluck('score', 'id')->all();
+        return $room->connectedPlayers()->pluck('score', 'id')->all();
     }
 
     /** @param array<string,mixed> $data */

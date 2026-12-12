@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\RoomChanged;
 use App\Models\Game;
 use App\Models\Room;
 use App\Services\AcceptsChoice;
@@ -11,6 +12,7 @@ use App\Services\RoomService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Exceptions;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 uses(DatabaseTransactions::class);
 
@@ -63,8 +65,101 @@ it('reads the players only once per scheduled room and excludes stale connection
     DB::enableQueryLog();
     DB::flushQueryLog();
     $this->artisan('games:tick')->assertSuccessful();
-    $reads = collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'from `room_players`'));
+    $reads = collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'select * from `room_players`'));
     DB::disableQueryLog();
     expect($game->fresh()->state['phase'])->toBe('paused')
         ->and($reads)->toHaveCount(1);
+});
+
+it('skips idle rooms in both loops until the clock or a presence expires', function () {
+    $this->freezeTime();
+    $room = openRoom();
+    [$id] = enterRoom($room);
+    $room->update(['screen_seen_at' => now()]);
+    $game = Game::create(['room_id' => $room->id, 'type' => 'quiz', 'settings' => [], 'state' => [
+        'phase' => 'answer', 'deadline' => now()->timestamp + 30,
+        'round' => ['participants' => [$id], 'answers' => []],
+    ]]);
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $this->artisan('games:tick')->assertSuccessful();
+    $this->artisan('rooms:prune')->assertSuccessful();
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+    expect($queries)->toHaveCount(2);
+    $this->travel(15)->seconds();
+    $room->players()->update(['last_seen_at' => now()]);
+    $this->artisan('games:tick')->assertSuccessful();
+    expect($game->fresh()->state['phase'])->toBe('paused');
+});
+
+it('wakes up two seconds early for the last breath clock', function () {
+    $this->freezeTime();
+    $room = openRoom();
+    [$id] = enterRoom($room);
+    $room->update(['screen_seen_at' => now()]);
+    $game = Game::create(['room_id' => $room->id, 'type' => 'quiz', 'settings' => ['duration' => 30], 'state' => [
+        'phase' => 'answer', 'deadline' => now()->timestamp + 10,
+        'round' => ['participants' => [$id], 'answers' => []],
+        'bonuses' => ['enabled' => true, 'effects' => [], 'receipts' => [], 'clock' => ['lastActor' => $id]],
+    ]]);
+    $this->travel(8)->seconds();
+    $this->artisan('games:tick')->assertSuccessful();
+    expect($game->fresh()->state['bonuses']['clock']['lastUsed'])->toBeTrue();
+});
+
+it('reports a missing resource inside a game instead of treating it as a closed room', function () {
+    Exceptions::fake();
+    $room = openRoom();
+    Game::create(['room_id' => $room->id, 'type' => 'quiz', 'state' => [], 'settings' => []]);
+    $this->mock(GameEngine::class)->shouldReceive('tick')->andThrow(new NotFoundHttpException);
+    $this->artisan('games:tick')->assertFailed();
+});
+
+it('continues pruning after a rollback and surfaces the failed room', function () {
+    $first = openRoom();
+    $second = app(RoomService::class)->create();
+    Room::query()->whereKey([$first->id, $second->id])->update(['empty_since' => now()->subHour()]);
+    $rooms = $this->partialMock(RoomService::class);
+    $rooms->shouldReceive('refreshPresence')->withArgs(fn (Room $room) => $room->is($first))
+        ->andThrow(new RuntimeException('Failed prune'));
+    expect(fn () => $rooms->prune())->toThrow(RuntimeException::class, 'Failed prune');
+    expect($first->fresh())->not->toBeNull()->and($second->fresh())->toBeNull();
+});
+
+it('partitions deadlines and requires every configured worker for readiness', function () {
+    config(['app.tick_workers' => 2]);
+    $this->freezeTime();
+    $rooms = [openRoom(), app(RoomService::class)->create()];
+    foreach ($rooms as $room) {
+        Game::create(['room_id' => $room->id, 'type' => 'quiz', 'settings' => [], 'state' => [
+            'phase' => 'answer', 'deadline' => now()->timestamp + 60,
+        ]]);
+    }
+    $this->artisan('games:tick --worker=0')->assertSuccessful();
+    foreach ($rooms as $room) {
+        expect(Game::where('room_id', $room->id)->sole()->state['phase'])->toBe($room->id % 2 === 0 ? 'paused' : 'answer');
+    }
+    $this->artisan('plummo:readiness')->assertFailed();
+    $this->artisan('games:tick --worker=1')->assertSuccessful();
+    $this->artisan('plummo:readiness')->assertSuccessful();
+    $this->travel(9)->seconds();
+    $this->artisan('games:tick --worker=0')->assertSuccessful();
+    $this->travel(2)->seconds();
+    $this->artisan('plummo:readiness')->assertFailed();
+});
+
+it('reuses the locked room when broadcasting a scheduled transition', function () {
+    Event::fake([RoomChanged::class]);
+    config(['broadcasting.default' => 'reverb']);
+    $room = openRoom();
+    Game::create(['room_id' => $room->id, 'type' => 'quiz', 'settings' => [], 'state' => [
+        'phase' => 'answer', 'deadline' => now()->timestamp + 60,
+    ]]);
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $this->artisan('games:tick')->assertSuccessful();
+    $queries = collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'select * from `rooms`'));
+    DB::disableQueryLog();
+    expect($queries)->toHaveCount(1);
 });

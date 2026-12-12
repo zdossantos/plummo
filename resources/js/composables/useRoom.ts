@@ -1,7 +1,9 @@
 import { onMounted, onUnmounted, ref, computed, watch } from 'vue';
+import { useTimeoutFn } from '@vueuse/core';
 import { usePage } from '@inertiajs/vue3';
 import { RoomPresence } from '@/lib/room-presence';
 import type { Realtime } from '@/lib/room-realtime';
+import { restoreSnapshot } from '@/lib/room-snapshot';
 import { RoomRequests } from '@/lib/room-requests';
 import { useTranslations } from '@/composables/useTranslations';
 import type { GameState, Player, RoomState, Snapshot } from '@/types/rooms';
@@ -57,6 +59,19 @@ export function useRoom(
     const errors = ref<Record<string, string[]>>({});
     const { t } = useTranslations('rooms');
     const requests = new RoomRequests();
+    const presenceLimited = ref(false);
+    const actionsLimited = ref(false);
+    const { start: resumeActions } = useTimeoutFn(
+        () => (actionsLimited.value = false),
+        () => requests.remaining(false),
+        { immediate: false },
+    );
+    const notice = computed(() => {
+        if (closed.value) return error.value;
+        if (online.value && presenceLimited.value) return t('presence_limited');
+        if (online.value && actionsLimited.value) return t('actions_limited');
+        return phone && !connected.value ? t('reconnect_hint') : error.value;
+    });
     const presence = new RoomPresence(
         requests,
         () =>
@@ -71,6 +86,7 @@ export function useRoom(
             game.value?.type === 'drawing' &&
             game.value.phase === 'drawing',
     );
+    let revision: string | null = null;
     let stopped = false;
 
     async function request(
@@ -101,12 +117,25 @@ export function useRoom(
                         Accept: 'application/json',
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrfToken(),
+                        ...(revision ? { 'X-Plummo-Revision': revision } : {}),
                     },
                     body: body === undefined ? undefined : JSON.stringify(body),
                 },
             );
             if (stopped || !requests.current(ticket)) return false;
             ticket.controller.signal.throwIfAborted();
+            if (background) presenceLimited.value = response.status === 429;
+            if (response.status === 429) {
+                requests.throttle(
+                    background,
+                    response.headers.get('Retry-After'),
+                );
+                if (!background) {
+                    actionsLimited.value = true;
+                    resumeActions();
+                }
+                return false;
+            }
             connected.value = online.value && response.status < 500;
             if (!response.ok) {
                 const { status } = response;
@@ -136,16 +165,22 @@ export function useRoom(
                 closed.value = true;
                 return true;
             }
-            const data: Snapshot = await response.json();
+            const payload = await response.json();
             if (stopped || !requests.current(ticket)) return false;
             ticket.controller.signal.throwIfAborted();
-            if (!data.room || data.room.code !== code.toUpperCase())
+            const data = restoreSnapshot(
+                payload,
+                revision ? room.value : null,
+                game.value,
+            );
+            if (data.room.code !== code.toUpperCase())
                 throw new Error('Invalid room snapshot');
             if (
                 !preserveExistingError &&
                 (!background || !Object.keys(errors.value).length)
             )
                 error.value = '';
+            revision = response.headers.get('X-Plummo-Revision');
             canChat.value = data.canChat ?? false;
             room.value = data.room;
             me.value = data.me;
@@ -156,6 +191,7 @@ export function useRoom(
         } catch {
             if (!stopped && requests.current(ticket)) {
                 errorAction = action;
+                if (background) presenceLimited.value = false;
                 connected.value = false;
                 error.value = t('network');
             }
@@ -236,11 +272,11 @@ export function useRoom(
         seconds,
         serverNow,
         canChat,
-        error,
+        error: notice,
         errors,
         closed,
-        busy,
-        connected,
+        busy: computed(() => busy.value || actionsLimited.value),
+        connected: computed(() => connected.value && !presenceLimited.value),
         request,
     };
 }

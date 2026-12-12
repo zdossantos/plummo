@@ -69,7 +69,7 @@ class GameSetup
     /** @param array<string, mixed> $settings */
     public function requireReady(Room $room, array $settings): void
     {
-        $players = $room->players()->get()->filter(fn (RoomPlayer $player) => $player->connected());
+        $players = $room->connectedPlayers();
         $chiefId = app(RoomService::class)->chiefId($room);
         if ($room->game_setup != self::normalize($settings) || $players->isEmpty() || $players->contains(fn (RoomPlayer $player) => $player->id !== $chiefId && $player->ready_revision !== $room->setup_revision)) {
             throw ValidationException::withMessages(['ready' => __('rooms.ready_required')]);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $room_id
@@ -14,6 +15,12 @@ use Illuminate\Database\Eloquent\Model;
 class Game extends Model
 {
     protected $fillable = ['room_id', 'type', 'status', 'settings', 'state'];
+
+    /** @return BelongsTo<Room, $this> */
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
+    }
 
     /** @return array<int,array{at:float,choice?:int}> */
     public function answers(): array

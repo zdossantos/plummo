@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test, setSystemTime } from 'bun:test';
 import { RoomPresence } from '../../resources/js/lib/room-presence';
 import { RoomRequests } from '../../resources/js/lib/room-requests';
 
@@ -151,4 +151,53 @@ test('a replaced retry does not mute the next realtime invalidation', () => {
     room.presence.settled();
     room.presence.invalidate();
     expect(room.delays()).toEqual([150]);
+});
+
+test('Retry-After survives realtime, foreground actions and a reconnect', () => {
+    const room = setup();
+    room.presence.resume();
+    room.requests.throttle(true, '10');
+    room.finish(false);
+    room.presence.invalidate();
+    const action = room.requests.begin(false)!;
+    expect(action).not.toBeNull();
+    room.requests.finish(action);
+    room.presence.settled();
+    room.presence.pause();
+    room.presence.resume();
+    expect(room.reads()).toBe(1);
+    expect(room.delays()).toHaveLength(1);
+    expect(room.delays()[0]).toBeGreaterThan(9000);
+    expect(room.delays()[0]).toBeLessThanOrEqual(10000);
+});
+
+test('limited actions do not interrupt presence and never replay', () => {
+    const requests = new RoomRequests();
+    requests.throttle(false, '5');
+    const ticket = requests.begin(true)!;
+    expect(requests.begin(false)).toBeNull();
+    expect(requests.current(ticket)).toBe(true);
+    expect(ticket.controller.signal.aborted).toBe(false);
+});
+
+test('expired throttles allow a single new poll and an explicit action', () => {
+    const start = Date.now();
+    setSystemTime(start);
+    try {
+        const room = setup();
+        room.presence.resume();
+        room.requests.throttle(true, '3');
+        room.requests.throttle(false, '4');
+        room.finish(false);
+        setSystemTime(start + 3000);
+        room.tick();
+        expect(room.reads()).toBe(2);
+        expect(room.requests.begin(false)).toBeNull();
+        room.finish();
+        expect(room.delays()).toEqual([2000]);
+        setSystemTime(start + 4000);
+        expect(room.requests.begin(false)).not.toBeNull();
+    } finally {
+        setSystemTime();
+    }
 });

@@ -223,6 +223,8 @@ Points: a correct answer earns 30 to 100 points depending on speed; a wrong or m
     'light' => 'Light',
     'dark' => 'Dark',
     'system' => 'System',
+    'presence_limited' => 'Sync is delayed. The room will update automatically.',
+    'actions_limited' => 'Action declined. Wait a few seconds before trying again.',
     'room_error' => 'Unable to complete this action. Try again.',
     'loading' => 'Connecting to the room…',
     'qr_alt' => 'QR code to join this room',

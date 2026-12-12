@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Services\PlummoCatalog;
 use App\Services\RoomService;
+use App\Services\RoomSnapshot;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -81,19 +82,21 @@ class RoomController extends Controller
 
     public function state(string $code): JsonResponse
     {
-        return $this->rooms->locked($code, fn (Room $room): JsonResponse => response()->json($this->rooms->state($room)));
+        return response()->json($this->rooms->locked($code, fn (Room $room): RoomSnapshot => $this->rooms->snapshot($room))->toArray());
     }
 
     public function screenPresence(Request $request, string $code): JsonResponse
     {
-        return $this->rooms->locked($code, function (Room $room) use ($request): JsonResponse {
+        $state = $this->rooms->locked($code, function (Room $room) use ($request): RoomSnapshot {
             abort_unless($request->session()->get('plummo.screen') === $room->id, 403);
             $request->validate(['audio_ready' => ['sometimes', 'boolean']]);
             $this->rooms->reportAudio($room, $request->boolean('audio_ready'));
             $room->update(['screen_seen_at' => now()]);
 
-            return response()->json($this->rooms->state($room, screen: true));
+            return $this->rooms->snapshot($room, screen: true);
         });
+
+        return $state->response($request);
     }
 
     public function broadcastAuth(Request $request, string $code): mixed

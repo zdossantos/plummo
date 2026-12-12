@@ -14,7 +14,7 @@ class GameEngine
 {
     public function active(Room $room): ?Game
     {
-        return Game::where('room_id', $room->id)->where('status', 'active')->first();
+        return Game::where('room_id', $room->id)->where('status', 'active')->first()?->setRelation('room', $room);
     }
 
     /** @param array<string, mixed> $settings */
@@ -46,7 +46,7 @@ class GameEngine
         }
         $game->update($changes);
         if (config('broadcasting.default') !== 'null') {
-            event(new RoomChanged(Room::findOrFail($game->room_id)->code));
+            event(new RoomChanged($game->room->code));
         }
     }
 
@@ -192,11 +192,18 @@ class GameEngine
     }
 
     /** @return array<string, mixed>|null */
-    public function view(Room $room, ?RoomPlayer $me, bool $screen = false): ?array
+    public function advanceAndView(Room $room, ?RoomPlayer $me, bool $screen = false): ?array
     {
         // Select the latest ID before reading a potentially large drawing. Sorting JSON can exhaust MySQL's sort buffer.
         $game = $this->tick($room) ?? Game::where('id', Game::selectRaw('MAX(id)')->where('room_id', $room->id))
             ->where('status', 'finished')->first();
+
+        return $this->project($room, $game, $me, $screen);
+    }
+
+    /** @return array<string, mixed>|null */
+    public function project(Room $room, ?Game $game, ?RoomPlayer $me, bool $screen = false): ?array
+    {
         if ($game?->status !== 'active' && $game?->status !== 'finished') {
             return null;
         }

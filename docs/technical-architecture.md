@@ -22,9 +22,11 @@ Le registre `GameModes` associe les treize types acceptés par Laravel à huit g
 
 Sous le verrou du salon, `GameEngine` gère les pauses et fournit au gestionnaire la liste des connexions pour cette progression. Un spectateur connecté ne compte pas comme participant. Chaque jeu garde ses critères d’éligibilité. Quiz et Blind test partagent `ChoiceGame`, qui réserve l’audio au grand écran et masque la solution avant la révélation.
 
-La commande `games:tick` parcourt les salons actifs par lots de 200 identifiants. Chaque salon a sa propre transaction. Une erreur signalée laisse les salons suivants avancer, fait échouer la commande et empêche le renouvellement du signal de santé de dix secondes. Une fermeture concurrente est ignorée. Le parcours reste séquentiel. La commande réutilise la liste des joueurs que `RoomService::locked` vient de vérifier. Cette liste est valable jusqu’à la première mutation des joueurs. Une action HTTP modifiant les joueurs doit laisser le moteur relire les connexions.
+La commande `games:tick` sélectionne par lots de 200 les jeux actifs dont le délai ou une présence expire. La colonne virtuelle indexée `games.tick_at` dérive de l’état JSON. Elle tient compte de la réaction de dernière seconde deux secondes avant le terme. Une pause suspend le réveil automatique. La reprise passe par le retour d’un participant ou de l’écran, ou la commande du chef. Une nouvelle règle temporelle doit mettre à jour ce calcul et `GameDispatchTest`.
 
-Pour évaluer la cadence, chronométrer plusieurs passages de `games:tick` avec 10, 50 puis 201 salons actifs dans une base `plummo_testing` isolée. Le dernier palier franchit la limite de lot. Pour des quiz en attente de réponses avec quatre joueurs connectés, sans expiration ni écriture, le test local du 12 décembre 2026 a relevé 31, 151 et 605 requêtes par passage. À 201 salons, la médiane des trois passages atteignait 1,07 seconde sur MySQL en Docker. La cadence d’une seconde n’est donc pas garantie à cette charge. Refaire la mesure sur l’infrastructure cible avec trafic HTTP et transitions de manches avant de fixer une capacité.
+Chaque salon a sa propre transaction. Le planificateur et le nettoyage utilisent `SKIP LOCKED` pour laisser une action en cours finir. Le prochain passage réévalue le salon occupé. Les requêtes HTTP attendent toujours le verrou. Un échec est signalé après traitement des autres salons. Le moteur réutilise les joueurs vérifiés sous verrou tant qu’ils n’ont pas été modifiés.
+
+Le nettoyage des salons et des imports s’exécute en arrière-plan. Les candidats au nettoyage sont les salons expirés, ceux qui contiennent une présence périmée ou une ancienne bulle de chat. Si le nettoyage détecte une déconnexion avant le moteur, il réévalue la manche sous le même verrou.
 
 `ContentCatalog` vérifie les tags des packs par ensemble en SQL. `GameOptionsTest` compare le nombre de requêtes avec un et quatorze packs. Ce contrôle ne mesure ni la durée SQL ni le volume des lignes intermédiaires.
 
@@ -33,6 +35,12 @@ Pour évaluer la cadence, chronométrer plusieurs passages de `games:tick` avec 
 `Join.vue` orchestre la saisie du code, le profil, l’attente et les commandes. `GameSetup.vue` compose les sélecteurs de mode et de contenu. `useGameOptions` et `useSetupSave` isolent les réponses obsolètes quand le joueur change sa sélection.
 
 `RoomRequests` donne la priorité aux actions et ne les rejoue jamais automatiquement. `RoomPresence` regroupe les notifications pendant 150 ms et maintient une relecture HTTP toutes les deux secondes, ou 300 ms pendant le dessin. Après un échec de présence, les délais de reprise passent à 2, 4 puis 8 secondes. Le client temps réel est chargé à la demande.
+
+Le serveur avance la partie dans `advanceAndView` puis construit la projection autorisée dans `project`. Le dessin en cours est destiné à la session du grand écran et au dessinateur connecté. Un visiteur sans identité ne représente pas le grand écran.
+
+`RoomSnapshot` garde les données lues sous verrou, puis calcule le classement et sérialise la réponse après la transaction. Le client renvoie `X-Plummo-Revision` après application d’une réponse valide. Les deux empreintes correspondent au classement public et au jeu visible par ce destinataire. Une section absente conserve sa dernière valeur. Un jeu explicitement nul termine le jeu affiché. Sans révision, le serveur envoie une réponse complète.
+
+Pour chaque adresse IP et salon, la fenêtre de dix secondes autorise 300 présences et 150 autres requêtes dans des compteurs distincts. Un plafond global de 900 appels par IP sur la même durée subsiste. Sur HTTP 429, le client respecte `Retry-After` pour la catégorie concernée. Seule la présence est relancée automatiquement.
 
 ## Qualité et livraison
 

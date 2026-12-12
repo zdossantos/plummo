@@ -202,9 +202,7 @@ watch(chief, (value) => {
             'chat-open': chatOpen && !!me && !closed && !editing,
         }"
     >
-        <RoomNotice
-            :message="!connected && !closed ? t('reconnect_hint') : error"
-        />
+        <RoomNotice :message="error" />
         <PhonePointsFeedback
             v-if="me && !closed && !editing"
             :game="game"

@@ -223,6 +223,8 @@ Points : une bonne réponse rapporte 30 à 100 points selon ta rapidité ; une r
     'light' => 'Clair',
     'dark' => 'Sombre',
     'system' => 'Système',
+    'presence_limited' => 'Synchronisation ralentie. Le salon va se mettre à jour automatiquement.',
+    'actions_limited' => 'Action refusée. Patiente quelques secondes avant de réessayer.',
     'room_error' => 'Impossible de terminer cette action. Réessaie.',
     'loading' => 'Connexion au salon…',
     'qr_alt' => 'QR code pour rejoindre ce salon',

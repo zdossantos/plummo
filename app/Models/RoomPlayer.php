@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
@@ -50,23 +51,30 @@ class RoomPlayer extends Model
             && ! in_array($this->id, $state['excluded'] ?? [], true);
     }
 
+    /** @return Builder<self> */
+    public static function staleRooms(): Builder
+    {
+        return self::select('room_id')->whereNull('left_at')->whereNull('disconnected_at')
+            ->where('last_seen_at', '<=', now()->subSeconds(15));
+    }
+
     public function connected(): bool
     {
-        return $this->left_at === null && ! $this->waiting && $this->disconnected_at === null;
+        return $this->status() === 'connected';
     }
 
     public function occupiesPlace(): bool
     {
-        return $this->left_at === null && ! $this->waiting &&
+        return ! isset($this->attributes['left_at']) && ! $this->waiting &&
             ($this->disconnected_at === null || $this->disconnected_at->addMinutes(2)->isFuture());
     }
 
     public function status(): string
     {
         return match (true) {
-            $this->left_at !== null => 'left',
+            isset($this->attributes['left_at']) => 'left',
             $this->waiting => 'waiting',
-            $this->disconnected_at !== null => 'disconnected',
+            isset($this->attributes['disconnected_at']) => 'disconnected',
             default => 'connected',
         };
     }
@@ -74,8 +82,10 @@ class RoomPlayer extends Model
     /** @return array{id: int, name: string, color: string, accessories: list<string>, score: int, status: string, ready: bool, chat: array{message: string, expiresAt: float}|null} */
     public function publicData(bool $chatVisible = false): array
     {
-        return ['id' => $this->id, 'name' => $this->removed_at === null ? $this->name : __('rooms.removed_player'), 'color' => $this->color,
-            'accessories' => $this->accessories, 'score' => $this->score, 'status' => $this->status(), 'ready' => $this->connected() && $this->ready_revision !== null,
-            'chat' => $chatVisible && $this->connected() && $this->chat_sent_at?->addSeconds(5)->gt(now()) ? ['message' => $this->chat_message, 'expiresAt' => (float) $this->chat_sent_at->addSeconds(5)->format('U.u')] : null];
+        $status = $this->status();
+
+        return ['id' => $this->id, 'name' => ! isset($this->attributes['removed_at']) ? $this->name : __('rooms.removed_player'), 'color' => $this->color,
+            'accessories' => $this->accessories, 'score' => $this->score, 'status' => $status, 'ready' => $status === 'connected' && $this->ready_revision !== null,
+            'chat' => $chatVisible && $status === 'connected' && $this->chat_sent_at?->addSeconds(5)->gt(now()) ? ['message' => $this->chat_message, 'expiresAt' => (float) $this->chat_sent_at->addSeconds(5)->format('U.u')] : null];
     }
 }

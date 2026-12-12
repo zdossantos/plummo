@@ -23,6 +23,8 @@ L’audit part du commit local `1bb7cab`. Les références renvoient à la versi
 
 ## Robustesse et coût des opérations
 
+Les points 6 et 7 décrivent la première passe. Le complément en fin de rapport présente leurs corrections et les nouvelles mesures.
+
 6. **Le planificateur dépasse encore une seconde à 201 salons** (`app/Console/Commands/TickGames.php:22-46`, `app/Services/GameEngine.php:59-98`).
    Le planificateur parcourt les salons actifs avec une transaction par salon. Les lectures des joueurs sont déjà partagées sous verrou. La limite reste ouverte. Avant de modifier le verrouillage, mesurer séparément l’attente MySQL et les transitions sous charge HTTP, puis tester une sélection des seules échéances utiles, déconnexions comprises. En l’état, un passage lent peut retarder la manche suivante.
 
@@ -107,8 +109,35 @@ Le changement applicatif est enregistré dans `ae67857`. Les tests PHP utilisent
 
 Les suites navigateur et multijoueur ont utilisé le build précédant le retrait des deux composants inutilisés. La comparaison des sorties compilées retrouve le même JavaScript après normalisation des noms de fichiers et une seule règle CSS retirée, `.mt-auto`, sans appelant. Les dix formats ont été rejoués après ce retrait. Le build final est régénéré.
 
-**Verdict.** Les parcours testés passent localement. Les deux limites à traiter avant de promettre une capacité événementielle sont la durée du planificateur et la concurrence de plusieurs tables sur une même adresse réseau.
+**Verdict de la première passe.** Les parcours testés passent localement. Les deux limites à traiter avant de promettre une capacité événementielle sont la durée du planificateur et la concurrence de plusieurs tables sur une même adresse réseau.
 
 **Allègement.** 465 lignes applicatives nettes retirées et aucune dépendance retirée. Les tests ajoutés protègent surtout les permissions, les courses entre requêtes, le coût SQL et la séparation des textes.
 
 **Hors vérification.** Revue ciblée par parcours et par risque. Les fichiers générés, les ressources artistiques, tous les textes du catalogue et les dépendances tierces n’ont pas été relus ligne à ligne. Aucun essai sur TV ou téléphone physique, aucune mesure Redis ou Reverb en production, aucun test de charge réseau distribué, aucune CI distante ni mise en production.
+
+## Complément du 13 décembre 2026
+
+Le moteur sélectionne les échéances et pertes de présence candidates. Le nettoyage travaille en arrière-plan. Les deux revérifient le salon sous verrou et reportent les salons occupés au passage suivant. Une erreur interne reste visible et empêche le renouvellement du signal de santé du processus concerné. La migration des index doit précéder la nouvelle version du moteur.
+
+Les téléphones et la TV respectent le délai de reprise HTTP 429. Les quotas distinguent les salons, les présences et les actions, avec un plafond commun par adresse IP. Le test du middleware couvre deux salons, la saturation du plafond global et sa réouverture après dix secondes.
+
+Le serveur calcule la vue autorisée avant de comparer les révisions. Le canevas du dessin en cours est réservé à la TV reconnue et au dessinateur connecté. Le classement et le jeu inchangés restent en mémoire côté Vue. Les tests de confidentialité des jeux sociaux demandent ponctuellement une réponse complète sans en-tête de révision pour vérifier les informations reçues par chaque participant.
+
+Mesures locales sur MySQL 8.4 temporaire, base `plummo_testing`, cache en mémoire. Chaque chiffre de durée ci-dessous est une médiane de trois passages sauf pour la présence (onze appels directs au contrôleur). Le point de départ de cette seconde passe est `78b1ef4`.
+
+| Scénario | Avant | Après |
+| --- | ---: | ---: |
+| Moteur, 201 quiz de quatre joueurs sans échéance | 605 requêtes, 1 598 ms | 1 requête, 2 ms |
+| Nettoyage, même charge | 604 requêtes, 1 344 ms | 1 requête, 1 ms |
+| Présence inchangée, huit présents et 400 partis | 52 506 octets, 90,56 ms | 1 349 octets, 33,96 ms |
+| Présence inchangée, huit présents sans historique | 2 387 octets, 9,36 ms | 1 349 octets, 12,77 ms |
+
+La première réponse et le renouvellement du classement restent complets. Le test après correction avec 400 départs a reçu 52 711 octets au premier échange. Les identifiants ne sont pas strictement identiques dans les deux jeux de données. Le serveur lit encore les anciens joueurs. Le coût des empreintes et le bruit des autres suites exécutées en parallèle interdisent de conclure à un gain de temps pour les petits salons.
+
+Pour un pic de 201 quiz qui passent ensemble de la révélation aux résultats, les trois passages ont pris 1 729, 1 856 et 1 741 ms avec un processus, contre 788, 838 et 689 ms avec quatre. Ces durées incluent le démarrage de PHP avec horloge de jeu figée. Toutes les parties ont atteint les résultats à chaque passage. Les limites du conteneur de production, le trafic des téléphones et la diffusion Reverb restent à mesurer.
+
+Les essais de concurrence sur deux connexions MySQL ont vérifié le passage au salon suivant malgré un verrou et le traitement différé du premier après libération. Le contrôle de santé a réussi pendant le fonctionnement de quatre processus puis échoué après interruption et expiration du signal, avec cache fichier isolé. Les tests de quota utilisent le middleware Laravel et des adresses simulées.
+
+### Validation de la seconde passe
+
+Sur la branche locale, 596 tests PHP unitaires et fonctionnels, 96 tests navigateur Pest et 155 tests du client sont passés. Sur les 58 scénarios Playwright, 53 ont réussi au premier passage et les cinq jeux sociaux ont réussi lors de la relance ciblée après adaptation du contrôle de confidentialité. Les vérifications des bonus couvrent 164 scènes et 38 sons. Les contrôles statiques, le formatage et la compilation du client ont réussi. Ces résultats ne valident ni la capacité du serveur de production ni le comportement d’un réseau Wi-Fi événementiel.
