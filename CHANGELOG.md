@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/zdossantos/plummo/compare/plummo-v0.10.1...plummo-v0.11.0) (2026-12-12)
+
+
+### Features
+
+* lancer les soirées Plummo et quatre jeux sociaux ([#115](https://github.com/zdossantos/plummo/issues/115)) ([7717388](https://github.com/zdossantos/plummo/commit/7717388579383a3637ccaa77f61814182a0cd58a))
+
+
+### Bug Fixes
+
+* améliorer la première partie et la modération ([#114](https://github.com/zdossantos/plummo/issues/114)) ([cd5f7bc](https://github.com/zdossantos/plummo/commit/cd5f7bcb0575df268b34fe924a5c0cf0873affae))
+* corriger l’audit Ponytail et intégrer Graphify ([#112](https://github.com/zdossantos/plummo/issues/112)) ([dfc0ee7](https://github.com/zdossantos/plummo/commit/dfc0ee77385208843a6d826a0e8cc87ab70db1a1))
+
 ## [0.10.1](https://github.com/zdossantos/plummo/compare/plummo-v0.10.0...plummo-v0.10.1) (2026-10-21)
 
 
