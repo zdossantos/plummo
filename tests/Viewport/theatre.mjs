@@ -91,8 +91,10 @@ export async function theatre(page, css, js, cache, games) {
             await page.evaluate(() => {
                 const start = AudioBufferSourceNode.prototype.start;
                 window.stageSounds = [];
+                window.bonusStarts = 0;
                 AudioBufferSourceNode.prototype.start = function (...args) {
                     if (args.length === 3) window.stageSounds.push(args[1]);
+                    if (!this.loop && !args.length) window.bonusStarts++;
                     return start.apply(this, args);
                 };
             });
@@ -553,6 +555,8 @@ export async function theatre(page, css, js, cache, games) {
             await update({ ...round, id: 87 });
             await page.evaluate(() => window.countdown(30));
             await update(null);
+            await shutters.waitFor({ state: 'detached' });
+            await page.evaluate(() => (window.bonusStarts = 0));
             const at = round.deadline - 30;
             const launch = {
                 ...round,
@@ -574,6 +578,9 @@ export async function theatre(page, css, js, cache, games) {
             await page
                 .locator('canvas[data-props="spark guard"]')
                 .waitFor({ timeout: 5000 });
+            await page.waitForFunction(() => window.bonusStarts === 2, null, {
+                timeout: 3000,
+            });
             await update(launch, false);
             await update(launch);
             assert.equal(await page.locator('.bonus-impact').count(), 0);
