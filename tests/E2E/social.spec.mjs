@@ -141,8 +141,9 @@ test('Affinity hides the subject’s answer and rotates after a prediction', asy
         65,
     ]);
     await expect(stage(tv, 'affinity').locator('.leader')).toHaveText(
-        shown.game.round.choices[2],
+        `C · ${shown.game.round.choices[2]}`,
     );
+    await expect(card(guessers[0], 2)).toHaveText('C');
     const next = await party.advance();
     await party.sync();
     expect(next.game.phase).toBe('selecting');

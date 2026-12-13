@@ -149,6 +149,11 @@ const lobby = computed(
         !returning.value &&
         !targetReached.value,
 );
+const showHud = computed(
+    () =>
+        lobby.value ||
+        (!!game.value && !editing.value && view.value === 'play'),
+);
 const changed = ref(false);
 watch(
     [() => room.value?.setupRevision, () => me.value?.ready],
@@ -291,7 +296,7 @@ watch(chief, (value) => {
                         />
                         <GameControls
                             v-if="me.status !== 'left'"
-                            :key="view"
+                            :key="showHud ? 'hud' : view"
                             v-slot="{ close }"
                             v-model="view"
                             :session="chief && !game && !party"
@@ -306,7 +311,7 @@ watch(chief, (value) => {
                                 connected &&
                                 !busy
                             "
-                            :compact="lobby || (!!game && view === 'play')"
+                            :compact="showHud"
                             @pass="answer(8)"
                             @chat="chatOpen = true"
                         >
@@ -629,10 +634,7 @@ watch(chief, (value) => {
                 />
             </DrawerContent>
         </Drawer>
-        <template
-            v-if="me && (lobby || (game && !editing && view === 'play'))"
-            #footer
-        >
+        <template v-if="me && showHud" #footer>
             <div class="phone-bonus-footer">
                 <GamePlummoAvatar
                     :connected="connected"

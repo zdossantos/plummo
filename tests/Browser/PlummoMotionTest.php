@@ -32,12 +32,14 @@ it('animates a confirmed response once and suppresses old gestures after reconne
         $phone->assertVisible('.controller-score')->assertVisible('.phone-game-plummo');
         expect($phone->page()->evaluate('() => document.querySelector(".viewport-footer").getBoundingClientRect().height'))->toBeLessThanOrEqual(48);
         $phone->page()->evaluate('() => document.querySelector(".viewport-shell").removeAttribute("data-compact")');
-        $phone->page()->evaluate('() => { window.plummoGestures = []; const avatar = document.querySelector(".phone-game-plummo"); new MutationObserver(() => { const motion = avatar.dataset.plummoMotion; if (motion && motion !== "idle") window.plummoGestures.push(motion); }).observe(avatar, { attributes: true, attributeFilter: ["data-plummo-motion"] }); }');
+        $phone->page()->evaluate('() => { window.plummoGestures = []; const avatar = document.querySelector(".phone-game-plummo"); new MutationObserver(() => { const motion = avatar.dataset.plummoMotion; if (motion) window.plummoGestures.push(motion); }).observe(avatar, { attributes: true, attributeFilter: ["data-plummo-motion"] }); }');
         $phone->page()->locator('.game-choice > button:first-child')->nth(1)->click(['noWaitAfter' => true]);
         $phone->assertSee('Answer saved');
         $phone->page()->evaluate('() => new Promise(resolve => setTimeout(resolve, 2600))');
-        expect($phone->page()->evaluate('() => window.plummoGestures'))->toBe(['answer']);
-        expect($phone->page()->evaluate('() => document.querySelector(".phone-game-plummo").dataset.plummoMotion'))->toBe('idle');
+        // Spontaneous gestures can start as soon as the answer animation ends.
+        $gestures = $phone->page()->evaluate('() => window.plummoGestures');
+        expect(array_keys($gestures, 'answer', true))->toHaveCount(1);
+        expect($gestures[array_search('answer', $gestures, true) + 1] ?? null)->toBe('idle');
         expect($phone->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'))->toBeTrue();
         $phone->refresh()->assertSee('Answer saved');
         expect($phone->page()->evaluate('() => document.querySelector(".phone-game-plummo").dataset.plummoMotion'))->toBe('idle');
