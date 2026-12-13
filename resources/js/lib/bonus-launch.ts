@@ -12,6 +12,7 @@ export type BonusLaunchEvent = BonusItem & {
 export class BonusLaunchTracker {
     private baseline = new PlummoSnapshotBaseline();
     private receipts = new BonusReceiptTracker<BonusLaunchEvent>();
+    private inLobby = false;
     private context: number | undefined;
 
     observe(
@@ -20,8 +21,15 @@ export class BonusLaunchTracker {
         connected: boolean,
     ): BonusLaunchEvent[] {
         const state = this.baseline.observe(game, connected);
-        if (state === 'waiting' || !game) return [];
-        const restored = state === 'baseline' || this.context !== game.id;
+        if (state === 'waiting' || !game) {
+            this.inLobby = connected && !game;
+            return [];
+        }
+        // A connected lobby can receive the first launches with the game itself.
+        const started = this.inLobby && this.context !== game.id;
+        this.inLobby = false;
+        const restored =
+            !started && (state === 'baseline' || this.context !== game.id);
         this.context = game.id;
         const fresh = this.receipts.observe(
             game.id,
