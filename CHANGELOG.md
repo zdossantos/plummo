@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/zdossantos/plummo/compare/plummo-v0.15.0...plummo-v0.15.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **screen:** play bonus launches received with the first live game update ([#128](https://github.com/zdossantos/plummo/issues/128)) ([f171351](https://github.com/zdossantos/plummo/commit/f171351d6aef70663a8c1f350afceb2f18837ba2))
+
 ## [0.15.0](https://github.com/zdossantos/plummo/compare/plummo-v0.14.0...plummo-v0.15.0) (2026-12-13)
 
 
