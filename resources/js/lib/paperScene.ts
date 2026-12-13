@@ -335,6 +335,7 @@ export function createScene(
         const newcomers = places.filter((p) => !old.some((o) => o.el === p.el));
         if (
             cue === 'enter' &&
+            !root.querySelector('.player-cast .chat-bubble') &&
             !matchMedia('(prefers-reduced-motion: reduce)').matches
         ) {
             for (const { el, x, y, r } of newcomers)
