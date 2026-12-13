@@ -10,6 +10,23 @@ const brass = '#ffca58',
     mint = '#51d7c3';
 const half = Math.PI / 2;
 
+// Ten folded paper facets catch the light independently as the star turns.
+export function foldedStar() {
+    const points: number[] = [];
+    for (let i = 0; i < 10; i++) {
+        points.push(0, 0, 0.42);
+        for (const j of [i, i + 1]) {
+            const a = (j * Math.PI) / 5,
+                r = j % 2 ? 0.49 : 1;
+            points.push(-r * Math.sin(a), r * Math.cos(a), 0);
+        }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    g.computeVertexNormals();
+    return g;
+}
+
 // One draw per shape, including all the lamps, desk trims.
 function workshop(parent: T.Object3D, grain: T.Texture) {
     const stamp = new T.Object3D(),
@@ -552,50 +569,107 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         }
     }
 
+    // One die-cut profile for the marquee, the recess and the hinged leaf.
+    const profile = new T.Shape()
+        .moveTo(-0.5, 0)
+        .lineTo(0.5, 0)
+        .lineTo(0.5, 0.62)
+        .absellipse(0, 0.62, 0.5, 0.38, 0, Math.PI, false)
+        .closePath();
+    const arch = shop.batch(
+        new T.ExtrudeGeometry(profile, {
+            depth: 1,
+            bevelEnabled: false,
+            curveSegments: 12,
+        }),
+        8,
+    );
+    const badge = shop.batch(foldedStar(), 1);
     function wings(open: number) {
-        // A hinged stage door between the two scenic flats.
-        const x = 0.0,
-            y = 0.075;
-        box(x, y, -0.21, 0.29, 0.354, 0.065, walnut);
-        box(x, y, -0.173, 0.245, 0.324, 0.016, ink);
-        for (const s of [-1, 1]) {
-            box(x + s * 0.139, y, -0.143, 0.032, 0.368, 0.087, honey);
-            box(x + s * 0.134, y, -0.095, 0.008, 0.374, 0.013, brass);
-            box(x + s * 0.154, y + 0.065, -0.145, 0.025, 0.104, 0.02, brass);
-            for (let i = 0; i < 5; i++)
+        const sill = -0.084;
+        arch(0, sill, -0.234, 0.334, 0.382, 0.085, walnut);
+        arch(0, sill, -0.151, 0.316, 0.372, 0.026, brass);
+        arch(0, sill, -0.127, 0.3, 0.364, 0.014, cherry);
+        arch(0, sill, -0.115, 0.257, 0.345, 0.01, cream);
+        arch(0, sill, -0.106, 0.249, 0.339, 0.004, ink);
+        // A string of bulbs traces the arch and continues down both jambs.
+        for (let i = 0; i <= 12; i++) {
+            const angle = (i * Math.PI) / 12;
+            bulb(
+                0.139 * Math.cos(angle),
+                0.139 + 0.13 * Math.sin(angle),
+                -0.108,
+                0.013,
+                0.013,
+                0.013,
+                cream,
+            );
+        }
+        for (const side of [-1, 1]) {
+            for (let i = 1; i <= 5; i++)
                 bulb(
-                    x + s * 0.138,
-                    y - 0.132 + i * 0.063,
-                    -0.093,
-                    0.012,
-                    0.012,
-                    0.012,
+                    side * 0.139,
+                    0.139 - i * 0.036,
+                    -0.108,
+                    0.013,
+                    0.013,
+                    0.013,
                     cream,
                 );
-        }
-        box(x, y + 0.186, -0.154, 0.349, 0.045, 0.11, wood);
-        box(x, y + 0.215, -0.153, 0.361, 0.013, 0.115, brass);
-        // Hinge at the left jamb.
-        pivot.position.set(x - 0.12, y, -0.139);
-        pivot.rotation.set(0, -open * 1.36, 0);
-        pivot.updateMatrix();
-        box(0.12, 0, 0, 0.239, 0.317, 0.029, '#277f83');
-        for (const k of [-1, 1]) {
-            box(0.12, k * 0.074, 0.018, 0.193, 0.119, 0.012, '#154b63');
-            box(0.12, k * 0.074, 0.027, 0.174, 0.102, 0.008, mint);
-        }
-        jewel(0.211, 0, 0.043, 0.034, 0.034, 0.037, brass);
-        pivot.matrix.identity();
-        for (let i = 0; i < 3; i++)
-            box(
-                x,
-                y - 0.177 - i * 0.018,
-                -0.132 + i * 0.041,
-                0.31 + i * 0.023,
-                0.022,
-                0.08,
+            enamel(
+                side * 0.14,
+                sill + 0.019,
+                -0.098,
+                0.049,
+                0.043,
+                0.058,
                 honey,
             );
+            box(side * 0.14, sill + 0.038, -0.095, 0.052, 0.009, 0.057, brass);
+        }
+        pivot.position.set(-0.119, sill + 0.004, -0.088);
+        pivot.rotation.set(0, -open * 1.36, 0);
+        pivot.updateMatrix();
+        arch(0.119, 0, -0.013, 0.236, 0.326, 0.026, '#154b63');
+        arch(0.119, 0.007, 0.012, 0.22, 0.311, 0.007, mint);
+        arch(0.119, 0.014, 0.018, 0.204, 0.295, 0.006, '#278d90');
+        // A brass porthole and the same folded star as the stage.
+        drum(0.119, 0.207, 0.028, 0.143, 0.014, 0.143, ink, half);
+        drum(0.119, 0.207, 0.036, 0.122, 0.009, 0.122, '#483871', half);
+        ring(0.119, 0.207, 0.043, 0.132, 0.132, 0.105, brass);
+        badge(0.119, 0.206, 0.042, 0.049, 0.049, 0.069, '#ffde68', 0, 0, -0.12);
+        for (const side of [-1, 1]) {
+            enamel(
+                0.119 + side * 0.044,
+                0.068,
+                0.026,
+                0.079,
+                0.089,
+                0.009,
+                '#15566a',
+            );
+            enamel(
+                0.119 + side * 0.044,
+                0.069,
+                0.032,
+                0.069,
+                0.078,
+                0.008,
+                mint,
+            );
+        }
+        drum(0.202, 0.126, 0.032, 0.043, 0.014, 0.043, walnut, half);
+        jewel(0.202, 0.126, 0.052, 0.035, 0.035, 0.04, brass);
+        pivot.matrix.identity();
+        for (let i = 0; i < 3; i++) {
+            const y = sill - 0.014 - i * 0.018,
+                z = -0.11 + i * 0.041,
+                w = 0.334 + i * 0.025;
+            enamel(0, y, z, w, 0.024, 0.079, wood);
+            enamel(0, y + 0.009, z + 0.004, w + 0.005, 0.008, 0.083, brass);
+            box(0, y + 0.014, z + 0.005, 0.145, 0.004, 0.086, cherry);
+            box(0, y, z + 0.046, 0.145, 0.023, 0.005, cherry);
+        }
         // Painted timber gantries and braces frame the open-air theatre.
         for (const s of [-1, 1]) {
             const px = s * camera.aspect * 0.495;

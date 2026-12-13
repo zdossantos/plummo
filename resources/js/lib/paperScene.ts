@@ -1,4 +1,4 @@
-import type { Brush } from './studioSet';
+import { foldedStar, type Brush } from './studioSet';
 import * as T from 'three';
 import { turntable } from './turntable';
 import type { Cue, Mode } from './theatre';
@@ -76,23 +76,6 @@ function plinth(tint: string, medal: boolean) {
     return g;
 }
 
-// Ten folded paper facets catch the light independently as the star turns.
-function star() {
-    const points: number[] = [];
-    for (let i = 0; i < 10; i++) {
-        points.push(0, 0, 0.42);
-        for (const j of [i, i + 1]) {
-            const a = (j * Math.PI) / 5,
-                r = j % 2 ? 0.49 : 1;
-            points.push(-r * Math.sin(a), r * Math.cos(a), 0);
-        }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
-    g.computeVertexNormals();
-    return g;
-}
-
 // A creased petal reused for the leaves and flowers around the stage.
 function petal() {
     const g = new T.BufferGeometry();
@@ -147,7 +130,7 @@ export function createScene(
         color: '#ffbe36',
         side: T.DoubleSide,
     });
-    const fold = star();
+    const fold = foldedStar();
     const stars = new T.InstancedMesh(fold, gilded, 96);
     stars.frustumCulled = false;
     stars.instanceMatrix.setUsage(T.DynamicDrawUsage);
