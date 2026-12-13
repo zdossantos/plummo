@@ -5,7 +5,7 @@ defineProps<{ displayOnly?: boolean }>();
 <template>
     <header class="room-header">
         <span class="text-3xl font-black tracking-tight text-primary"
-            >plummo</span
+            >plum<span>mo</span></span
         >
         <ThemePicker v-if="!displayOnly" /> <slot />
     </header>

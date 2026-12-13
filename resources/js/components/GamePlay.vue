@@ -448,7 +448,13 @@ const answerSections = computed(() =>
                             }}</span
                         >
                     </button>
-                    <p v-else class="choice-face font-bold">
+                    <p
+                        v-else
+                        class="choice-face font-bold"
+                        :data-short="
+                            choiceText(choice).length <= 24 || undefined
+                        "
+                    >
                         <AnswerTexture :variant="index % 8" />
                         <span
                             class="choice-letter"

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onMounted,
+    onBeforeUnmount,
+    ref,
+    watch,
+} from 'vue';
 import {
     useDocumentVisibility,
     usePreferredReducedMotion,
@@ -25,13 +32,6 @@ const live = computed(
         !['paused', 'resuming'].includes(props.game?.phase ?? ''),
 );
 const action = ref<Cue>(null);
-const door = ref(0);
-let anchor: Element | null = null;
-function positionDoor() {
-    const rect = anchor?.getBoundingClientRect();
-    if (rect?.width)
-        door.value = ((rect.left + rect.width / 2) / window.innerWidth) * 100;
-}
 let scene:
     ReturnType<typeof import('@/lib/paperScene').createScene> | undefined;
 let context: WebGL2RenderingContext | null = null;
@@ -45,16 +45,14 @@ let timer: ReturnType<typeof setTimeout>;
 function clear() {
     clearTimeout(timer);
     action.value = null;
-    anchor = null;
 }
 function paint(now: number) {
     if (!scene || disposed || visible.value !== 'visible') return;
     try {
         scene.draw(
-            sceneMode.value,
             action.value,
             reduced.value === 'reduce' ? 0 : now / 1000,
-            reduced.value === 'reduce' ? 1 : (now - start) / 1000,
+            reduced.value === 'reduce' ? 2 : (now - start) / 1000,
             low,
         );
     } catch {
@@ -64,11 +62,13 @@ function paint(now: number) {
 function resize() {
     const el = canvas.value;
     if (!scene || !el || !el.clientHeight || !el.clientWidth) return;
-    if (action.value) positionDoor();
+
     scene.resize(el.clientWidth, el.clientHeight, low);
+    scene.layout(sceneMode.value, action.value, true);
     paint(performance.now());
 }
 function animate(now: number) {
+    if (sceneMode.value === 'quiet') return;
     const delta = now - last;
     if (delta >= 1000 / 30 - 1) {
         if (delta > (low ? 80 : 48) && delta < 1000) slow++;
@@ -113,15 +113,16 @@ onMounted(async () => {
     try {
         if (!canvas.value) return;
         context = canvas.value.getContext('webgl2', {
-            alpha: false,
-            antialias: false,
+            alpha: true,
+            antialias: true,
         });
         if (!context) return fail();
         const { createScene } = await import('@/lib/paperScene');
         if (disposed) return;
         scene = createScene(canvas.value, context);
+        emit('ready');
+        await nextTick();
         resume();
-        if (!disposed) emit('ready');
     } catch {
         fail();
     }
@@ -148,29 +149,30 @@ watch(
             clear();
             start = performance.now();
             action.value = signal;
-            if (signal === 'enter' || signal === 'leave') {
-                const newcomer = next.room.players.find(
-                    (p) =>
-                        p.status === 'connected' &&
-                        !old.room.players.some((o) => o.id === p.id),
-                );
-                anchor = document.querySelector(
-                    newcomer
-                        ? '[data-dock-player="' + newcomer.id + '"]'
-                        : '.player-cast',
-                );
-                positionDoor();
-            }
             timer = setTimeout(() => {
                 clear();
                 paint(performance.now());
             }, 2000);
         }
         if (
-            (reduced.value === 'reduce' || !live.value) &&
-            (signal || mode(next) !== mode(old) || previous !== action.value)
-        )
+            mode(old) === 'quiet' &&
+            mode(next) !== 'quiet' &&
+            live.value &&
+            reduced.value !== 'reduce'
+        ) {
+            cancelAnimationFrame(frame);
+            last = performance.now();
+            frame = requestAnimationFrame(animate);
+        }
+        if (
+            signal ||
+            mode(next) !== mode(old) ||
+            next.room.players !== old.room.players ||
+            next.game?.scores !== old.game?.scores
+        ) {
+            scene.layout(mode(next), signal);
             paint(performance.now());
+        } else if (previous !== action.value) paint(performance.now());
     },
     { flush: 'post' },
 );
@@ -183,10 +185,5 @@ watch(
         :data-cue="action"
     >
         <canvas ref="canvas" @webglcontextlost.prevent="fail" />
-        <div
-            v-if="action === 'enter' || action === 'leave'"
-            class="paper-door"
-            :style="{ left: door + '%' }"
-        ></div>
     </div>
 </template>

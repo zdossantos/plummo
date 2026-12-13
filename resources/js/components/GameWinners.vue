@@ -10,8 +10,9 @@ const { t } = useTranslations('rooms');
     <div v-if="winners.length" class="podium" role="status">
         <div
             v-for="(player, index) in [winners[0], winners[1], winners[2]]"
-            :key="player?.id ?? index"
+            :key="player?.id ?? `empty-${index}`"
             class="podium-place"
+            :data-rank="player ? (player.rank ?? index + 1) : undefined"
             :class="'podium-slot-' + (index + 1)"
             :style="{
                 order: [1, 0, 2][index],

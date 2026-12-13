@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import catalog from '../../../public/plummo/catalog.json';
 import { ready } from '@/lib/theatre';
 import { ovation } from '@/lib/roomEnergy';
 import { computed, onUnmounted, ref, watch } from 'vue';
@@ -78,6 +79,10 @@ onUnmounted(() => clearTimeout(timer));
             v-for="player in room.players"
             :key="player.id"
             :data-dock-player="player.id"
+            :style="{
+                '--plume': catalog.colors.find((c) => c.id === player.color)
+                    ?.light,
+            }"
             :data-ready="(!game && ready(room, player)) || undefined"
             :data-winner="
                 (best !== null && game?.scores[player.id] === best) || undefined

@@ -210,7 +210,64 @@ export async function theatre(page, css, js, cache, games) {
             },
         });
         assert.equal(await page.locator('[data-winner]').count(), 8);
+        await capture(lang + '-ties');
+        const scores = {
+            1: 21,
+            2: 37,
+            3: 45,
+            4: 19,
+            5: 14,
+            6: 9,
+            7: 12,
+            8: 15,
+        };
+        r.players = r.players.map((p) => ({ ...p, score: scores[p.id] }));
+        r.ranking = r.players;
+        await update({
+            ...reveal,
+            phase: 'results',
+            scores,
+        });
         await capture(lang + '-podium');
+        const steps = page.locator('.podium-step');
+        const dock = await page.locator('.player-cast').boundingBox();
+        assert.ok(Math.abs(dock.x + dock.width / 2 - width / 2) < 2);
+        assert.equal(await steps.count(), 3);
+        assert.equal(
+            await steps
+                .first()
+                .evaluate((el) => getComputedStyle(el).backgroundColor),
+            'rgba(0, 0, 0, 0)',
+        );
+        await update({ ...reveal, phase: 'results', scores: { 1: 21 } });
+        assert.equal(await steps.filter({ visible: true }).count(), 1);
+        await capture(lang + '-solo');
+        if (lang === 'fr') {
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            await update(reveal);
+            await update({
+                ...reveal,
+                phase: 'results',
+                scores,
+            });
+            const place = page.locator('.podium-slot-1');
+            assert.equal(
+                await place.evaluate(
+                    (el) => getComputedStyle(el).animationName,
+                ),
+                'none',
+            );
+            await page.waitForFunction(
+                () =>
+                    parseFloat(
+                        document
+                            .querySelector('.podium-slot-1')
+                            .style.getPropertyValue('--lift'),
+                    ) === 0,
+            );
+            await capture('fr-live');
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+        }
         await page.evaluate(
             (r) =>
                 window.snapshot({
