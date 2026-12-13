@@ -29,8 +29,8 @@ it('shows escaped chat bubbles, returns to game controls and celebrates tied win
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
-        $first->assertSee('Question')->assertMissing('#chat-message');
-        $second->assertSee('Question')->assertMissing('#chat-message');
+        $first->assertVisible('[data-answer="0"] .choice-letter')->assertMissing('#chat-message');
+        $second->assertVisible('[data-answer="0"] .choice-letter')->assertMissing('#chat-message');
         // Select a wrong definitive answer: chatting is allowed while Alex still plays.
         $first->page()->locator('.game-choice > button:first-child')->nth(1)->click(['noWaitAfter' => true]);
         $first->assertSee('Answer saved')->click('.command-trigger')->click('.message-shortcut')->assertPresent('#chat-message');

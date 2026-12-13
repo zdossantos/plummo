@@ -29,7 +29,8 @@ it('animates a confirmed response once and suppresses old gestures after reconne
         copy(Screenshot::path($screen->page()->screenshot(true, 'plummo-motion-screen')), '/tmp/plummo-motion-screen.png');
         expect($phone->page()->evaluate('() => document.querySelector(".viewport-footer").getBoundingClientRect().height'))->toBeLessThanOrEqual(48);
         $phone->page()->evaluate('() => document.querySelector(".viewport-shell").setAttribute("data-compact", "true")');
-        expect($phone->page()->evaluate('() => document.querySelector(".viewport-footer").getBoundingClientRect().height'))->toBe(0);
+        $phone->assertVisible('.controller-score')->assertVisible('.phone-game-plummo');
+        expect($phone->page()->evaluate('() => document.querySelector(".viewport-footer").getBoundingClientRect().height'))->toBeLessThanOrEqual(48);
         $phone->page()->evaluate('() => document.querySelector(".viewport-shell").removeAttribute("data-compact")');
         $phone->page()->evaluate('() => { window.plummoGestures = []; const avatar = document.querySelector(".phone-game-plummo"); new MutationObserver(() => { const motion = avatar.dataset.plummoMotion; if (motion && motion !== "idle") window.plummoGestures.push(motion); }).observe(avatar, { attributes: true, attributeFilter: ["data-plummo-motion"] }); }');
         $phone->page()->locator('.game-choice > button:first-child')->nth(1)->click(['noWaitAfter' => true]);

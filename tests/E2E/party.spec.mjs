@@ -267,6 +267,7 @@ for (const size of [3, 4, 5, 6, 7, 8]) {
             }
             if (size === 3) {
                 const guest = phones[2];
+                await guest.locator('.command-trigger').click();
                 await guest.locator('.memory-control').click();
                 const album = guest.locator('.memory-drawer');
                 await expect(

@@ -21,12 +21,12 @@ test('unlikely pairs share a word only after both confirm [compact]', async ({
     await expect(chief.locator('.connection-rule')).toContainText('Alex');
     await expect(guest.locator('.connection-rule')).toContainText('Camille');
     await chief.locator('#mini-text').fill('Bike');
-    await chief.getByRole('button', { name: 'Share my answer' }).click();
+    await chief.getByRole('button', { name: 'Send', exact: true }).click();
     await party.sync();
     await expect(tv.getByText('Bike', { exact: true })).toHaveCount(0);
     await guest.reload();
     await guest.locator('#mini-text').fill('Bicycles');
-    await guest.getByRole('button', { name: 'Share my answer' }).click();
+    await guest.getByRole('button', { name: 'Send', exact: true }).click();
     await party.sync();
     for (const answer of ['Bike', 'Bicycles'])
         await expect(tv.getByText(answer, { exact: true })).toBeVisible();

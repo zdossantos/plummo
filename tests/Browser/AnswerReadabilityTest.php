@@ -29,7 +29,7 @@ it('uses the available answer height for long text and keeps the TV question pro
         $page = ($phone ? $controller : $screen)->refresh();
         $page->assertMissing('.page-controls');
         if ($phone) {
-            $page->assertDontSee($question)->assertDontSee($answer)->assertMissing('.game-question')->assertMissing('.text-reader-trigger');
+            $page->assertVisible('[data-answer="3"] .choice-letter')->assertDontSee($question)->assertDontSee($answer)->assertMissing('.game-question')->assertMissing('.text-reader-trigger');
             expect($page->page()->evaluate('() => [...document.querySelectorAll(".controller-answers .choice-letter")].map(e=>e.innerText)'))->toBe(['A', 'B', 'C', 'D']);
         } else {
             $page->assertSee($question)->assertSee($answer);
@@ -80,7 +80,7 @@ it('shows a long phrase during presentation and voting using the available space
         app(GameEngine::class)->save($game, ['state' => $state]);
         $page = ($phone ? $controller : $screen)->refresh();
         if ($phone) {
-            $page->assertDontSee($text)->assertMissing('blockquote');
+            $page->assertVisible('.phrase-scene')->assertDontSee($text)->assertMissing('blockquote');
         } else {
             $page->assertSee($text);
             $page->page()->evaluate('() => document.fonts.ready');
