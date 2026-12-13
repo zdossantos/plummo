@@ -198,13 +198,11 @@ const showChoices = computed(
                     class="flex justify-between gap-1 text-sm tabular-nums"
                 >
                     <span role="status">{{
-                        confirmingPass
-                            ? t('pass_warning')
-                            : length > 32
-                              ? t('connection_too_long')
-                              : draft.trim()
-                                ? t('connection_private')
-                                : ''
+                        length > 32
+                            ? t('connection_too_long')
+                            : draft.trim()
+                              ? t('connection_private')
+                              : ''
                     }}</span>
                     <b class="ml-auto">{{ length }}/32</b>
                 </p>
@@ -255,7 +253,7 @@ const showChoices = computed(
                     }}</Button
                 >
                 <Button
-                    v-if="explicit"
+                    v-if="game.type === 'confession'"
                     variant="outline"
                     type="button"
                     :disabled="busy || pending || connected === false"

@@ -12,7 +12,7 @@ return [
     'connection_unanimous' => 'Unanimous',
     'connection_goal_telepathy' => 'Think alike. Each match earns points.',
     'connection_goal_original' => 'Give an answer nobody else chooses.',
-    'connection_goal_duo' => 'Match a teammate’s word without talking.',
+    'connection_goal_duo' => 'Match a teammate’s word.',
     'connection_goal_unanimous' => 'Everyone must give the same answer.',
     'connection_team' => 'Team {number}',
     'connection_entry' => 'Your name will appear with your answer.',
@@ -119,5 +119,5 @@ return [
     'connection_prompt_98' => 'Something you ask a genie for',
     'connection_prompt_99' => 'Something at the bottom of a pool',
     'connection_prompt_100' => 'Something you do for good luck',
-    'rules_connection' => "Goal: Match or surprise the others depending on the variant.\nFlow: Everyone sees one prompt. Answers and authors are then revealed for eight seconds.\nYour turn: Write up to 32 characters or pass. Telepathy rewards each match, Originality a unique answer among at least two, Unlikely pairs matching one teammate (a trio if needed), and Unanimous everyone agreeing.\nPoints: Earn 65 points per success. In Telepathy earn the fraction of 65 corresponding to the other players who match you.",
+    'rules_connection' => "Goal: Match or surprise the others depending on the variant.\nFlow: Everyone sees one prompt. Answers and authors are then revealed for eight seconds.\nYour turn: Write up to 32 characters. Telepathy rewards each match, Originality a unique answer among at least two, Unlikely pairs matching one teammate (a trio if needed), and Unanimous everyone agreeing.\nPoints: Earn 65 points per success. In Telepathy earn the fraction of 65 corresponding to the other players who match you.",
 ];

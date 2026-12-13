@@ -1132,6 +1132,7 @@
     background: var(--paper);
 }
 .viewport-shell [data-slot='button'][data-variant='secondary'],
+.game-drawer [data-slot='drawer-close'][data-variant='secondary'],
 .game-drawer [data-slot='button'][data-variant='secondary'] {
     background: var(--purple);
 }
@@ -2105,7 +2106,7 @@
 .viewport-footer:has(.phone-game-plummo) {
     height: 48px;
 }
-[data-compact]
+[data-compact]:not(.controller-active)
     .viewport-footer:has(.phone-game-plummo):not(:has(.bonus-pocket)) {
     display: none;
 }
@@ -3673,23 +3674,6 @@
     width: 20px;
     height: 20px;
 }
-.controller-active .phone-bonus-footer .bonus-effect-ribbon {
-    position: absolute;
-    inset: 0;
-    order: 10;
-    flex: none;
-    flex-wrap: nowrap;
-    align-items: center;
-}
-.controller-active .bonus-effect-token {
-    max-width: 100%;
-    min-width: 0;
-    padding: 3px 5px;
-}
-.controller-active .bonus-effect-token small {
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
 .controller-active .game-play {
     min-height: 0;
 }
@@ -4248,13 +4232,6 @@
     width: 40px;
     height: 40px;
 }
-.phone-bonus-footer:has(.bonus-launch, .bonus-reception, .phone-points-feedback)
-    :is(.controller-score, .phone-game-plummo),
-.phone-bonus-footer:has(.bonus-launch)
-    :is(.bonus-reception, .phone-points-feedback),
-.phone-bonus-footer:has(.bonus-reception) .phone-points-feedback {
-    visibility: hidden;
-}
 .controller-active .phone-bonus-footer .bonus-launch-layer,
 .controller-active .phone-bonus-footer .bonus-reception-phone,
 .controller-active .phone-bonus-footer .phone-points-feedback {
@@ -4319,7 +4296,7 @@
         .phone-scene :is(input[type='text'], textarea)
     ) {
     .controller-dock:has(.controller-inventory),
-    .viewport-footer {
+    &:not(:has(#mini-text[type='text'])) .viewport-footer {
         display: none;
     }
     .phone-scene {
@@ -4332,27 +4309,13 @@
 }
 .mini-writing:has(#mini-text[type='text']) {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    & > :is(input, label, p) {
-        grid-column: 1/-1;
-    }
+    grid-template-columns: minmax(0, 1fr);
     & > button {
         font-size: 15px;
         padding-inline: 4px;
     }
 }
 
-.phone-bonus-footer:has(.bonus-effect-ribbon)
-    :is(.controller-score, .phone-game-plummo),
-.phone-bonus-footer:has(.bonus-launch, .bonus-reception) .bonus-effect-ribbon,
-.phone-bonus-footer:has(.bonus-effect-ribbon) .phone-points-feedback {
-    visibility: hidden;
-}
-.controller-active .phone-bonus-footer .bonus-effect-token small {
-    line-height: 1.05;
-    max-height: 3.15em;
-    overflow: hidden;
-}
 .controller-active .viewport-stage:has(.controller-inventory) .room-notice {
     position: static;
     transform: none;

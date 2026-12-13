@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import RoomDrawer from '@/components/RoomDrawer.vue';
 import { Info } from '@lucide/vue';
+import { helpfulBonus as helpful } from '@/lib/bonuses';
 import BonusIcon from '@/components/BonusIcon.vue';
 import {
     Drawer,
@@ -31,18 +32,6 @@ const strike = computed(() =>
 );
 const defensive = (kind: string) =>
     ['shield', 'soap', 'boomerang'].includes(kind);
-const helpful = (kind: string) =>
-    [
-        'shield',
-        'soap',
-        'boomerang',
-        'pinata',
-        'freeze',
-        'extension',
-        'overtime',
-        'last_breath',
-        'borrow',
-    ].includes(kind);
 const info = ref(false);
 const choosing = ref(false);
 watch(
@@ -102,7 +91,16 @@ watch(
             >
                 <BonusIcon :kind="item.kind" />
                 <div>
-                    <strong>{{ t('bonus_' + item.kind) }}</strong>
+                    <strong
+                        >{{
+                            t(
+                                helpful(item.kind)
+                                    ? 'bonus_category_helpful'
+                                    : 'bonus_category_prank',
+                            )
+                        }}
+                        · {{ t('bonus_' + item.kind) }}</strong
+                    >
                     <p>{{ t('bonus_hint_' + item.kind) }}</p>
                 </div>
             </div>
@@ -214,12 +212,6 @@ watch(
 </template>
 
 <style scoped>
-.bonus-guide {
-    display: grid;
-    grid-template-columns: 48px 1fr;
-    align-items: center;
-    gap: 12px;
-}
 .empty-pocket {
     font-size: 13px;
     font-weight: 700;

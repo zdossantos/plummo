@@ -25,7 +25,7 @@ import PartyMission from '@/components/PartyMission.vue';
 import PartyProgress from '@/components/PartyProgress.vue';
 import MemoryControls from '@/components/MemoryControls.vue';
 import { postParty } from '@/lib/party';
-import { X, RotateCcw, FerrisWheel } from '@lucide/vue';
+import { X, RotateCcw, FerrisWheel, Trophy } from '@lucide/vue';
 import GamePlay from '@/components/GamePlay.vue';
 import GameSetup from '@/components/GameSetup.vue';
 import GameReadiness from '@/components/GameReadiness.vue';
@@ -574,37 +574,46 @@ watch(chief, (value) => {
             #footer
         >
             <div class="phone-bonus-footer">
-                <BonusLaunch
-                    v-if="me"
-                    :player-id="me.id"
-                    :game="game"
-                    :room="room"
-                    :server-now="serverNow"
-                    :connected="connected"
-                    :closed="closed"
-                />
-                <PhonePointsFeedback
-                    v-if="game.type !== 'drawing' && game.type !== 'connection'"
-                    :game="game"
-                    :connected="connected"
-                />
-                <BonusReception
-                    :game="game"
-                    :server-now="serverNow"
-                    :connected="connected"
-                    :recipient-id="me.id"
-                    phone
-                />
-                <span class="controller-score"
-                    ><span class="truncate">{{ me.name }}</span
-                    ><strong>{{ me.score }} {{ t('score') }}</strong></span
-                >
                 <GamePlummoAvatar
                     :connected="connected"
                     :game="game"
                     :player="me"
                     class="phone-game-plummo"
                 />
+                <div class="phone-feedback">
+                    <span class="controller-name truncate">{{ me.name }}</span>
+                    <BonusLaunch
+                        v-if="me"
+                        :player-id="me.id"
+                        :game="game"
+                        :room="room"
+                        :server-now="serverNow"
+                        :connected="connected"
+                        :closed="closed"
+                    />
+                    <PhonePointsFeedback
+                        v-if="
+                            game.type !== 'drawing' &&
+                            game.type !== 'connection'
+                        "
+                        :game="game"
+                        :connected="connected"
+                    />
+                    <BonusReception
+                        :game="game"
+                        :server-now="serverNow"
+                        :connected="connected"
+                        :recipient-id="me.id"
+                        phone
+                    />
+                </div>
+                <strong
+                    class="controller-score"
+                    :aria-label="me.score + ' ' + t('score')"
+                    ><Trophy aria-hidden="true" :size="19" />{{
+                        me.score
+                    }}</strong
+                >
             </div>
         </template>
     </ViewportShell>

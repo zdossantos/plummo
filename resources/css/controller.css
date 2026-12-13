@@ -68,26 +68,6 @@
     .controller-answers .game-choice .choice-letter {
         box-shadow: 0 2px var(--ink);
     }
-    .phone-bonus-footer {
-        gap: 6px;
-    }
-    .phone-game-plummo {
-        order: -1;
-        margin-left: 0;
-        flex: none;
-    }
-    .controller-score {
-        display: flex;
-        justify-content: space-between;
-        flex: 1;
-        min-width: 0;
-    }
-    .controller-score strong {
-        flex: none;
-        color: var(--primary);
-        margin-left: 8px;
-        font-variant-numeric: tabular-nums;
-    }
     .game-panel:has(#player-name) .spotlight {
         height: clamp(70px, 19vh, 190px);
     }
@@ -99,35 +79,6 @@
     .phone-scene :is(#player-name, #mini-text, #drawing-guess):focus {
         outline: 3px solid #aa83ec;
         outline-offset: 1px;
-    }
-}
-@media (max-width: 599px) {
-    .mobile-controller.controller-active
-        .controller-dock:has(.controller-inventory) {
-        position: relative;
-        &::before {
-            content: '';
-            position: absolute;
-            inset: -5px -7px;
-            z-index: -1;
-            background: #1b102dcc;
-            border: 1px solid #e6d6ff40;
-            border-radius: 20px;
-        }
-        :is(
-            .command-trigger,
-            [data-game-rules],
-            .message-shortcut,
-            .bonus-info
-        ) {
-            color: var(--paper);
-            background: #493564;
-            box-shadow: none;
-            border: 1px solid #eadbff42;
-        }
-        .command-trigger {
-            background: #68489a;
-        }
     }
 }
 /* A bound sketchpad with a reserved line for the previous attempt. */
@@ -219,7 +170,8 @@
 .mobile-controller .guess-feedback {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    text-align: center;
     gap: 4px;
     min-height: 56px;
     font-size: 14px;
@@ -227,20 +179,6 @@
     font-weight: 600;
     strong {
         color: #963d27;
-    }
-    button {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        min-height: 44px;
-        border: 0;
-        box-shadow: none;
-        margin: 0;
-        padding-inline: 4px;
-        background: transparent;
-        color: #63399c;
-        text-decoration: underline;
-        text-underline-offset: 3px;
     }
 }
 .mobile-controller[data-keyboard] .guess-sheet .spotlight {
@@ -283,20 +221,26 @@
         }
     }
 }
-.mobile-controller .mini-play:has(#mini-text[type='text']) {
+.mobile-controller.controller-active .mini-play:has(#mini-text[type='text']) {
     .mini-question {
         color: var(--primary);
         font-size: clamp(20px, 5vw, 25px);
     }
-    .connection-rule strong {
-        color: var(--mint);
+    .connection-rule {
+        font-size: 14px;
+        gap: 2px;
+        strong {
+            display: none;
+        }
     }
     .mini-writing {
         background: var(--paper);
         border: 2px solid var(--ink);
         border-radius: 20px;
         color: var(--ink);
-        padding: 9px 10px 6px;
+        padding: 6px 10px 4px;
+        gap: 3px;
+        line-height: 1.1;
         box-shadow: 0 4px var(--ink);
     }
     input {
@@ -308,12 +252,6 @@
         background: #e6dcf3;
         color: #605075;
     }
-    button[type='button'] {
-        background: transparent;
-        border-color: transparent;
-        box-shadow: none;
-        text-decoration: underline;
-    }
     .spotlight {
         display: block;
         flex: 1;
@@ -324,4 +262,198 @@
 }
 .mobile-controller:is([data-keyboard], [data-compact]) .mini-play .spotlight {
     display: none;
+}
+
+/* The player and score never give up their space to a notification. */
+.mobile-controller.controller-active {
+    .viewport-footer:has(.phone-bonus-footer) {
+        order: -1;
+        z-index: 36;
+    }
+    .phone-bonus-footer {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        gap: 6px;
+    }
+    .phone-bonus-footer .phone-game-plummo {
+        display: block;
+        margin: 0;
+    }
+    .controller-score {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-width: 78px;
+        padding: 0 12px;
+        height: 40px;
+        border: 2px solid var(--ink);
+        border-radius: 20px;
+        background: var(--primary);
+        box-shadow:
+            inset 0 3px #fff8,
+            0 3px var(--ink);
+        color: var(--ink);
+        font:
+            700 clamp(23px, 6vw, 28px)/1 Fredoka,
+            sans-serif;
+        font-variant-numeric: tabular-nums;
+    }
+    .phone-feedback {
+        position: relative;
+        display: flex;
+        align-items: center;
+        height: 44px;
+        .controller-name {
+            font:
+                600 19px/1.1 Fredoka,
+                sans-serif;
+        }
+        &:has(
+                .bonus-launch,
+                .bonus-reception,
+                .phone-points-feedback,
+                .active-effect
+            )
+            .controller-name,
+        &:has(.active-effect)
+            :is(.bonus-launch-layer, .bonus-reception, .phone-points-feedback),
+        &:has(.bonus-launch) :is(.bonus-reception, .phone-points-feedback),
+        &:has(.bonus-reception) .phone-points-feedback,
+        .bonus-launch:not(:last-child),
+        .bonus-launch-actor {
+            display: none;
+        }
+        .bonus-launch,
+        .bonus-reception,
+        .active-effect,
+        .phone-points-feedback {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            min-width: 0;
+            max-width: 100%;
+            height: 44px;
+            margin: 0;
+            gap: 4px;
+            padding: 2px 6px;
+            border: 0;
+            border-radius: 13px;
+            box-shadow: none;
+            animation: none;
+            background: var(--paper);
+            color: var(--ink);
+            text-align: left;
+            .bonus-icon {
+                width: 26px;
+                height: 26px;
+                flex: none;
+            }
+            span {
+                min-width: 0;
+            }
+            strong,
+            small {
+                display: block;
+                font:
+                    600 14px/1.05 Fredoka,
+                    sans-serif;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+            strong {
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+            small {
+                font-size: 12px;
+            }
+        }
+        .active-effect {
+            width: 100%;
+            pointer-events: auto;
+            background: var(--pink);
+        }
+        .active-effect.helpful {
+            background: var(--mint);
+        }
+        .active-effect span {
+            flex: 1;
+            min-width: 0;
+        }
+        .active-effect small {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .active-effect b {
+            margin-left: auto;
+            font-size: 13px;
+        }
+        .phone-points-feedback {
+            background: var(--mint);
+        }
+        .phone-points-feedback strong {
+            font-size: 20px;
+        }
+        .bonus-launch-projectile {
+            width: 28px;
+            height: 28px;
+            flex: none;
+        }
+    }
+}
+@media (max-width: 599px) {
+    .mobile-controller.controller-active
+        .controller-dock:has(.controller-inventory) {
+        min-height: 48px;
+        :is(
+            .command-trigger,
+            [data-game-rules],
+            .message-shortcut,
+            .bonus-info
+        ) {
+            color: var(--paper);
+            background: #fff1;
+            border-radius: 50% !important;
+            margin: 0;
+            box-shadow: none !important;
+            border: 0 !important;
+            svg {
+                width: 22px;
+                height: 22px;
+            }
+        }
+        .phone-status {
+            gap: 0;
+        }
+        .game-hud-controls {
+            gap: 0;
+        }
+        .bonus-object {
+            gap: 0;
+            .bonus-icon {
+                height: 29px;
+                width: 29px;
+            }
+            .bonus-category {
+                display: block;
+                font:
+                    600 12px/1 Fredoka,
+                    sans-serif;
+                color: var(--bonus-text);
+                letter-spacing: 0;
+                text-transform: none;
+            }
+        }
+    }
+}
+
+.game-drawer .bonus-guide {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    align-items: center;
+    gap: 12px;
 }

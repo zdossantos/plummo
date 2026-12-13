@@ -12,7 +12,7 @@ return [
     'connection_unanimous' => 'Unanimité',
     'connection_goal_telepathy' => 'Pensez comme les autres. Chaque réponse identique rapporte des points.',
     'connection_goal_original' => 'Soyez la seule personne à donner cette réponse.',
-    'connection_goal_duo' => 'Trouvez le même mot qu’un partenaire sans vous concerter.',
+    'connection_goal_duo' => 'Trouve le même mot qu’un partenaire.',
     'connection_goal_unanimous' => 'Tout le groupe doit donner la même réponse.',
     'connection_team' => 'Équipe {number}',
     'connection_entry' => 'Ta réponse sera révélée avec ton nom.',
@@ -119,5 +119,5 @@ return [
     'connection_prompt_98' => 'Une chose qu’on demande à un génie',
     'connection_prompt_99' => 'Un objet au fond d’une piscine',
     'connection_prompt_100' => 'Une chose qu’on fait pour porter chance',
-    'rules_connection' => "But : Devinez ce que les autres vont écrire ou surprenez-les selon la variante.\nDéroulement : Une consigne commune, puis les réponses et leurs auteurs apparaissent pendant huit secondes.\nÀ toi : Écris jusqu’à 32 caractères ou passe. Télépathie récompense chaque accord, Originalité une réponse unique parmi au moins deux, Duos un accord avec un partenaire (un trio si besoin) et Unanimité un accord général.\nPoints : 65 points par réussite. En Télépathie, gagne la fraction de 65 correspondant aux autres joueurs qui pensent comme toi.",
+    'rules_connection' => "But : Devinez ce que les autres vont écrire ou surprenez-les selon la variante.\nDéroulement : Une consigne commune, puis les réponses et leurs auteurs apparaissent pendant huit secondes.\nÀ toi : Écris jusqu’à 32 caractères. Télépathie récompense chaque accord, Originalité une réponse unique parmi au moins deux, Duos un accord avec un partenaire (un trio si besoin) et Unanimité un accord général.\nPoints : 65 points par réussite. En Télépathie, gagne la fraction de 65 correspondant aux autres joueurs qui pensent comme toi.",
 ];

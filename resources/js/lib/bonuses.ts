@@ -119,3 +119,16 @@ export function bonusRenderedStroke(stroke: Stroke): Stroke {
         ),
     };
 }
+
+export const helpfulBonus = (kind: string) =>
+    [
+        'shield',
+        'soap',
+        'boomerang',
+        'pinata',
+        'freeze',
+        'extension',
+        'overtime',
+        'last_breath',
+        'borrow',
+    ].includes(kind);

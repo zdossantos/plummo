@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
     Check,
-    Pencil,
     SendHorizontal,
     Paintbrush,
     PaintBucket,
@@ -121,10 +120,6 @@ async function sendDrawingAction(
             ...values,
         })) ?? false
     );
-}
-function editGuess() {
-    guess.value = lastGuess.value;
-    guessInput.value?.focus({ preventScroll: true });
 }
 async function submit() {
     const sent = guess.value.trim();
@@ -491,15 +486,6 @@ watch(
                                     })
                                 }}</span>
                             </p>
-                            <button
-                                v-if="lastGuess && !guess"
-                                type="button"
-                                @click="editGuess"
-                            >
-                                <Pencil :size="15" aria-hidden="true" />{{
-                                    t('drawing_edit_guess')
-                                }}
-                            </button>
                         </div>
                     </form>
                 </div>

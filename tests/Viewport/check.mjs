@@ -638,6 +638,15 @@ for (const [width, height] of formats.filter(
                     },
                 });
                 await page.waitForTimeout(250);
+                if (width < 1000 && kind === 'bubbles') {
+                    assert.ok(
+                        await page.locator('.controller-score').isVisible(),
+                    );
+                    assert.match(
+                        await page.locator('.active-effect').innerText(),
+                        /Tap the bubbles/,
+                    );
+                }
                 if (
                     ['squatter', 'photobomb', 'singer', 'strike'].includes(kind)
                 )
@@ -977,7 +986,7 @@ for (const [width, height] of formats.filter(
             await page.evaluate((g) => window.updateGame(g), writing);
             await page.fill('#mini-text', 'Turtle');
             const input = page.locator('#mini-text');
-            await page.locator('.mini-writing button[type=button]').click();
+            assert.equal(await page.locator('.mini-writing button').count(), 1);
             assert.equal(await input.inputValue(), 'Turtle');
             await input.fill('Turtles');
             await input.fill('Turtle');

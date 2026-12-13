@@ -134,29 +134,42 @@ window.mountLayout = (game, phone = true) => {
                         footer: () =>
                             phone
                                 ? h('div', { class: 'phone-bonus-footer' }, [
-                                      phone
-                                          ? h(BonusLaunch, {
-                                                game: current.value,
-                                                room: {
-                                                    players: [
-                                                        {
-                                                            id: 1,
-                                                            name: 'Camille',
-                                                            color: 'violet',
-                                                        },
-                                                        {
-                                                            id: 2,
-                                                            name: 'Alex',
-                                                            color: 'green',
-                                                        },
-                                                    ],
-                                                },
-                                                serverNow: now.value,
-                                                connected: true,
-                                                closed: false,
-                                                playerId: 1,
-                                            })
-                                          : null,
+                                      h('div', { class: 'phone-game-plummo' }),
+                                      h('div', { class: 'phone-feedback' }, [
+                                          h(
+                                              'span',
+                                              { class: 'controller-name' },
+                                              'Camille',
+                                          ),
+                                          phone
+                                              ? h(BonusLaunch, {
+                                                    game: current.value,
+                                                    room: {
+                                                        players: [
+                                                            {
+                                                                id: 1,
+                                                                name: 'Camille',
+                                                                color: 'violet',
+                                                            },
+                                                            {
+                                                                id: 2,
+                                                                name: 'Alex',
+                                                                color: 'green',
+                                                            },
+                                                        ],
+                                                    },
+                                                    serverNow: now.value,
+                                                    connected: true,
+                                                    closed: false,
+                                                    playerId: 1,
+                                                })
+                                              : null,
+                                      ]),
+                                      h(
+                                          'strong',
+                                          { class: 'controller-score' },
+                                          '1020',
+                                      ),
                                   ])
                                 : null,
                     },
