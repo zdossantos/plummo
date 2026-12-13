@@ -1,4 +1,9 @@
-import { auditorium } from './studioSet';
+import {
+    footlights,
+    auditorium,
+    instruments,
+    type InstrumentState,
+} from './studioSet';
 import * as T from 'three';
 
 export const turnSeconds = 1.75;
@@ -380,11 +385,12 @@ function scenery(index: number) {
     return { set, mobiles: geometry().translate(0, -1.445, -1.39) };
 }
 
-export function turntable(grain: T.Texture) {
+export function turntable(grain: T.Texture, shadow: T.Material) {
     const world = new T.Scene(),
         camera = new T.PerspectiveCamera(30, 1, 0.05, 30);
     const wheel = new T.Group();
-    world.add(wheel);
+    world.add(wheel, camera);
+    const lights = footlights(camera, grain);
     const studio = auditorium(world, grain);
     const material = new T.MeshBasicMaterial({
         map: grain,
@@ -403,6 +409,10 @@ export function turntable(grain: T.Texture) {
         wheel.add(set);
         return set;
     });
+    // Only the two game quarters need equipment. Keep the last setup mounted
+    // while the following one enters, then hide it on subsequent rotations.
+    const rigs = new Map<number, ReturnType<typeof instruments>>();
+    let departing = 0;
     const spindle = new T.Mesh(
         new T.CylinderGeometry(0.032, 0.032, 0.25, 16),
         new T.MeshBasicMaterial({ color: gold }),
@@ -419,7 +429,9 @@ export function turntable(grain: T.Texture) {
         to = 0,
         start = 0;
     return {
+        layout: lights.layout,
         change(index: number, now: number, opening = false) {
+            departing = current;
             current = index;
             from = opening ? quarter : wheel.rotation.y;
             const delta = -index * quarter - from;
@@ -462,6 +474,10 @@ export function turntable(grain: T.Texture) {
             focus: number,
             zoom: number,
             orbit: number,
+            state: InstrumentState,
+            winner: number | undefined,
+            elapsed: number,
+            celebrating: boolean,
         ) {
             const u =
                 !start || !t
@@ -473,6 +489,16 @@ export function turntable(grain: T.Texture) {
             // Leave room for the live question or invitation during the wide shot.
             const side = split ? 1 - T.MathUtils.smoothstep(u, 0.57, 1) : 0;
             studio.draw(t, swing);
+            if (
+                (current === 1 || current === 3) &&
+                state.set &&
+                !rigs.has(current)
+            )
+                rigs.set(current, instruments(sets[current], grain, shadow));
+            for (const [index, rig] of rigs) {
+                if (index === current) rig.draw(state, aspect, t, zoom);
+                else if (index !== departing || u === 1) rig.hide();
+            }
             camera.fov = 30 + 13 * swing + 10 * side - zoom * 3;
             const offset =
                 focus * zoom * 0.1 +
@@ -491,10 +517,24 @@ export function turntable(grain: T.Texture) {
             for (const mobile of mobiles) {
                 mobile.rotation.x = 0.095 * Math.sin(t * 1.52) + swing * 0.22;
             }
+            lights.front.visible = u === 1;
+            if (u === 1)
+                lights.draw(
+                    t,
+                    state.set,
+                    state.reveal,
+                    state.seconds,
+                    state.focus,
+                    winner,
+                    elapsed,
+                    celebrating,
+                );
             renderer.render(world, camera);
             return u;
         },
         dispose() {
+            for (const rig of rigs.values()) rig.dispose();
+            lights.dispose();
             studio.dispose();
             sets.forEach((set) => set.geometry.dispose());
             mobiles.forEach((m) => m.geometry.dispose());

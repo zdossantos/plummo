@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { cue, ready, mode } from '../../resources/js/lib/theatre';
+import { cue, ready, mode, stageFocus } from '../../resources/js/lib/theatre';
 import type { RoomState, GameState } from '../../resources/js/types/rooms';
 const room = {
     code: 'ABC',
@@ -105,4 +105,29 @@ test('souvenirs are scoped to the current lobby and leave with its data', () => 
     expect(mode(encore)).toBe('encore');
     expect(mode({ ...encore, game: quiz('answer').game })).toBe('quiz');
     expect(mode(lobby)).toBe('forest');
+});
+
+test('mechanical cues follow public answers, speakers and verdicts only', () => {
+    const quiz = {
+        type: 'quiz',
+        phase: 'answer',
+        round: { correct: 2 },
+    } as GameState;
+    expect(stageFocus(quiz)).toBe(-1);
+    expect(stageFocus({ ...quiz, phase: 'reveal' } as GameState)).toBe(2);
+    const trial = {
+        type: 'tribunal',
+        phase: 'speaking_second',
+        round: { speakerId: 7, advocates: [2, 7], counts: [4, 1] },
+    } as GameState;
+    expect(stageFocus(trial)).toBe(1);
+    expect(stageFocus({ ...trial, phase: 'voting' } as GameState)).toBe(-1);
+    expect(stageFocus({ ...trial, phase: 'reveal' } as GameState)).toBe(0);
+    expect(
+        stageFocus({
+            type: 'tribunal',
+            phase: 'reveal',
+            round: { counts: [2, 2] },
+        } as GameState),
+    ).toBe(-1);
 });

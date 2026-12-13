@@ -105,3 +105,20 @@ export function cue(old: Stage | undefined, next: Stage) {
 }
 export type Cue = ReturnType<typeof cue>;
 export type Mode = ReturnType<typeof mode>;
+
+// A negative index leaves both sides neutral, including ties and hidden votes.
+export function stageFocus(game: GameState | null) {
+    if (game?.type === 'quiz' || game?.type === 'blind_test')
+        return game.phase === 'reveal' ? (game.round.correct ?? -1) : -1;
+    if (game?.type !== 'tribunal' || game.round.canceled) return -1;
+    if (game.phase === 'reveal') {
+        const [a = 0, b = 0] = game.round.counts;
+        return a === b ? -1 : a > b ? 0 : 1;
+    }
+    if (
+        (game.phase === 'speaking_first' || game.phase === 'speaking_second') &&
+        game.round.speakerId !== null
+    )
+        return game.round.advocates.indexOf(game.round.speakerId);
+    return -1;
+}

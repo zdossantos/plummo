@@ -15,7 +15,7 @@ import {
 } from '@vueuse/core';
 import type { RoomState, GameState } from '@/types/rooms';
 import { soundSettings } from '@/lib/soundscape';
-import { cue, mode, type Cue } from '@/lib/theatre';
+import { cue, mode, stageFocus, type Cue } from '@/lib/theatre';
 
 const props = defineProps<{
     room: RoomState;
@@ -83,6 +83,10 @@ function paint(now: number) {
             props.game?.phase === 'reveal',
             countdown.value,
             sound?.media.value?.currentTime ?? 0,
+            stageFocus(props.game),
+            props.game?.type === 'drawing'
+                ? props.game.round.canvas.at(-1)
+                : undefined,
         );
     } catch {
         fail();

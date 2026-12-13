@@ -339,6 +339,9 @@
     .paper[data-lobby] .presenter-wing .spot {
         left: 16%;
     }
+    .paper[data-lobby]:has(.paper-stage[data-turning])
+        .room-header
+        > span:first-child,
     .paper[data-lobby]:has(.presenter-caption) .room-header > span:first-child {
         visibility: hidden;
     }
