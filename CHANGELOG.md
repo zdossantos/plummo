@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/zdossantos/plummo/compare/plummo-v0.15.2...plummo-v0.16.0) (2026-12-13)
+
+
+### Features
+
+* **bonuses:** renouveler les objets et fiabiliser les rivalités de 2 à 8 joueurs ([#134](https://github.com/zdossantos/plummo/issues/134)) ([3ed4b9c](https://github.com/zdossantos/plummo/commit/3ed4b9c499d9d9678304d0eecae4d6655f67160a))
+* **controller:** simplify mobile play and improve stage feedback ([#132](https://github.com/zdossantos/plummo/issues/132)) ([0b7fb79](https://github.com/zdossantos/plummo/commit/0b7fb791454b0dbbfae37777fefdd374d5ea12f4))
+
 ## [0.15.2](https://github.com/zdossantos/plummo/compare/plummo-v0.15.1...plummo-v0.15.2) (2026-12-13)
 
 
