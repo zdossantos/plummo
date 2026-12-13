@@ -152,7 +152,8 @@ watch(
         if (audible.value && !quiet.value)
             for (const event of fresh) sound?.prank(event.kind);
     },
-    { immediate: true },
+    // Let the panels stop outgoing cues before starting the new game's sounds.
+    { immediate: true, flush: 'post' },
 );
 onUnmounted(() => {
     media.value?.pause();
