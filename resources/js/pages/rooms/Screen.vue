@@ -187,6 +187,7 @@ const inviting = computed(
         />
         <BonusLaunch
             screen
+            :theatre="theatre"
             :game="liveGame"
             :room="liveRoom"
             :server-now="serverNow"

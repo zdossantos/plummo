@@ -549,6 +549,34 @@ export async function theatre(page, css, js, cache, games) {
             await page.waitForTimeout(100);
             assert.equal(await turning.count(), 0);
             assert.equal(await shutters.count(), 0);
+            const round = { ...quiz, id: 88, me: null };
+            await update(round);
+            await page.evaluate(() => window.countdown(30));
+            const at = round.deadline - 30;
+            const launch = {
+                ...round,
+                bonuses: {
+                    ...round.bonuses,
+                    launches: [
+                        { id: 'spark', kind: 'bolt', actorId: 1, at },
+                        {
+                            id: 'guard',
+                            kind: 'shield',
+                            actorId: 2,
+                            at,
+                            reaction: true,
+                        },
+                    ],
+                },
+            };
+            await update(launch);
+            await page
+                .locator('canvas[data-props="spark guard"]')
+                .waitFor({ timeout: 5000 });
+            await update(launch, false);
+            await update(launch);
+            assert.equal(await page.locator('.bonus-impact').count(), 0);
+            assert.equal(await page.locator('canvas[data-props]').count(), 0);
             await page.emulateMedia({ reducedMotion: 'reduce' });
         }
         await page.evaluate(
