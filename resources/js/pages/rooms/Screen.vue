@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PaperTheatre from '@/components/PaperTheatre.vue';
 import GameSpotlight from '@/components/GameSpotlight.vue';
 import { gameName } from '@/lib/setup';
 import StudioStage from '@/components/StudioStage.vue';
@@ -25,6 +26,14 @@ const props = defineProps<{
     joinUrl: string;
     manualUrl: string;
 }>();
+const requested = ref(false);
+const theatre = ref(false);
+const unavailable = ref(false);
+function toggle(value: boolean, failed = false) {
+    requested.value = value;
+    theatre.value = false;
+    unavailable.value = failed;
+}
 const soundEnabled = ref(false);
 const soundVolume = ref(0.6);
 const media = ref<HTMLAudioElement>();
@@ -66,9 +75,19 @@ const inviting = computed(
     <ViewportShell
         class="display-screen"
         :data-lobby="(!game && !party) || undefined"
-        :class="{ 'no-invitation': !inviting }"
+        :class="{ 'no-invitation': !inviting, paper: theatre && !closed }"
         display-only
     >
+        <template #backdrop>
+            <PaperTheatre
+                v-if="requested && room && !closed"
+                :room="room"
+                :game="game"
+                :connected="connected"
+                @ready="theatre = true"
+                @failed="toggle(false, true)"
+            />
+        </template>
         <RoomNotice :message="error" />
         <MemoryStage
             v-if="room && !closed"
@@ -108,9 +127,24 @@ const inviting = computed(
                     ? t('nonstop')
                     : t('point_target', { count: room?.pointTarget ?? 0 })
             }}</small
-            ><ScreenSound
+            ><button
+                v-if="!closed"
+                class="paper-toggle"
+                type="button"
+                :aria-pressed="requested"
+                :aria-label="t('paper')"
+                :title="t('paper')"
+                @click="toggle(!requested)"
+            >
+                {{ t('paper_button') }}
+            </button>
+            <small v-if="unavailable" class="paper-error" role="status">{{
+                t('paper_error')
+            }}</small>
+            <ScreenSound
                 v-model:enabled="soundEnabled"
                 v-model:volume="soundVolume"
+                :theatre="theatre"
                 :room="room"
                 :game="game"
                 :closed="closed"
@@ -226,3 +260,4 @@ const inviting = computed(
         /></template>
     </ViewportShell>
 </template>
+<style src="../../../css/theatre.css"></style>

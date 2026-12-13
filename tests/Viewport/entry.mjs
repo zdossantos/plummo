@@ -243,3 +243,12 @@ window.mountPreparation = (type, chief = true, failed = false) => {
     app.mount('#app');
     window.unmountLayout = () => app.unmount();
 };
+import Screen from '../../resources/js/pages/rooms/Screen.vue';
+window.mountScreen = (room) =>
+    createApp(Screen, {
+        room,
+        game: null,
+        serverTime: 100,
+        joinUrl: 'https://offline.local/join',
+        manualUrl: 'plummo.fr/join',
+    }).mount('#screen');

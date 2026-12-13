@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ready } from '@/lib/theatre';
 import { ovation } from '@/lib/roomEnergy';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import BonusReception from '@/components/BonusReception.vue';
@@ -24,6 +25,16 @@ const cheer = computed(() =>
           )
         : null,
 );
+const best = computed(() => {
+    const { game, room } = props;
+    if (
+        game?.phase !== 'results' ||
+        game.type === 'chain' ||
+        room.party?.mode === 'coop'
+    )
+        return null;
+    return Math.max(...room.ranking.map((p) => game.scores[p.id] ?? -Infinity));
+});
 const gains = ref<Record<number, number>>({});
 let lastCelebrated = '';
 const baseline = new PlummoSnapshotBaseline();
@@ -67,6 +78,11 @@ onUnmounted(() => clearTimeout(timer));
             v-for="player in room.players"
             :key="player.id"
             :data-dock-player="player.id"
+            :data-ready="(!game && ready(room, player)) || undefined"
+            :data-winner="
+                (best !== null && game?.scores[player.id] === best) || undefined
+            "
+            :data-offline="player.status === 'disconnected' || undefined"
             class="player-character"
             :class="{
                 'group-cheer':

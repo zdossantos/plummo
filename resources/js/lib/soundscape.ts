@@ -138,7 +138,7 @@ export class Soundscape {
         this.motif?.gain.setTargetAtTime(0, this.context.currentTime, 0.008);
         this.motif = undefined;
     }
-    studio(cue: StudioCue | number) {
+    studio(cue: StudioCue | number | 'curtain') {
         if (
             this.lifetime.signal.aborted ||
             this.ducked ||
@@ -147,6 +147,8 @@ export class Soundscape {
         )
             return;
         this.fadeMotif();
+        if (cue === 'curtain')
+            return this.sample('/audio/sfx/scenes/curtain.mp3');
         // The loop keeps its place. Each beat postpones the release, independently
         // of master volume, so it cannot turn sound back on after a mute.
         const now = this.context.currentTime;

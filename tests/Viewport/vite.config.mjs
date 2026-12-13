@@ -7,6 +7,7 @@ export default defineConfig({
     plugins: [vue(), tailwind()],
     resolve: {
         alias: {
+            '@/composables/useRoom': resolve('./room.mjs'),
             '@': resolve('../../resources/js'),
             '@inertiajs/vue3': resolve('./inertia.mjs'),
         },

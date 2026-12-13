@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'paper_button' => '3D',
+    'paper' => 'Décor en papier 3D',
+    'paper_error' => '3D indisponible · Retour en 2D',
     'setup_repeats' => 'Contenus déjà joués autorisés',
     'mini_number_hint' => 'Choisis le numéro vu à l’écran',
     'chat_draft_only' => 'Brouillon uniquement',

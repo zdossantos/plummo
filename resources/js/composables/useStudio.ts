@@ -17,7 +17,8 @@ export function useStudio(
             connected: props.connected,
         }),
         (current, previous) => {
-            if (!current.connected || !previous.connected) return;
+            if (document.hidden || !current.connected || !previous.connected)
+                return;
             const cue = studioCue(current.party, current.game, previous);
             if (cue) onCue(cue);
         },

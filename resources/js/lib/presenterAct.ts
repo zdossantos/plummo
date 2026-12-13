@@ -2,7 +2,7 @@ import type { GameState, RoomState } from '@/types/rooms';
 import type { BonusLaunchEvent } from './bonus-launch';
 
 export type Act = {
-    act: 'peek' | 'cover' | 'cheer' | 'popcorn' | 'nap' | 'bandage';
+    act: 'pull' | 'peek' | 'cover' | 'cheer' | 'popcorn' | 'nap' | 'bandage';
     player?: number;
 };
 type Stage = { room: RoomState; game: GameState | null };

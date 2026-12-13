@@ -1,0 +1,262 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+export async function theatre(page, css, js, cache, games) {
+    const { quiz } = games;
+    await page.route('**/rooms/*/qr', (r) =>
+        r.fulfill({
+            contentType: 'image/svg+xml',
+            body: execFileSync(process.env.PHP_BINARY || 'php', [
+                '-r',
+                String.raw`require 'vendor/autoload.php';echo (new BaconQrCode\Writer(new BaconQrCode\Renderer\ImageRenderer(new BaconQrCode\Renderer\RendererStyle\RendererStyle(512),new BaconQrCode\Renderer\Image\SvgImageBackEnd)))->writeString('https://offline.local/join/MUSY36');`,
+            ]),
+        }),
+    );
+    const cast = [
+        'Lou',
+        'Alex',
+        'Malo',
+        'Camille',
+        'Elliot',
+        'Charlie',
+        'Noa',
+        'Gabriel',
+    ].map((name, i) => ({
+        name,
+        id: i + 1,
+        status: 'connected',
+        score: 0,
+        accessories: [['bow-tie', 'cap', 'round-glasses', 'beanie'][i % 4]],
+        color: ['blue', 'pink', 'green', 'honey'][i % 4],
+        ready: i % 2 === 1,
+        rank: 1,
+    }));
+    const lobby = (n) => ({
+        code: 'MUSY36',
+        players: cast.slice(0, n),
+        ranking: cast.slice(0, n),
+        chiefId: 1,
+        occupied: n,
+        capacity: 8,
+        pointTarget: null,
+        gameSetup: n ? { type: 'quiz', rounds: 5, duration: 30 } : null,
+    });
+    const toggle = page.locator('.paper-toggle');
+    const capture = async (name) => {
+        if (process.env.VIEWPORT_SCREENSHOTS)
+            await page.screenshot({ path: cache + '/' + name + '.png' });
+    };
+    for (const lang of ['fr', 'en']) {
+        const width = lang === 'fr' ? 1280 : 1920;
+        await page.setViewportSize({ width, height: (width * 9) / 16 });
+        await page.goto('https://offline.local/');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.addStyleTag({ content: css });
+        await page.evaluate(
+            () => (window.process = { env: { NODE_ENV: 'production' } }),
+        );
+        await page.addScriptTag({ content: js });
+        const translations = JSON.parse(
+            execFileSync(
+                process.env.PHP_BINARY || 'php',
+                [
+                    '-r',
+                    `foreach(['rooms','interface','studio','party','memories','extras','chain','social','connection','confession','tribunal'] as $name)$t[$name]=require "lang/${lang}/$name.php";echo json_encode($t);`,
+                ],
+                { encoding: 'utf8' },
+            ),
+        );
+        await page.evaluate(
+            ([t, r]) => {
+                document.body.innerHTML = '<div id="screen"></div>';
+                window.translations = t;
+                window.mountScreen(r);
+            },
+            [translations, lobby(0)],
+        );
+        const qr = page.locator('.screen-join img');
+        await page.evaluate(() => document.fonts.ready);
+        const before = await qr.boundingBox();
+        await capture(lang + '-2d');
+        await toggle.click();
+        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        assert.equal((await qr.boundingBox()).width, before.width);
+        await capture(lang + '-3d');
+        for (const n of [1, 4, 8]) {
+            await page.evaluate((r) => window.snapshot(r), lobby(n));
+            assert.equal(await page.locator('[data-dock-player]').count(), n);
+            assert.equal(
+                await page.locator('[data-dock-player][data-ready]').count(),
+                Math.floor(n / 2),
+            );
+            assert.equal(await page.locator('.paper-stage canvas').count(), 1);
+            const bounds = await page
+                .locator('.player-character')
+                .evaluateAll((nodes) =>
+                    nodes.map((el) => el.getBoundingClientRect().toJSON()),
+                );
+            assert.ok(
+                bounds.every(
+                    (b) =>
+                        b.x >= 0 &&
+                        b.right <= width &&
+                        b.bottom < (width * 9) / 16,
+                ),
+            );
+            if (n < 8)
+                assert.ok(
+                    bounds[0].x > (await qr.boundingBox()).x + before.width,
+                );
+            await capture(lang + '-' + n);
+        }
+        const r = lobby(8);
+        const update = (game, connected = true) =>
+            page.evaluate(
+                ([r, g, c]) => window.snapshot(r, g, c),
+                [r, game, connected],
+            );
+        const participants = cast.map((p) => p.id);
+        const party = {
+            id: 'a',
+            mode: 'duel',
+            phase: 'ready',
+            ready: [2],
+            rivals: [1, 2],
+            choice: 'quiz',
+            program: ['quiz'],
+            step: 0,
+            scores: {},
+            race: {},
+            options: [],
+            reveals: [],
+            deadline: 120,
+        };
+        await page.evaluate((r) => window.snapshot(r), { ...lobby(2), party });
+        await page.locator('[data-testid=duel-invitation]').waitFor();
+        await page.evaluate((r) => window.snapshot(r), {
+            ...r,
+            party: {
+                ...party,
+                mode: 'express',
+                phase: 'break',
+                interlude: 'wave',
+            },
+        });
+        await page.locator('[data-testid=interlude]').waitFor();
+        const variants = [
+            games.blind,
+            games.drawing,
+            games.phraseVoting,
+            games.mini,
+            games.tribunalVoting,
+            games.bluffVoting,
+            games.social,
+            games.affinity,
+            games.impostor,
+            games.chainwriting,
+            ...['connection', 'confession'].map((type) => ({
+                ...games.mini,
+                type,
+                round: {
+                    ...games.mini.round,
+                    trial: type === 'connection' ? 'connection' : 'author',
+                    participants,
+                    teams: [[1, 2]],
+                    text: null,
+                },
+            })),
+        ];
+        for (const game of variants) {
+            await update({ ...game, me: null, bonuses: undefined });
+            assert.equal(
+                await page.locator('.paper-stage').getAttribute('data-scene'),
+                'quiet',
+                game.type,
+            );
+            assert.equal(
+                await page.locator('.game-play').count(),
+                1,
+                game.type,
+            );
+        }
+        await update(quiz);
+        await page.locator('.game-question').waitFor();
+        await capture(lang + '-quiz');
+        const reveal = {
+            ...quiz,
+            phase: 'reveal',
+            round: {
+                ...quiz.round,
+                correct: 1,
+                answers: Object.fromEntries(cast.map((p) => [p.id, 1])),
+            },
+        };
+        await update(reveal);
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-cue'),
+            'perfect',
+        );
+        await update(reveal, false);
+        await update(reveal);
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-cue'),
+            null,
+        );
+        await update({
+            ...reveal,
+            phase: 'results',
+            scores: {
+                ...Object.fromEntries(cast.map((p) => [p.id, 100])),
+                99: 200,
+            },
+        });
+        assert.equal(await page.locator('[data-winner]').count(), 8);
+        await capture(lang + '-podium');
+        await page.evaluate(
+            (r) =>
+                window.snapshot({
+                    ...r,
+                    memories: {
+                        awards: [
+                            { kind: 'climb', ids: [1], value: 2, total: 3 },
+                        ],
+                    },
+                }),
+            r,
+        );
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-scene'),
+            'encore',
+        );
+        await capture(lang + '-encore');
+        await update(null);
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-scene'),
+            'forest',
+        );
+
+        await page.evaluate(() =>
+            document
+                .querySelector('.paper-stage canvas')
+                .getContext('webgl2')
+                .getExtension('WEBGL_lose_context')
+                .loseContext(),
+        );
+        await page.locator('.paper-error').waitFor();
+        assert.equal(await page.locator('.paper-stage').count(), 0);
+        await toggle.click();
+        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await toggle.click();
+        assert.equal(await page.locator('.paper-stage').count(), 0);
+    }
+    await page.evaluate(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+            return type === 'webgl2'
+                ? null
+                : original.call(this, type, ...args);
+        };
+    });
+    await toggle.click();
+    await page.locator('.paper-error').waitFor();
+    assert.equal(await page.locator('.paper-stage').count(), 0);
+}

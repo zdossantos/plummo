@@ -14,6 +14,7 @@ import type { GameState, RoomState } from '@/types/rooms';
 const props = defineProps<{
     game: GameState | null;
     room: RoomState | null;
+    theatre?: boolean;
     enabled: boolean;
     volume: number;
     closed: boolean;
@@ -135,6 +136,10 @@ function studioEnabled() {
     );
 }
 useStudio(props, (cue) => {
+    if (props.theatre && (cue === 'opening' || cue === 'game')) {
+        if (studioEnabled() && !line.value) sound?.studio('curtain');
+        return;
+    }
     if (studioEnabled()) sound?.studio(cue);
 });
 watch(
@@ -176,6 +181,7 @@ onUnmounted(() => {
     <PresenterWing
         v-if="room && !closed"
         ref="wing"
+        :theatre="theatre"
         :room="room"
         :game="game"
         :connected="connected"

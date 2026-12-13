@@ -55,6 +55,7 @@ onUnmounted(() => {
                 <circle cx="1030" cy="810" r="4" />
             </g>
         </svg>
+        <slot name="backdrop" />
         <RoomHeader :display-only="displayOnly"
             ><slot name="header"
         /></RoomHeader>
