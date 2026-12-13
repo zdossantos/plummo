@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import GameSpotlight from '@/components/GameSpotlight.vue';
+import { ChevronRight, Play } from '@lucide/vue';
 import {
     setupKey,
     stockIssue,
@@ -13,7 +13,15 @@ import {
 } from '@/lib/setup';
 import { useGameOptions } from '@/composables/useGameOptions';
 import { computed, ref, watch } from 'vue';
-import { SlidersHorizontal } from '@lucide/vue';
+import {
+    SlidersHorizontal,
+    Timer,
+    Layers,
+    Shuffle,
+    Heart,
+    Repeat,
+    Gift,
+} from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import GameModePicker from '@/components/GameModePicker.vue';
 import GameContentPicker from '@/components/GameContentPicker.vue';
@@ -72,6 +80,31 @@ if (props.initialSetup && !props.recover) {
 const timing = computed(() => settings.value[gameType.value]);
 const tours = computed(() =>
     ['drawing', 'phrase', 'tribunal', 'affinity'].includes(gameType.value),
+);
+const roundRange = computed(() => (tours.value ? [1, 5] : [5, 30]));
+const durationRange = computed(() => [
+    ['drawing', 'phrase', 'bluff'].includes(gameType.value) ? 30 : 10,
+    [
+        'mini_games',
+        'confession',
+        'connection',
+        'tribunal',
+        'social',
+        'affinity',
+        'impostor',
+    ].includes(gameType.value)
+        ? 60
+        : 150,
+]);
+function outside(value: number, [min, max]: number[]) {
+    return !Number.isInteger(value) || value < min || value > max;
+}
+const invalidTiming = computed(
+    () =>
+        gameType.value !== 'chain' &&
+        ((gameType.value !== 'confession' &&
+            outside(timing.value.rounds, roundRange.value)) ||
+            outside(timing.value.duration, durationRange.value)),
 );
 const labels = computed(() => setupLabels(gameType.value));
 const required = computed(() =>
@@ -148,8 +181,10 @@ const draft = computed<GameSetupState>(() => ({
     bonuses: bonuses.value && connectedPlayers.value > 1,
 }));
 const previous = ref<GameSetupState | null>(null);
+const options = ref(false);
 const configuring = computed(() => !!previous.value);
 function submit() {
+    if (options.value) return;
     if (configuring.value) {
         previous.value = null;
         return;
@@ -159,6 +194,7 @@ function submit() {
     emit('start', settings);
 }
 function configure() {
+    options.value = false;
     previous.value = {
         ...draft.value,
         trials: [...selectedTrials.value],
@@ -197,7 +233,32 @@ watch(
         :aria-busy="busy"
         @submit.prevent="submit"
     >
-        <div class="setup-heading">
+        <template v-if="!options && !configuring && !recover">
+            <div class="lobby-title">
+                <h1>{{ t(gameName(gameType)) }}</h1>
+                <p>
+                    {{
+                        gameType === 'chain'
+                            ? t('chain_name')
+                            : t(
+                                  timing.rounds === 1
+                                      ? 'lobby_round'
+                                      : 'lobby_rounds',
+                                  { count: timing.rounds },
+                              )
+                    }}
+                    · {{ t(draft.bonuses ? 'lobby_with' : 'lobby_without') }}
+                </p>
+            </div>
+            <Button
+                type="button"
+                class="lobby-options"
+                data-lobby-options
+                @click="options = true"
+                ><SlidersHorizontal />{{ t('lobby_setup') }}<ChevronRight
+            /></Button>
+        </template>
+        <div v-else class="setup-heading">
             <h2 class="text-2xl">
                 {{
                     t(
@@ -209,11 +270,15 @@ watch(
                     )
                 }}
             </h2>
-            <GameRules :type="gameType" :trials="activeTrials" />
+            <GameRules :live="false" :type="gameType" :trials="activeTrials" />
         </div>
-        <div class="setup-main" :data-theme-game="gameType">
-            <GameSpotlight v-if="!configuring && !recover" :type="gameType" />
+        <div
+            class="setup-main"
+            :class="{ 'lobby-notices': !options && !configuring && !recover }"
+            :data-theme-game="gameType"
+        >
             <div
+                v-if="options || configuring || recover"
                 class="setup-fields"
                 :class="{ 'setup-summary': !configuring && !recover }"
             >
@@ -223,6 +288,7 @@ watch(
                         :connected-players="connectedPlayers"
                         :recover="recover"
                         :has-ready="hasReady"
+                        @selected="options = false"
                     />
                     <slot v-if="!recover" name="modes" />
                     <Button
@@ -256,7 +322,12 @@ watch(
                         style="grid-column: 1/-1"
                         class="setup-field font-bold"
                     >
-                        <span>{{ t('connection_variant') }}</span>
+                        <span class="flex items-center gap-1"
+                            ><Shuffle
+                                class="size-4 shrink-0"
+                                aria-hidden="true"
+                            />{{ t('connection_variant') }}</span
+                        >
                         <select
                             v-model="variant"
                             class="rounded-md border p-2"
@@ -282,7 +353,12 @@ watch(
                             v-if="gameType === 'confession'"
                             class="setup-field font-bold"
                         >
-                            <span>{{ t('confession_level') }}</span>
+                            <span class="flex items-center gap-1"
+                                ><Heart
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />{{ t('confession_level') }}</span
+                            >
                             <select
                                 v-model="intimacy"
                                 class="rounded-md border p-2"
@@ -296,50 +372,56 @@ watch(
                             </select>
                         </label>
                         <label v-else class="setup-field font-bold"
-                            ><span>{{ t(labels.count) }}</span
-                            ><input
-                                id="game-rounds"
-                                v-model.number="timing.rounds"
-                                type="number"
-                                :min="tours ? 1 : 5"
-                                :max="tours ? 5 : 30"
-                                required
-                                class="w-full" /></label
+                            ><span class="flex items-center gap-1"
+                                ><Layers
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />{{ t(labels.count) }}</span
+                            >
+                            <div class="setting-number">
+                                <input
+                                    id="game-rounds"
+                                    v-model.number="timing.rounds"
+                                    type="number"
+                                    inputmode="numeric"
+                                    :min="roundRange[0]"
+                                    :max="roundRange[1]"
+                                    :aria-invalid="
+                                        outside(timing.rounds, roundRange)
+                                    "
+                                    required
+                                    class="w-full"
+                                /><small>{{ roundRange.join('–') }}</small>
+                            </div></label
                         ><label class="setup-field font-bold"
-                            ><span>{{ t(labels.duration) }}</span
-                            ><input
-                                id="game-duration"
-                                v-model.number="timing.duration"
-                                type="number"
-                                :min="
-                                    ['drawing', 'phrase', 'bluff'].includes(
-                                        gameType,
-                                    )
-                                        ? 30
-                                        : 10
-                                "
-                                :max="
-                                    [
-                                        'mini_games',
-                                        'confession',
-                                        'connection',
-                                        'tribunal',
-                                        'social',
-                                        'affinity',
-                                        'impostor',
-                                    ].includes(gameType)
-                                        ? 60
-                                        : 150
-                                "
-                                required
-                                class="w-full"
-                        /></label>
+                            ><span class="flex items-center gap-1"
+                                ><Timer
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />{{ t(labels.duration) }}</span
+                            >
+                            <div class="setting-number">
+                                <input
+                                    id="game-duration"
+                                    v-model.number="timing.duration"
+                                    type="number"
+                                    inputmode="numeric"
+                                    :min="durationRange[0]"
+                                    :max="durationRange[1]"
+                                    :aria-invalid="
+                                        outside(timing.duration, durationRange)
+                                    "
+                                    required
+                                    class="w-full"
+                                /><small>{{ durationRange.join('–') }}</small>
+                            </div></label
+                        >
                     </template>
                 </template>
             </div>
             <div class="setup-details">
                 <p v-if="configuring && hasReady">{{ t('setup_reset') }}</p>
-                <p v-if="!configuring && !recover" class="font-bold">
+                <p v-if="options" class="font-bold">
                     {{
                         gameType === 'chain'
                             ? t(gameName(gameType))
@@ -365,10 +447,7 @@ watch(
                         · {{ t('setup_repeats') }}</span
                     >
                 </p>
-                <p
-                    v-if="!configuring && !recover && valid"
-                    class="text-sm setup-estimate"
-                >
+                <p v-if="options && valid" class="text-sm setup-estimate">
                     {{
                         t('estimated_minutes', {
                             count: estimatedMinutes(draft, connectedPlayers),
@@ -376,7 +455,11 @@ watch(
                     }}
                 </p>
                 <p
-                    v-if="!recover && valid && gameType === 'drawing'"
+                    v-if="
+                        (options || configuring) &&
+                        valid &&
+                        gameType === 'drawing'
+                    "
                     class="text-sm"
                 >
                     {{
@@ -390,18 +473,27 @@ watch(
                 <label
                     v-if="(configuring || recover) && usesPacks(gameType)"
                     class="flex gap-3 text-sm"
-                    ><input v-model="repeats" type="checkbox" />{{
-                        t('allow_repeats')
+                    ><input v-model="repeats" type="checkbox" /><Repeat
+                        class="size-5 shrink-0"
+                        aria-hidden="true"
+                    />{{ t('allow_repeats') }}</label
+                >
+                <label v-if="configuring" class="flex gap-3 text-sm"
+                    ><input
+                        v-model="bonuses"
+                        :disabled="connectedPlayers < 2"
+                        type="checkbox"
+                    /><Gift class="size-5 shrink-0" aria-hidden="true" />{{
+                        t(connectedPlayers < 2 ? 'bonus_group' : 'bonus_enable')
                     }}</label
                 >
-                <label
-                    v-if="configuring && connectedPlayers > 1"
-                    class="flex gap-3 text-sm"
-                    ><input v-model="bonuses" type="checkbox" />{{
-                        t('bonus_enable')
-                    }}</label
+                <p
+                    v-if="
+                        (options || configuring || recover) &&
+                        gameType === 'tribunal'
+                    "
+                    class="text-sm"
                 >
-                <p v-if="gameType === 'tribunal'" class="text-sm">
                     {{
                         t('tribunal_setup_count', {
                             count: connectedPlayers * timing.rounds,
@@ -465,6 +557,7 @@ watch(
                 data-apply
                 type="submit"
                 :disabled="
+                    invalidTiming ||
                     loading ||
                     failed ||
                     (gameType === 'mini_games' && !activeTrials.length)
@@ -472,13 +565,56 @@ watch(
                 >{{ t('setup_apply') }}</Button
             >
         </div>
-        <slot v-if="!recover && !configuring" name="readiness" />
+        <Button v-if="options" type="button" @click="options = false">{{
+            t('back')
+        }}</Button>
+        <slot v-if="!recover && !configuring && !options" name="readiness" />
         <Button
-            v-if="!configuring"
+            v-if="!configuring && !options"
             type="submit"
             class="setup-launch"
             :disabled="busy || loading || !valid || (!recover && !canStart)"
-            >{{ t(recover ? 'recover_game' : labels.start) }}</Button
-        >
+            >{{ t(recover ? 'recover_game' : 'lobby_start')
+            }}<Play v-if="!recover"
+        /></Button>
     </form>
 </template>
+
+<style scoped>
+.setting-number {
+    position: relative;
+}
+.setting-number input {
+    padding-right: 3.8rem;
+    appearance: textfield;
+}
+.setting-number input::-webkit-inner-spin-button {
+    appearance: none;
+}
+.setting-number small {
+    position: absolute;
+    inset-inline-end: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink);
+    font-size: 0.8rem;
+    pointer-events: none;
+}
+.setting-number input:invalid + small {
+    color: #b71b3f;
+    text-decoration: underline;
+}
+.setting-number input:invalid {
+    border-color: #b71b3f;
+}
+@container (height < 405px) {
+    .setup-main > :deep(.spotlight) {
+        display: none;
+    }
+    .setup-main .setup-details {
+        gap: 3px;
+        font-size: 14px;
+        line-height: 1.2;
+    }
+}
+</style>

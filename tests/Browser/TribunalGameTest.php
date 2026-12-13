@@ -31,14 +31,14 @@ it('keeps the tribunal passive on TV and playable without scroll on compact phon
     try {
         $pages = [];
         foreach (['Camille', 'Alex', 'Morgan'] as $name) {
-            $page = visit('/join/'.$room->code, ['viewport' => ['width' => $width, 'height' => $height]])->withLocale('en-US')->fill('player-name', $name)->click('Continue')->click('Enter the room')->assertSee($name);
+            $page = visit('/join/'.$room->code, ['viewport' => ['width' => $width, 'height' => $height]])->withLocale('en-US')->fill('player-name', $name)->click('Enter the room')->assertSee($name);
             $pages[$room->players()->latest('id')->firstOrFail()->id] = $page;
         }
-        reset($pages)->refresh()->click('[data-choose-game]')->click('[data-game-option="tribunal"]')->assertSee('Prepare the tribunal')->click('[data-settings]')->assertSee('Content packs')->click('[data-choose-packs]')->check($pack->name)->click('Close')->click('[data-apply]')->assertDontSee('{count}');
+        reset($pages)->refresh()->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="tribunal"]')->assertSee('Plummo tribunal')->click('[data-lobby-options]')->click('[data-settings]')->assertSee('Content packs')->click('[data-choose-packs]')->check($pack->name)->click('Close')->click('[data-apply]')->assertDontSee('{count}');
         foreach ($pages as $controller) {
             confirmReadyPhone($controller, $room);
         }
-        reset($pages)->click('Open the tribunal')->assertPresent('[data-testid="tribunal-play"]');
+        reset($pages)->click('Start game')->assertPresent('[data-testid="tribunal-play"]');
         $game = Game::where('room_id', $room->id)->latest('id')->firstOrFail();
         $jury = array_values(array_diff(array_keys($pages), $game->state['round']['advocates']))[0];
         $page = $phone ? $pages[$jury] : $screen;
@@ -54,7 +54,7 @@ it('keeps the tribunal passive on TV and playable without scroll on compact phon
             $page->refresh()->assertPresent('[data-testid="tribunal-play"]')->assertMissing('.page-controls')->assertDontSee(':number')->assertDontSee(':name');
             $page->page()->evaluate('() => document.fonts.ready');
             expect($page->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight'))->toBeTrue();
-            expect($page->page()->evaluate('() => { const stage=document.querySelector(".tribunal-stage").getBoundingClientRect(); return stage.height > 80 && stage.bottom <= innerHeight; }'))->toBeTrue();
+            expect($page->page()->evaluate('() => { const stage=document.querySelector(".tribunal-stage, .tribunal-phone .story-hero").getBoundingClientRect(); return stage.height > 80 && stage.bottom <= innerHeight; }'))->toBeTrue();
             expect($page->page()->evaluate('() => [...document.querySelectorAll(".tribunal-question,.tribunal-lectern,.tribunal-directive,.tribunal-ballot")].every(e => { const r=e.getBoundingClientRect(); return e.scrollHeight <= e.clientHeight+1 && r.bottom <= innerHeight && r.left>=0 && r.right<=innerWidth; })'))->toBeTrue();
             if ($phone) {
                 expect($page->page()->evaluate('() => [...document.querySelectorAll(".tribunal-character > svg:not(.tribunal-mic)")].every(e => e.getBoundingClientRect().height >= 48)'))->toBeTrue();

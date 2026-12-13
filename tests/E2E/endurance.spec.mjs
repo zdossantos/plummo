@@ -19,6 +19,7 @@ test('A quiz rematch preserves identities and cumulative scores', async ({
     const scores = new Map(before.map((p) => [p.id, 0]));
     const stats = [];
     const until = Date.now() + minutes * 60_000;
+    await chief.locator('[data-lobby-options]').click();
     await chief.locator('[data-settings]').click();
     await chief.getByRole('checkbox', { name: /Allow contents/ }).check();
     await chief.locator('[data-apply]').click();
@@ -29,7 +30,7 @@ test('A quiz rematch preserves identities and cumulative scores', async ({
     do {
         if (previous) {
             await chief.getByTestId('party-replay').click();
-            await expect(chief.locator('[data-choose-game]')).toBeVisible();
+            await expect(chief.locator('[data-lobby-options]')).toBeVisible();
         }
         await party.start('quiz');
         let state = await party.state();

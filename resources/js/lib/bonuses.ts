@@ -119,3 +119,23 @@ export function bonusRenderedStroke(stroke: Stroke): Stroke {
         ),
     };
 }
+
+export const helpfulBonus = (kind: string) =>
+    [
+        'shield',
+        'soap',
+        'boomerang',
+        'pinata',
+        'freeze',
+        'extension',
+        'overtime',
+        'last_breath',
+        'borrow',
+    ].includes(kind);
+
+export function showPocket(game: { type: string; phase: string }) {
+    if (game.phase === 'results') return false;
+    return (
+        game.phase === 'voting' || !['tribunal', 'impostor'].includes(game.type)
+    );
+}

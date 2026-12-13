@@ -16,6 +16,7 @@ async function clickAndRead(page, button, endpoint = 'party') {
 async function begin(party, size, mode) {
     const { tv, phones } = await party.open(size);
     const [chief, ...guests] = phones;
+    await chief.locator('[data-lobby-options]').click();
     await chief.getByTestId('party-open').click();
     await chief
         .getByRole('button', {
@@ -138,17 +139,24 @@ async function playGame({ party, tv, phones }, type, trial) {
             await expect(
                 tv.getByTestId(type === 'social' ? 'social-play' : 'mini-play'),
             ).toBeVisible();
+        const tvAnswer =
+            type !== 'quiz'
+                ? null
+                : await tv
+                      .locator('.game-choice')
+                      .filter({
+                          has: tv.locator('.text-summary', { hasText: /^A$/ }),
+                      })
+                      .getAttribute('data-answer');
         const results = await Promise.all(
             phones.map(async (phone, i) => {
                 const button =
                     type === 'social'
                         ? phone.locator('.social-card').first()
                         : type === 'quiz'
-                          ? phone.locator('.choice-face').filter({
-                                has: phone.locator('.text-summary', {
-                                    hasText: /^A$/,
-                                }),
-                            })
+                          ? phone.locator(
+                                '[data-answer="' + tvAnswer + '"] .choice-face',
+                            )
                           : phone.locator(
                                 '[data-mini-choice="' +
                                     (i % state.game.round.choices.length) +
@@ -259,6 +267,7 @@ for (const size of [3, 4, 5, 6, 7, 8]) {
             }
             if (size === 3) {
                 const guest = phones[2];
+                await guest.locator('.command-trigger').click();
                 await guest.locator('.memory-control').click();
                 const album = guest.locator('.memory-drawer');
                 await expect(
@@ -359,6 +368,7 @@ test('two players share one cooperative meter across the quiz and mini-games', a
     });
     await expect(chief.getByTestId('party-start')).toBeDisabled();
     await clickAndRead(chief, chief.getByTestId('party-cancel'));
+    await chief.locator('[data-lobby-options]').click();
     await expect(chief.getByTestId('party-open')).toBeVisible();
     expect((await party.state()).room.party).toBeNull();
 });

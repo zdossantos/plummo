@@ -59,8 +59,9 @@ test('Eight independent controllers submit once each and keep their scores after
             player.score + ' Points',
         );
     }
-    await expect(phones[7].locator('.phone-status')).toContainText(
-        'Max · ' + game.round.awards[results[7].me.id],
+    await expect(phones[7].locator('.controller-name')).toHaveText('Max');
+    await expect(phones[7].locator('.controller-score')).toHaveText(
+        String(game.round.awards[results[7].me.id]),
     );
     await expect(phones[7].getByTestId('phone-points-gain')).toHaveCount(0);
 });
@@ -81,7 +82,6 @@ test('A ninth controller waits for a vacant seat without taking over another ide
         const guest = await ninth.newPage();
         await guest.goto(new URL('/join/' + code, tv.url()).href);
         await guest.locator('#player-name').fill('Jules');
-        await button(guest, 'Continue').click();
         await button(guest, 'Enter the room').click();
         await expect(
             guest.getByText('This room is full: 8 players.', { exact: true }),
@@ -132,16 +132,12 @@ test('Temporary leadership follows arrival order and a deliberate transfer survi
     await leader('Camille');
     await leave(camille);
     await leader('Alex');
-    await expect(
-        alex.getByText('Prepare a quiz', { exact: true }),
-    ).toBeVisible();
+    await expect(alex.locator('[data-lobby-options]')).toBeVisible();
     await leave(alex);
     await leader('Morgan');
     await camille.reload();
     await leader('Camille');
-    await expect(
-        camille.getByText('Prepare a quiz', { exact: true }),
-    ).toBeVisible();
+    await expect(camille.locator('[data-lobby-options]')).toBeVisible();
     await alex.reload();
     await expect(seat(tv, 'Alex')).toHaveCount(1);
     await roomMenu(camille);
@@ -149,9 +145,7 @@ test('Temporary leadership follows arrival order and a deliberate transfer survi
     await button(camille, 'Pass the role').click();
     await leader('Morgan');
     await expect(camille.locator('#new-chief')).toHaveCount(0);
-    await expect(
-        morgan.getByText('Prepare a quiz', { exact: true }),
-    ).toBeVisible();
+    await expect(morgan.locator('[data-lobby-options]')).toBeVisible();
     await camille.reload();
     await expect(camille.locator('.phone-status')).toContainText('Camille');
     await leader('Morgan');
@@ -206,6 +200,7 @@ test('TV and phone reload during a pause keep the same question and confirmed an
     } = await party.open(2);
     await party.start('quiz');
     const saved = await submit(guest);
+    await chief.locator('.command-trigger').click();
     await button(chief, 'Pause game').click();
     await expect(tv.getByText('Game paused', { exact: true })).toBeVisible();
     await Promise.all([guest.reload(), tv.reload()]);
@@ -281,6 +276,7 @@ test('Two live rooms with identical nicknames keep independent chat and games', 
     expect(first.code).not.toBe(second.code);
     const message = 'Hello ' + first.code;
     const sender = first.phones[1];
+    await sender.locator('.command-trigger').click();
     await sender.locator('.message-shortcut').click();
     await sender.locator('#chat-message').fill(message);
     await button(sender, 'Send message').click();
@@ -293,9 +289,7 @@ test('Two live rooms with identical nicknames keep independent chat and games', 
     await party.start('quiz');
     await expect(answer(second.phones[0])).toBeEnabled();
     await expect(first.tv.getByTestId('screen-join')).toBeVisible();
-    await expect(
-        first.phones[0].getByText('Prepare a quiz', { exact: true }),
-    ).toBeVisible();
+    await expect(first.phones[0].locator('[data-lobby-options]')).toBeVisible();
     const snapshot = await first.tv.request.get(
         new URL('/rooms/' + first.code + '/state', first.tv.url()).href,
     );

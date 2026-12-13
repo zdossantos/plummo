@@ -109,6 +109,8 @@ const games = {
             tour: 1,
             word: null,
             artistId: 1,
+            guesses: [{ playerId: 2, text: null, found: true }],
+            awards: { 1: 32, 2: 100 },
             canvas: [],
             canvasHeight: 1000,
             revision: 1,
@@ -331,7 +333,12 @@ for (const phase of ['writing', 'drawing', 'answer', 'reveal']) {
         },
     };
 }
+games.guess = {
+    ...games.drawing,
+    me: { ...games.drawing.me, word: null, canDraw: false, canGuess: true },
+};
 const formats = [
+    [568, 320],
     [320, 568],
     [360, 640],
     [375, 667],
@@ -415,9 +422,33 @@ for (const [width, height] of formats.filter(
             `${mode} ${width}x${height}: controls outside viewport`,
         );
         if (width < 1000) {
+            const overlaps = await page.evaluate(() => {
+                const pocket = document
+                    .querySelector('.bonus-pocket')
+                    ?.getBoundingClientRect();
+                return [
+                    ...document.querySelectorAll(
+                        '.guess-sheet button, .tribunal-ballot, .controller-answers button, .phrase-scene button[type=submit]',
+                    ),
+                ]
+                    .filter((el) => {
+                        const r = el.getBoundingClientRect();
+                        return (
+                            r.width &&
+                            ((!el.disabled && r.height < 40) ||
+                                (pocket && r.bottom > pocket.top))
+                        );
+                    })
+                    .map((el) => el.className);
+            });
+            assert.deepEqual(
+                overlaps,
+                [],
+                mode + ' ' + width + ' short or covered by inventory',
+            );
             const covered = await page.evaluate(() => {
-                const rules = document
-                    .querySelector('[data-game-rules]')
+                const menu = document
+                    .querySelector('.command-trigger')
                     .getBoundingClientRect();
                 return [
                     ...document.querySelectorAll(
@@ -429,10 +460,10 @@ for (const [width, height] of formats.filter(
                         return (
                             rect.width &&
                             rect.height &&
-                            rect.left < rules.right &&
-                            rect.right > rules.left &&
-                            rect.top < rules.bottom &&
-                            rect.bottom > rules.top
+                            rect.left < menu.right &&
+                            rect.right > menu.left &&
+                            rect.top < menu.bottom &&
+                            rect.bottom > menu.top
                         );
                     })
                     .map((element) => element.textContent.trim());
@@ -440,7 +471,7 @@ for (const [width, height] of formats.filter(
             assert.deepEqual(
                 covered,
                 [],
-                `${mode} ${width}x${height}: Rules overlaps game text`,
+                `${mode} ${width}x${height}: Menu overlaps game text`,
             );
         }
         if (width < 600 && height > 450) {
@@ -455,13 +486,14 @@ for (const [width, height] of formats.filter(
                 };
                 const controls = [
                     ...document.querySelectorAll(
-                        '.bonus-object,.bonus-pending,.command-trigger,.message-shortcut,.game-pause',
+                        '.bonus-object,.bonus-pending,.command-trigger',
                     ),
                 ];
                 return {
                     bonus: rect('.bonus-object'),
                     menu: rect('.command-trigger'),
-                    pause: rect('.game-pause'),
+
+                    timer: rect('.game-timer'),
                     blocked: controls
                         .filter((e) => {
                             const r = e.getBoundingClientRect();
@@ -479,19 +511,37 @@ for (const [width, height] of formats.filter(
                 [],
                 `${mode} ${width}x${height}: blocked HUD controls`,
             );
-            assert.ok(
-                hud.menu.left < hud.bonus.left,
-                `${mode}: commands must be left of bonuses`,
-            );
-            assert.ok(
-                Math.abs(hud.menu.top - hud.bonus.top) < 1,
-                `${mode}: HUD top edges must align`,
-            );
-            if (hud.pause)
-                assert.ok(
-                    Math.abs(hud.pause.bottom - hud.bonus.bottom) < 1,
-                    `${mode}: HUD bottom edges must align`,
+            if (mode === 'tribunal') {
+                assert.equal(
+                    hud.bonus,
+                    null,
+                    'The speaking phase has no playable items',
                 );
+            } else {
+                assert.ok(
+                    hud.menu.bottom <= hud.bonus.top,
+                    mode + ': controls above the inventory',
+                );
+                if (hud.timer)
+                    assert.ok(
+                        hud.timer.bottom <= hud.bonus.top,
+                        mode + ': clock above inventory',
+                    );
+            }
+        }
+        if (mode === 'impostor' && width < 1000) {
+            await page.evaluate(
+                (g) => window.updateGame({ ...g, phase: 'preparing' }),
+                game,
+            );
+            const secret = page.locator('.controller-story');
+            assert.equal(await page.locator('.bonus-pocket').count(), 0);
+            assert.ok(!(await secret.innerText()).includes(game.me.word));
+            await secret.locator('button').click();
+            assert.ok((await secret.innerText()).includes(game.me.word));
+            await secret.locator('button').click();
+            assert.ok(!(await secret.innerText()).includes(game.me.word));
+            await page.evaluate((g) => window.updateGame(g), game);
         }
         if (mode === 'countReveal' && width >= 1000) {
             const residents = page.locator('.mini-house-residents');
@@ -519,6 +569,23 @@ for (const [width, height] of formats.filter(
             );
         }
         if (mode === 'drawing' && width < 1000) {
+            if (width >= 600 && height <= 450) {
+                const pocket = await page
+                    .locator('.bonus-pocket')
+                    .boundingBox();
+                const timer = await page.locator('.game-timer').boundingBox();
+                assert.ok(
+                    timer.y + timer.height <= pocket.y,
+                    'Inventory covers the timer',
+                );
+            }
+
+            assert.match(
+                await page
+                    .locator('.drawing-progress [role=status]')
+                    .innerText(),
+                /Alex.*1/,
+            );
             assert.ok(
                 geometry.canvas.height >=
                     Math.min(
@@ -556,10 +623,18 @@ for (const [width, height] of formats.filter(
                     );
             }
             await page.locator('[data-drawing-settings]').click();
-            await page.locator('[data-drawing-color="#ffffff"]').click();
+            const drawer = page.locator('.drawing-settings-drawer');
+            await drawer.waitFor();
+            assert.ok(
+                await drawer.evaluate(
+                    (el) => el.scrollHeight <= el.clientHeight + 1,
+                ),
+                'Drawing tools must fit without scrolling',
+            );
+            await page.locator('[data-drawing-color="#faf1cf"]').click();
             assert.equal(
                 await page
-                    .locator('[data-drawing-color="#ffffff"]')
+                    .locator('[data-drawing-color="#faf1cf"]')
                     .getAttribute('aria-pressed'),
                 'true',
             );
@@ -568,6 +643,24 @@ for (const [width, height] of formats.filter(
                 .click();
         }
         if (mode === 'quiz' || mode === 'blind') {
+            if (width < 1000) {
+                assert.equal(
+                    await page
+                        .locator(
+                            '.game-question,.answer-reader,.choice-face .text-summary,[data-preview]',
+                        )
+                        .count(),
+                    0,
+                );
+                assert.equal(
+                    (
+                        await page
+                            .locator('[data-answer="0"] .choice-face')
+                            .innerText()
+                    ).trim(),
+                    'A',
+                );
+            }
             const geometry = () =>
                 page.locator('.game-choice').evaluateAll((cards) =>
                     cards.map((card) => {
@@ -611,6 +704,15 @@ for (const [width, height] of formats.filter(
                     },
                 });
                 await page.waitForTimeout(250);
+                if (width < 1000 && kind === 'bubbles') {
+                    assert.ok(
+                        await page.locator('.controller-score').isVisible(),
+                    );
+                    assert.match(
+                        await page.locator('.active-effect').innerText(),
+                        /Tap the bubbles/,
+                    );
+                }
                 if (
                     ['squatter', 'photobomb', 'singer', 'strike'].includes(kind)
                 )
@@ -737,6 +839,34 @@ for (const [width, height] of formats.filter(
                         ]),
                     ),
                 );
+            await page.evaluate((g) => window.updateGame(g), {
+                ...game,
+                bonuses: {
+                    ...bonuses,
+                    effects: ['alphabet', 'jelly'].map((kind) => ({
+                        id: kind,
+                        kind,
+                        startedAt: 100,
+                        expiresAt: 110,
+                    })),
+                },
+            });
+            const letter = page.locator('.choice-letter').first();
+            assert.deepEqual(
+                await letter.evaluate((el) => [
+                    getComputedStyle(el).rotate,
+                    getComputedStyle(el).animationName,
+                ]),
+                ['180deg', 'jelly-wobble'],
+            );
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            assert.equal(
+                await letter.evaluate(
+                    (el) => getComputedStyle(el).animationName,
+                ),
+                'none',
+            );
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
             const dice = {
                 id: 'dice-test',
                 kind: 'dice',
@@ -780,14 +910,55 @@ for (const [width, height] of formats.filter(
                     'Dice changed answer colors',
                 );
             }
-            await page.locator('.text-reader-trigger').last().click();
-            assert.ok(
-                await page.locator('.reader-text').isVisible(),
-                'Full answer reader inaccessible',
+            const object = page.locator('[data-bonus="shield"]');
+            assert.equal(
+                (await object.locator('.object-label').textContent()).trim(),
+                translations.rooms.bonus_shield,
             );
-            await page
-                .locator('.game-drawer [data-slot="drawer-close"]')
-                .click();
+            await object.hover();
+            await page.mouse.down();
+            await page.waitForTimeout(480);
+            assert.ok(await page.locator('.bonus-preview').isVisible());
+            assert.ok(
+                (await page.locator('.bonus-preview').innerText()).includes(
+                    translations.rooms.bonus_hint_shield,
+                ),
+            );
+            await page.mouse.up();
+            assert.equal(await page.locator('.bonus-preview').count(), 0);
+            assert.equal(
+                await page.evaluate(() => window.lastLaunch),
+                undefined,
+            );
+            await object.click();
+            assert.equal(await page.evaluate(() => window.lastLaunch), '1');
+            await page.evaluate(() => delete window.lastLaunch);
+            if (width === 320) {
+                await page.evaluate((g) => window.updateGame(g), {
+                    ...game,
+                    bonuses: {
+                        ...bonuses,
+                        effects: [{ ...dice, kind: 'mystery' }],
+                    },
+                });
+                await page.locator('.bonus-mystery').first().hover();
+                await page.mouse.down();
+                await page.waitForTimeout(500);
+                const description = await page
+                    .locator('.bonus-preview')
+                    .innerText();
+                assert.ok(
+                    description.includes(translations.rooms.bonus_hint_mystery),
+                );
+                assert.ok(
+                    !description.includes(translations.rooms.bonus_shield),
+                );
+                await page.mouse.up();
+                assert.equal(
+                    await page.evaluate(() => window.lastLaunch),
+                    undefined,
+                );
+            }
         }
 
         if (mode.startsWith('bluff')) {
@@ -809,7 +980,10 @@ for (const [width, height] of formats.filter(
                     window.bluffSlow = true;
                 });
                 const field = page.locator('#bluff-draft');
-                await field.fill('Un bluff en cours');
+                const longBluff =
+                    'Une très longue réponse à corriger 🎈 '.repeat(3);
+                await field.fill(longBluff);
+                assert.equal(await field.inputValue(), longBluff);
                 await page.waitForTimeout(450);
                 assert.ok(
                     await field.isEnabled(),
@@ -821,7 +995,18 @@ for (const [width, height] of formats.filter(
                 );
                 await field.press('End');
                 await field.press('!');
-                await page.waitForTimeout(1400);
+                await page
+                    .locator('.bluff-writing button[type=submit]')
+                    .click();
+                await page.waitForFunction(
+                    () => window.lastBluffAction?.values.submit === true,
+                );
+                assert.equal(
+                    await page.evaluate(
+                        () => window.lastBluffAction.values.text,
+                    ),
+                    longBluff + '!',
+                );
                 await page.evaluate(() => {
                     window.bluffSlow = false;
                 });
@@ -844,9 +1029,11 @@ for (const [width, height] of formats.filter(
                             .isDisabled(),
                         'Cannot vote for own bluff',
                     );
-                    await page
-                        .locator('[data-answer="0"] .choice-face')
-                        .click();
+                    const first = page.locator(
+                        '[data-answer="0"] .choice-face',
+                    );
+                    assert.equal((await first.innerText()).trim(), 'A');
+                    await first.click();
                     assert.equal(
                         await page.evaluate(
                             () => window.lastBluffAction?.values.choice,
@@ -855,6 +1042,161 @@ for (const [width, height] of formats.filter(
                     );
                 }
             }
+        }
+        if (mode === 'drawing' && width === 390) {
+            const launched = {
+                ...game,
+                bonuses: {
+                    ...bonuses,
+                    launches: [
+                        { id: 'my-bolt', actorId: 1, kind: 'bolt', at: 100 },
+                    ],
+                },
+            };
+            await page.evaluate((g) => window.updateGame(g), launched);
+            assert.match(
+                await page.locator('.bonus-launch.is-mine').innerText(),
+                /You launched/,
+            );
+            const guessing = {
+                ...game,
+                me: { ...game.me, word: null, canDraw: false, canGuess: true },
+            };
+            await page.evaluate((g) => window.updateGame(g), guessing);
+            const progress = page.locator('.guessing-progress [role=status]');
+            assert.match(await progress.innerText(), /Alex/);
+            assert.ok(
+                await progress.evaluate(
+                    (el) => el.scrollWidth <= el.clientWidth,
+                ),
+            );
+            const field = page.locator('#drawing-guess');
+            const send = page.locator('.drawing-scene button[type=submit]');
+            await field.fill('arc');
+            for (const visibleHeight of [null, 340, 224, null]) {
+                await page.evaluate((h) => {
+                    if (h)
+                        Object.defineProperty(visualViewport, 'height', {
+                            configurable: true,
+                            get: () => h,
+                        });
+                    else delete visualViewport.height;
+                    visualViewport.dispatchEvent(new Event('resize'));
+                }, visibleHeight);
+                await page.waitForFunction(
+                    (h) =>
+                        document.querySelector('.viewport-shell').style
+                            .height ===
+                        (h ?? innerHeight) + 'px',
+                    visibleHeight,
+                );
+                const inputBox = await field.boundingBox();
+                const original = await send.boundingBox();
+                const clean = {
+                    ...guessing,
+                    round: { ...guessing.round, awards: {}, guesses: [] },
+                };
+                const attacked = {
+                    ...guessing,
+                    bonuses: {
+                        ...bonuses,
+                        effects: ['watch', 'bolt'].map((kind, i) => ({
+                            id: String(i),
+                            kind,
+                            actorId: 2,
+                            startedAt: 100,
+                            expiresAt: 110,
+                        })),
+                    },
+                };
+                for (const snapshot of [clean, guessing, attacked, guessing]) {
+                    await page.evaluate((g) => window.updateGame(g), snapshot);
+                    assert.deepEqual(await field.boundingBox(), inputBox);
+                    assert.deepEqual(await send.boundingBox(), original);
+                    assert.equal(await field.inputValue(), 'arc');
+                    assert.equal(
+                        await page.evaluate(() => document.activeElement.id),
+                        'drawing-guess',
+                    );
+                    if (snapshot === attacked) {
+                        assert.equal(
+                            await page.locator('.effect-line:visible').count(),
+                            2,
+                        );
+                        await page.locator('.bonus-object').first().click();
+                        assert.equal(
+                            await page.evaluate(
+                                () => document.activeElement.id,
+                            ),
+                            'drawing-guess',
+                        );
+                    }
+                }
+                const buttonBox = await send.boundingBox();
+                assert.ok(buttonBox.y >= inputBox.y + inputBox.height);
+                assert.equal(buttonBox.width, inputBox.width);
+                assert.equal(buttonBox.x, inputBox.x);
+                assert.ok(
+                    buttonBox.y + buttonBox.height <= (visibleHeight ?? height),
+                );
+                await send.click({ trial: true });
+            }
+            const writing = {
+                ...games.mini,
+                id: 12,
+                type: 'connection',
+                phase: 'writing',
+                round: {
+                    ...games.mini.round,
+                    question: 'An animal that moves slowly',
+                    trial: 'connection',
+                    variant: 'telepathy',
+                    choices: [],
+                    participants: [1, 2],
+                },
+                me: {
+                    eligible: true,
+                    submitted: false,
+                    draft: '',
+                    authorNumber: 1,
+                },
+            };
+            await page.evaluate((g) => window.updateGame(g), writing);
+            await page.fill('#mini-text', 'Turtle');
+            const input = page.locator('#mini-text');
+            assert.equal(await page.locator('.mini-writing button').count(), 1);
+            assert.equal(await input.inputValue(), 'Turtle');
+            await input.fill('Turtles');
+            await input.fill('Turtle');
+            const beforeKeyboard = await input.boundingBox();
+            await page.evaluate(() => {
+                Object.defineProperty(visualViewport, 'height', {
+                    configurable: true,
+                    get: () => 370,
+                });
+                visualViewport.dispatchEvent(new Event('resize'));
+            });
+            await page.waitForSelector('[data-keyboard]');
+            assert.ok(
+                Math.abs((await input.boundingBox()).y - beforeKeyboard.y) < 2,
+            );
+            assert.equal(
+                await page.evaluate(() => document.activeElement.id),
+                'mini-text',
+            );
+            const submit = page.locator('.mini-writing button[type=submit]');
+            const box = await submit.boundingBox();
+            assert.ok(box.y >= 0 && box.y + box.height <= 370);
+            await submit.click({ trial: true });
+            await page.evaluate(() => {
+                delete visualViewport.height;
+                visualViewport.dispatchEvent(new Event('resize'));
+            });
+            await page.waitForSelector('[data-keyboard]', {
+                state: 'detached',
+            });
+            assert.equal(await page.inputValue('#mini-text'), 'Turtle');
+            await page.evaluate((g) => window.updateGame(g), game);
         }
         if (process.env.VIEWPORT_SCREENSHOTS)
             await page.screenshot({
@@ -920,7 +1262,11 @@ for (const language of ['fr', 'en']) {
                         window.mountPreparation(type, chief, true),
                     { type, chief },
                 );
-                await page.locator('[data-game-rules]').waitFor();
+                await page
+                    .locator(
+                        chief ? '[data-lobby-options]' : '[data-game-rules]',
+                    )
+                    .waitFor();
                 await page.evaluate(() => document.fonts.ready);
                 await page.waitForTimeout(100);
                 const inside = () =>
@@ -978,6 +1324,7 @@ for (const language of ['fr', 'en']) {
                         false,
                         `Preparation ${language} ${type} ${width}x${height} details overlap actions`,
                     );
+                    await page.locator('[data-lobby-options]').click();
                     await page.locator('[data-settings]').click();
                     const blocked = [];
                     for (const label of await page
@@ -1003,6 +1350,7 @@ for (const language of ['fr', 'en']) {
                         `Preparation ${language} ${type} ${width}x${height} options blocked`,
                     );
                     await page.locator('[data-apply]').click();
+                    await page.locator('[data-lobby-options]').click();
                 }
                 await page.locator('[data-game-rules]').click();
                 await page.locator('.reader-text').waitFor();
@@ -1136,5 +1484,5 @@ await browser.close();
 fs.writeFileSync(cache + '/results.json', JSON.stringify(results, null, 2));
 assert.deepEqual(errors, [], 'Vue rendering or console errors');
 console.log(
-    `${results.length} viewport checks passed across ${process.env.PLUMMO_VIEWPORT_FORMAT ? 1 : formats.length} screen formats, including drawing tools, answer readers and stable dice colors.`,
+    `${results.length} viewport checks passed across ${process.env.PLUMMO_VIEWPORT_FORMAT ? 1 : formats.length} screen formats, including drawing tools, letter choices and bonus descriptions and stable dice colors.`,
 );

@@ -9,6 +9,7 @@ use App\Models\Tag;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Pest\Browser\Execution;
+use Pest\Browser\Playwright\Playwright;
 
 pest()->browser()->timeout(15000);
 
@@ -29,9 +30,9 @@ it('launches a collective bonus in one click while phone and screen stay inside 
     $screen = visit('/', ['reducedMotion' => $reduced ? 'reduce' : 'no-preference', 'viewport' => ['width' => $reduced ? 1280 : 1920, 'height' => $reduced ? 720 : 1080]])->withLocale('en-US')->assertSee('Everyone plays.');
     $room = Room::latest('id')->firstOrFail();
     try {
-        $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
-        $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
-        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room');
+        $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room');
+        $first->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->assertSee('Prank bonuses');
         expect($first->page()->evaluate('() => { const label = [...document.querySelectorAll(".setup-details label")].find(e => e.textContent.includes("Prank bonuses")); const r = label.getBoundingClientRect(); return label.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }'))->toBeTrue();
         $first->click('label:has-text("Prank bonuses")');
@@ -39,8 +40,8 @@ it('launches a collective bonus in one click while phone and screen stay inside 
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
-        $first->page()->locator('button:has-text("Start quiz")')->click(['noWaitAfter' => true]);
-        $first->assertSee('Quiz · Question 1 / 5');
+        $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
+        $first->assertSee('Quiz · 1 / 5');
         expect(Game::where('room_id', $room->id)->sole()->settings['bonuses'])->toBeTrue();
         $game = Game::where('room_id', $room->id)->sole();
         $player = $room->players()->where('name', 'Camille')->sole();
@@ -53,14 +54,27 @@ it('launches a collective bonus in one click while phone and screen stay inside 
             expect($page->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'))->toBeTrue();
             $page->assertNoJavaScriptErrors();
         }
-        $first->click('.bonus-info')->assertPresent('.bonus-tooltip');
+        $first->click('.command-trigger')->click('[data-pocket-guide]')->assertVisible('.bonus-guide')->click('[data-slot=drawer-content] button:has-text("Close")');
         $first->page()->setViewportSize(390, 360);
         $first->page()->evaluate('() => new Promise(resolve => setTimeout(resolve, 200))');
         $first->assertVisible('.bonus-object');
         expect($first->page()->evaluate('() => { const r = document.querySelector(".bonus-object").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }'))->toBeTrue();
         $first->page()->setViewportSize(390, 664);
         $screen->assertSee('Quiz · Question 1 / 5');
-        $screen->page()->evaluate('() => { window.bonusNotes = 0; const original = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function(...args) { if (!this.loop) window.bonusNotes++; return original.apply(this, args); }; }');
+        // The playlist also starts non-looping sources. Count only the bolt sample.
+        $screen->page()->evaluate(<<<'JS'
+            async () => {
+                const audio = new OfflineAudioContext(1, 1, 44100);
+                const response = await fetch('/audio/sfx/scenes/bolt.mp3');
+                const bolt = await audio.decodeAudioData(await response.arrayBuffer());
+                window.bonusNotes = 0;
+                const start = AudioBufferSourceNode.prototype.start;
+                AudioBufferSourceNode.prototype.start = function (...args) {
+                    if (Math.abs(this.buffer?.duration - bolt.duration) < 0.001) window.bonusNotes++;
+                    return start.apply(this, args);
+                };
+            }
+            JS);
         $screen->click('.sound-controls button')->assertAttribute('.sound-controls button', 'aria-pressed', 'true');
         $screen->page()->evaluate('() => { window.launchIds = new Set(); new MutationObserver(() => document.querySelectorAll("[data-testid=bonus-launch]").forEach(item => window.launchIds.add(item.dataset.launchId))).observe(document.body, {subtree:true,childList:true}); }');
         $first->click('.bonus-object')->assertMissing('.bonus-object');
@@ -140,15 +154,15 @@ it('changes a held drawing stroke at paint activation and expiry without losing 
     $screen = visit('/')->withLocale('en-US')->assertSee('Everyone plays.');
     $room = Room::latest('id')->firstOrFail();
     try {
-        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
-        $first->click('[data-choose-game]')->click('[data-game-option="drawing"]');
-        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
+        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
+        $first->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="drawing"]');
+        $first->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->assertSee('Prank bonuses')->click('label:has-text("Prank bonuses")');
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
-        $first->click('button:has-text("Start drawing")');
+        $first->click('button:has-text("Start game")');
         $first->assertSee('Choose a word');
         $first->page()->locator('[data-testid="drawing-word"]')->first()->click(['noWaitAfter' => true]);
         $first->assertPresent('[data-testid="drawing-board"]');
@@ -158,15 +172,15 @@ it('changes a held drawing stroke at paint activation and expiry without losing 
         $state['bonuses']['inventory'][$other] = [['id' => 'paint-test', 'kind' => 'paint']];
         $game->update(['state' => $state]);
         $first->page()->evaluate('() => { const board = document.querySelector("[data-testid=drawing-board]"); const r = board.getBoundingClientRect(); board.dispatchEvent(new PointerEvent("pointerdown", {pointerId:1,bubbles:true,clientX:r.left+.1*r.width,clientY:r.top+.1*r.height})); }');
-        $screen->assertPresent('polyline[stroke="#35236b"]');
+        $screen->assertPresent('polyline[stroke="#281739"]');
         $second->assertPresent('[data-bonus="paint"]')->click('[data-bonus="paint"]');
         $first->assertPresent('polyline[stroke="#f05a78"]');
         $first->page()->evaluate('() => { const board = document.querySelector("[data-testid=drawing-board]"); const r = board.getBoundingClientRect(); board.dispatchEvent(new PointerEvent("pointermove", {pointerId:1,bubbles:true,clientX:r.left+.5*r.width,clientY:r.top+.5*r.height})); }');
         $screen->assertPresent('polyline[stroke="#f05a78"]');
         // Poll until the effect expires, while the same pointer remains held.
-        $first->assertPresent('[data-tool="brush"]:nth-child(3) polyline[stroke="#35236b"]');
+        $first->assertPresent('[data-tool="brush"]:nth-child(3) polyline[stroke="#281739"]');
         $first->page()->evaluate('() => { const board = document.querySelector("[data-testid=drawing-board]"); const r = board.getBoundingClientRect(); board.dispatchEvent(new PointerEvent("pointerup", {pointerId:1,bubbles:true,clientX:r.left+.8*r.width,clientY:r.top+.8*r.height})); }');
-        $screen->assertPresent('[data-tool="brush"]:nth-child(3) polyline[stroke="#35236b"]');
+        $screen->assertPresent('[data-tool="brush"]:nth-child(3) polyline[stroke="#281739"]');
         expect($game->fresh()->state['round']['canvas'])->toHaveCount(3);
         $first->assertNoJavaScriptErrors();
     } finally {
@@ -194,16 +208,16 @@ it('keeps collective overlays usable and accepts only one of two simultaneous la
     $screen = visit('/', ['viewport' => ['width' => 1920, 'height' => 1080]])->withLocale('en-US')->assertSee('Everyone plays.');
     $room = Room::latest('id')->firstOrFail();
     try {
-        $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
-        $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
-        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room');
+        $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room');
+        $first->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->assertSee('Prank bonuses')->click('label:has-text("Prank bonuses")');
         $first->fill('game-rounds', '5')->fill('game-duration', '60');
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
-        $first->page()->locator('button:has-text("Start quiz")')->click(['noWaitAfter' => true]);
-        $first->assertSee('Quiz · Question 1 / 5');
+        $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
+        $first->assertSee('Quiz · 1 / 5');
         expect(Game::where('room_id', $room->id)->sole()->settings['bonuses'])->toBeTrue();
         $first->assertPresent('.bonus-object');
         $second->assertPresent('.bonus-object');
@@ -270,7 +284,7 @@ it('keeps collective overlays usable and accepts only one of two simultaneous la
     }
 })->with(['bolt', 'dice', 'squatter', 'curtain', 'bubbles', 'mystery', 'alphabet']);
 
-it('temporarily hides artists on opponents phones and restores all eight answers', function () {
+it('temporarily hides artists on TV while phones only show eight letters', function () {
     app()->terminating(function () {
         app('cookie')->flushQueuedCookies();
         app('session.store')->flush();
@@ -284,42 +298,42 @@ it('temporarily hides artists on opponents phones and restores all eight answers
     $room = Room::latest('id')->firstOrFail();
     try {
         $screen->click('.sound-controls button')->assertAttribute('.sound-controls button', 'aria-pressed', 'true');
-        $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
-        $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room');
-        $first->click('[data-choose-game]')->click('[data-game-option="blind_test"]');
-        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
+        $first = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room');
+        $second = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 664]])->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room');
+        $first->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="blind_test"]');
+        $first->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")');
         $first->click('label:has-text("Prank bonuses")')->fill('game-rounds', '5')->fill('game-duration', '60');
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
-        $first->page()->locator('button:has-text("Start blind test")')->click(['noWaitAfter' => true]);
+        $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
         $first->assertSee('Blind test · Clip 1 / 5');
-        $second->assertPresent('.game-choices .text-summary');
+        $second->assertPresent('.game-choices .choice-letter')->assertMissing('.game-choices .text-summary');
         $game = Game::where('room_id', $room->id)->sole();
         $player = $room->players()->where('name', 'Camille')->sole();
         $state = $game->state;
         $state['bonuses']['inventory'][$player->id] = [['id' => 'hide-artists', 'kind' => 'artist']];
         $game->update(['state' => $state]);
         $first->refresh()->assertPresent('.bonus-object')->click('.bonus-object');
-        Execution::instance()->waitForExpectation(function () use ($second) {
-            $answers = $second->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
+        Execution::instance()->waitForExpectation(function () use ($screen) {
+            $answers = $screen->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
             expect($answers)->toHaveCount(8);
             foreach ($answers as $answer) {
                 expect($answer)->not->toContain(' — ');
             }
         });
-        $ownAnswers = $first->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
-        foreach ($ownAnswers as $answer) {
-            expect($answer)->toContain(' — ');
+        foreach ([$first, $second] as $phone) {
+            $phone->assertMissing('.game-choices .text-summary');
+            expect($phone->page()->evaluate('() => document.querySelectorAll(".game-choices .choice-letter").length'))->toBe(8);
         }
         expect($second->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'))->toBeTrue();
-        Execution::instance()->waitForExpectation(function () use ($second) {
-            $restored = $second->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
+        Playwright::usingTimeout(15000, fn () => Execution::instance()->waitForExpectation(function () use ($screen) {
+            $restored = $screen->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
             expect($restored)->toHaveCount(8);
             foreach ($restored as $answer) {
                 expect($answer)->toContain(' — ');
             }
-        });
+        }));
         $second->assertNoJavaScriptErrors();
         $screen->assertMissing('.bonus-pocket')->assertMissing('.page-controls');
     } finally {

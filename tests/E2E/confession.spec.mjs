@@ -12,6 +12,7 @@ test('Confessional shares only submitted stories, then reveals the author', asyn
     await author.getByRole('button', { name: 'Share my answer' }).click();
     await guesser.locator('#mini-text').fill('Private draft');
     await guesser.getByRole('button', { name: 'Pass', exact: true }).click();
+    await guesser.getByRole('button', { name: 'Pass?', exact: true }).click();
     await party.sync();
     await expect(tv.locator('.mini-secret')).toHaveCount(0);
     await other.getByRole('button', { name: 'Pass', exact: true }).click();

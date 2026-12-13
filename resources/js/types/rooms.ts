@@ -322,6 +322,7 @@ export type MiniGameState = Omit<
         trial: MiniTrial | 'connection';
         variant?: ConnectionVariant;
         teams?: number[][];
+        matches?: number[];
         responses?: Record<number, string>;
         text: string | null;
         scene: MiniScene | null;

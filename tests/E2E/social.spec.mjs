@@ -2,7 +2,10 @@ import { test, expect } from './fixture.mjs';
 
 const stage = (page, type) => page.getByTestId(type + '-play');
 const card = (page, index) => page.locator('.social-card').nth(index);
-const pass = (page) => page.getByRole('button', { name: 'Pass', exact: true });
+async function pass(page) {
+    await page.locator('.command-trigger').click();
+    return act(page, page.getByRole('button', { name: 'Pass', exact: true }));
+}
 
 // Inspect the actual responses used by the game. Public /state, TV and phone
 // projections have distinct permissions even when running in the same room.
@@ -68,7 +71,7 @@ for (const size of [3, 8]) {
                 phones
                     .slice(1)
                     .map((page, i) =>
-                        act(page, i === size - 2 ? pass(page) : card(page, 0)),
+                        i === size - 2 ? pass(page) : act(page, card(page, 0)),
                     ),
             );
             expect(new Set([first, ...others].map((r) => r.me.id)).size).toBe(
@@ -129,7 +132,7 @@ test('Affinity hides the subject’s answer and rotates after a prediction', asy
     await expect(stage(tv, 'affinity').locator('.leader')).toHaveCount(0);
     await Promise.all(
         guessers.map((page, i) =>
-            act(page, i === 2 ? pass(page) : card(page, 2 - i)),
+            i === 2 ? pass(page) : act(page, card(page, 2 - i)),
         ),
     );
     const shown = await party.state();
@@ -138,8 +141,9 @@ test('Affinity hides the subject’s answer and rotates after a prediction', asy
         65,
     ]);
     await expect(stage(tv, 'affinity').locator('.leader')).toHaveText(
-        shown.game.round.choices[2],
+        `C · ${shown.game.round.choices[2]}`,
     );
+    await expect(card(guessers[0], 2)).toHaveText('C');
     const next = await party.advance();
     await party.sync();
     expect(next.game.phase).toBe('selecting');
@@ -147,7 +151,7 @@ test('Affinity hides the subject’s answer and rotates after a prediction', asy
     const nextIndex = selecting.findIndex(
         (s) => s.me.id === next.game.round.subject,
     );
-    const skipped = await act(phones[nextIndex], pass(phones[nextIndex]));
+    const skipped = await pass(phones[nextIndex]);
     expect(skipped.game.round.canceled).toBe(true);
     expect(skipped.game.scores).toEqual(shown.game.scores);
     await expect(stage(tv, 'affinity')).toContainText('Skipping this round!');
@@ -175,10 +179,15 @@ test('Impostor gives one phone a different word and reveals neither word on TV b
         phones.map(async (p, i) => {
             const word = words[i];
             expect(word).toBeTruthy();
-            await expect(stage(p, 'impostor').locator('p strong')).toHaveText(
-                word,
-            );
-            await expect(card(p, 0)).toBeDisabled();
+            const secret = stage(p, 'impostor');
+            await expect(secret).not.toContainText(word);
+            await secret.getByRole('button', { name: 'Show my word' }).click();
+            await expect(secret.locator('h1')).toHaveText(word);
+            await secret
+                .getByRole('button', { name: 'Hide', exact: true })
+                .click();
+            await expect(secret).not.toContainText(word);
+            await expect(card(p, 0)).toHaveCount(0);
             expect(privateViews[i].game.round.impostor).toBeNull();
             expect(JSON.stringify(privateViews[i])).not.toContain(
                 pair.find((w) => w !== word),
@@ -199,7 +208,9 @@ test('Impostor gives one phone a different word and reveals neither word on TV b
         }
     }
     await Promise.all(
-        phones.map((p, i) => act(p, i === spy ? pass(p) : card(p, candidate))),
+        phones.map((p, i) =>
+            i === spy ? pass(p) : act(p, card(p, candidate)),
+        ),
     );
     const reveal = await party.state();
     noBallots(reveal);

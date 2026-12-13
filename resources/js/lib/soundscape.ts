@@ -22,7 +22,11 @@ export function ambianceVolume(volume: number, blind: boolean): number {
     return volume * (blind ? 0.06 : 0.3);
 }
 
-/** Decoded original theme loops continuously without a media seek at the junction. */
+const playlist = [
+    '/audio/plummo-ambiance.mp3',
+    '/audio/velours.mp3',
+    '/audio/confettis.mp3',
+];
 export class Soundscape {
     private context: AudioContext;
     private ambiance: GainNode;
@@ -61,7 +65,7 @@ export class Soundscape {
         if (this.lifetime.signal.aborted) return;
         await this.context.resume();
         if (this.lifetime.signal.aborted || this.music) return;
-        const music = this.loadSample('/audio/plummo-ambiance.mp3');
+        const music = this.loadSample(playlist[0]);
         for (const file of [
             stageFile,
             ...Object.keys(bonusScenes).map((kind) =>
@@ -74,9 +78,23 @@ export class Soundscape {
         }
         const buffer = await music;
         if (this.lifetime.signal.aborted || this.music) return;
+        this.playTrack(0, buffer);
+    }
+    private playTrack(index: number, buffer: AudioBuffer) {
         const source = this.context.createBufferSource();
         source.buffer = buffer;
-        source.loop = true;
+        source.onended = async () => {
+            if (this.lifetime.signal.aborted) return;
+            source.disconnect();
+            // Keep only the current long track decoded. Skip an unavailable track.
+            this.samples.delete(playlist[index]);
+            const next = (index + 1) % playlist.length;
+            const track = await this.loadSample(playlist[next]).catch(
+                () => null,
+            );
+            if (!this.lifetime.signal.aborted)
+                this.playTrack(next, track ?? buffer);
+        };
         source.connect(this.ambiance);
         source.start();
         this.music = source;
@@ -238,6 +256,7 @@ export class Soundscape {
         this.lifetime.abort();
         this.stopCues();
         this.samples.clear();
+        if (this.music) this.music.onended = null;
         this.music?.stop();
         this.music?.disconnect();
         void this.context.close();

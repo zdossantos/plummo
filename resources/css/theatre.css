@@ -58,6 +58,43 @@
     height: 100%;
     display: block;
 }
+/* Sweep the lobby lights on the compositor while the 3D set rests. */
+.paper-stage[data-scene='forest'] {
+    overflow: hidden;
+}
+.lobby-light {
+    position: absolute;
+    top: 5%;
+    left: 17%;
+    height: min(83%, 720px);
+    width: min(22%, 340px);
+    translate: -50% 0;
+    transform-origin: 50% 0;
+    transform: rotate(-24deg);
+    clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+    background: linear-gradient(#fff7d830, #fff5ce45 60%, transparent);
+}
+.lobby-light:last-child {
+    left: 83%;
+    scale: -1 1;
+    animation-delay: -3s;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .paper-stage[data-live] .lobby-light {
+        animation-name: lobby-sweep;
+        animation-duration: 4.5s;
+        animation-iteration-count: infinite;
+        animation-direction: alternate;
+    }
+}
+@keyframes lobby-sweep {
+    from {
+        transform: rotate(-10deg);
+    }
+    to {
+        transform: rotate(-36deg);
+    }
+}
 .paper .room-header,
 .paper .player-character {
     text-shadow: 0 2px 4px #271335;
@@ -1138,5 +1175,66 @@
         justify-self: center;
         padding-inline: 0.7dvh;
         box-shadow: inset 0 0 0 1px #ffcf7833;
+    }
+}
+
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper:has(.paper-stage[data-set='mini_games'])
+        .mini-house-stage
+        :is(.mini-house, .mini-house-path) {
+        visibility: hidden;
+    }
+    .paper:has(.paper-stage[data-set='connection'])
+        .connection-grid
+        .connection-seat {
+        background: transparent;
+        border-color: transparent;
+        padding: 0 4cqw 0 1.5cqw;
+        color: #301938;
+    }
+    .paper:has(.connection-grid) .connection-score {
+        color: #302042;
+    }
+    .paper:has(
+            .paper-stage:is(
+                [data-set='social'],
+                [data-set='affinity'],
+                [data-set='impostor']
+            )
+        )
+        .social-options
+        .social-card {
+        background: transparent;
+        border-color: transparent;
+        padding-inline: 8%;
+        color: #301938;
+    }
+    .paper:has(.social-options)
+        .paper-stage:is(
+            [data-set='social'],
+            [data-set='affinity'],
+            [data-set='impostor']
+        )::after {
+        background: linear-gradient(#23103599 25%, #23103522 49%, #23103555);
+    }
+    .paper:has(.mini-house-stage, .connection-grid)
+        .paper-stage:is(
+            [data-set='mini_games'],
+            [data-set='connection']
+        )::after {
+        background: linear-gradient(
+            #231035b0,
+            #23103599 30%,
+            transparent 42%,
+            transparent 76%,
+            #23103599
+        );
+    }
+    .paper:has(.connection-grid) .tv-stage {
+        width: 90%;
+        margin: auto;
+    }
+    .paper:has(.connection-grid) .connection-answer {
+        font-size: min(2.2cqw, 5.5cqh);
     }
 }

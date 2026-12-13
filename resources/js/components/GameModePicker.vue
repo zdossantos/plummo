@@ -40,6 +40,7 @@ const { t } = useTranslations('rooms');
 const desktop = useMediaQuery('(min-width: 768px)');
 const ui = useTranslations('interface');
 
+const emit = defineEmits<{ selected: [] }>();
 const choosingGame = ref(false);
 const icons = {
     social: Users,
@@ -56,9 +57,12 @@ const icons = {
     confession: Speech,
     phrase: MessageSquare,
 };
-const orderedGames = computed(() =>
-    orderedModes(gameType.value, props.connectedPlayers),
-);
+const orderedGames = ref<GameType[]>([]);
+function openPicker() {
+    // Update availability live, but keep the choices under the same finger.
+    orderedGames.value = orderedModes(gameType.value, props.connectedPlayers);
+    choosingGame.value = true;
+}
 const playableGames = computed(() =>
     orderedGames.value.filter(
         (type) => props.connectedPlayers >= gameModes[type].minimum,
@@ -72,6 +76,7 @@ function choose(type: GameType) {
     )
         return;
     gameType.value = type;
+    emit('selected');
     choosingGame.value = false;
 }
 </script>
@@ -86,7 +91,7 @@ function choose(type: GameType) {
             aria-haspopup="dialog"
             :aria-expanded="choosingGame"
             :disabled="recover"
-            @click="choosingGame = true"
+            @click="openPicker"
         >
             <component :is="icons[gameType]" />{{ t(gameName(gameType))
             }}<ChevronsUpDown />

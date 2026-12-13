@@ -8,6 +8,7 @@ use App\Services\DrawingGame;
 use App\Services\RoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DrawingController extends RoomActionController
 {
@@ -35,7 +36,10 @@ class DrawingController extends RoomActionController
                 $rules += [
                     'id' => ['required', 'integer', 'min:1', 'max:100'],
                     'offset' => ['required', 'integer', 'min:0', 'max:10000'],
-                    'color' => ['required', 'in:#35236b,#f05a78,#4a83e8,#30a080,#f5b83d,#ffffff'],
+                    'color' => ['required', Rule::in([
+                        ...json_decode((string) file_get_contents(resource_path('js/assets/ink.json')), true, flags: JSON_THROW_ON_ERROR),
+                        '#35236b', '#f05a78', '#4a83e8', '#30a080', '#f5b83d', '#ffffff',
+                    ])],
                     'tool' => ['sometimes', 'required', 'in:brush,fill,erase'],
                     'width' => ['required', 'integer', 'min:2', $request->input('tool') === 'erase' ? 'max:36' : 'max:12'],
                     'points' => ['required', 'array', 'min:1', $request->input('tool') === 'fill' ? 'max:1' : 'max:200', 'list'],

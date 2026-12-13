@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import {
     Check,
-    Paintbrush,
+    SendHorizontal,
     PaintBucket,
     Eraser,
     Undo2,
     Palette,
 } from '@lucide/vue';
+import palette from '@/assets/ink.json';
 import catalog from '../../../public/plummo/catalog.json';
 import BonusEffects from '@/components/BonusEffects.vue';
 import { activeBonusEffects } from '@/lib/bonuses';
 import { postParty } from '@/lib/party';
 import { computed, inject, ref, watch } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
+
 import DrawingBoard from '@/components/DrawingBoard.vue';
 import {
     Drawer,
@@ -28,6 +30,7 @@ const props = defineProps<{
     game: DrawingGameState;
     room: RoomState;
     serverNow?: number;
+    seconds?: number | string;
     phone?: boolean;
     busy?: boolean;
     connected?: boolean;
@@ -49,26 +52,50 @@ const effectiveColor = computed(() =>
 );
 const settingsOpen = ref(false);
 const guess = ref('');
-const color = ref('#35236b');
+const guessInput = ref<HTMLInputElement>();
+const lastGuess = ref('');
+const black = palette[0]!;
+const selected = ref(palette[4]!);
+const color = ref(black);
 const width = ref(4);
 const tool = ref<'brush' | 'fill' | 'erase'>('brush');
-const tools = [
-    { value: 'brush', icon: Paintbrush },
-    { value: 'fill', icon: PaintBucket },
-    { value: 'erase', icon: Eraser },
-] as const;
 const pending = ref(false);
-const palette = [
-    '#35236b',
-    '#f05a78',
-    '#4a83e8',
-    '#30a080',
-    '#f5b83d',
-    '#ffffff',
-];
+function ink(value: string) {
+    color.value = value;
+    if (value !== black) selected.value = value;
+    tool.value = 'brush';
+}
 const artist = computed(() =>
     props.room.players.find((p) => p.id === props.game.round.artistId),
 );
+const solved = computed(() => {
+    const { awards, artistId, guesses } = props.game.round;
+    const ids = Object.keys(awards)
+        .map(Number)
+        .filter((id) => id !== artistId);
+    const latest = guesses?.findLast((g) => g.found)?.playerId ?? ids.at(-1);
+    return {
+        count: ids.length,
+        names: props.room.players
+            .filter((p) => ids.includes(p.id))
+            .map((p) => p.name)
+            .join(' · '),
+        name: props.room.players.find((p) => p.id === latest)?.name,
+    };
+});
+const solvedText = computed(() =>
+    solved.value.name
+        ? t('drawing_solved_by', {
+              name: solved.value.name,
+              count: solved.value.count,
+              total: Math.max(
+                  solved.value.count,
+                  props.room.players.length - 1,
+              ),
+          })
+        : String(solved.value.count),
+);
+
 const costume = computed(() =>
     artist.value?.accessories?.filter(
         (id) =>
@@ -102,13 +129,24 @@ async function sendDrawingAction(
     );
 }
 async function submit() {
-    if (await sendDrawingAction('guess', { guess: guess.value }))
-        guess.value = '';
+    const sent = guess.value.trim();
+    const round = props.game.round.number;
+    if (!sent || props.busy || props.connected === false) return;
+    guessInput.value?.focus({ preventScroll: true });
+    if (
+        (await sendDrawingAction('guess', { guess: sent })) &&
+        props.game.round.number === round
+    ) {
+        lastGuess.value = sent;
+        if (guess.value.trim() === sent) guess.value = '';
+    }
 }
 watch(
     () => props.game.round.number,
     () => {
         guess.value = '';
+        lastGuess.value = '';
+        settingsOpen.value = false;
         pending.value = false;
         tool.value = 'brush';
     },
@@ -167,7 +205,11 @@ watch(
         </template>
         <template v-else>
             <h1
-                v-if="!phone || !game.me?.canDraw"
+                v-if="
+                    !phone ||
+                    game.round.word ||
+                    (!game.me?.canDraw && !canGuess)
+                "
                 class="text-summary text-lg font-black lg:text-2xl"
             >
                 {{
@@ -185,9 +227,16 @@ watch(
             </p>
             <p
                 v-if="phone && game.me?.word && !game.round.word"
-                class="text-sm font-bold"
+                class="drawing-progress text-sm font-bold"
             >
-                {{ t('drawing_secret', { word: game.me.word }) }}
+                <span
+                    :style="{ visibility: solved.count ? 'visible' : 'hidden' }"
+                    role="status"
+                    aria-atomic="true"
+                    ><Check aria-hidden="true" class="inline size-4" />{{
+                        solvedText
+                    }}</span
+                >
             </p>
             <div
                 v-if="!phone || !!game.me?.word"
@@ -286,26 +335,31 @@ watch(
             </div>
             <div v-if="editable" class="drawing-tools drawing-toolbar">
                 <button
-                    v-for="item in tools"
-                    :key="item.value"
+                    v-for="(value, i) in [black, selected]"
+                    :key="i"
                     type="button"
-                    :data-drawing-tool="item.value"
-                    :aria-pressed="tool === item.value"
-                    :aria-label="t('drawing_tool_' + item.value)"
-                    @click="tool = item.value"
+                    :aria-pressed="tool === 'brush' && color === value"
+                    :aria-label="t('drawing_color', { number: i + 1 })"
+                    @click="ink(value)"
                 >
-                    <component :is="item.icon" aria-hidden="true" />
+                    <i :style="{ background: value }" />
                 </button>
                 <button
                     type="button"
                     data-drawing-settings
                     :aria-label="t('drawing_settings')"
-                    :style="{ '--active-color': color }"
                     @click="settingsOpen = true"
                 >
-                    <Palette aria-hidden="true" /><span
-                        class="drawing-current-color"
-                    />
+                    <Palette />
+                </button>
+                <button
+                    type="button"
+                    data-drawing-tool="erase"
+                    :aria-pressed="tool === 'erase'"
+                    :aria-label="t('drawing_tool_erase')"
+                    @click="tool = 'erase'"
+                >
+                    <Eraser />
                 </button>
                 <button
                     type="button"
@@ -316,10 +370,21 @@ watch(
                     <Undo2 aria-hidden="true" />
                 </button>
             </div>
-            <Drawer v-model:open="settingsOpen"
+            <Drawer v-if="editable" v-model:open="settingsOpen"
                 ><DrawerContent class="game-drawer drawing-settings-drawer">
-                    <DrawerTitle>{{ t('drawing_settings') }}</DrawerTitle>
-                    <DrawerDescription>{{
+                    <div class="flex items-center justify-between gap-2">
+                        <DrawerTitle>{{ t('drawing_settings') }}</DrawerTitle>
+                        <span
+                            v-if="seconds !== undefined"
+                            role="timer"
+                            class="shrink-0 rounded-full bg-primary px-3 py-1 font-bold text-primary-foreground tabular-nums"
+                            >{{ seconds
+                            }}<template v-if="typeof seconds === 'number'">
+                                s</template
+                            ></span
+                        >
+                    </div>
+                    <DrawerDescription class="sr-only">{{
                         t('drawing_settings_hint')
                     }}</DrawerDescription>
                     <div class="drawing-palette">
@@ -334,67 +399,112 @@ watch(
                             :data-drawing-color="value"
                             :style="{
                                 backgroundColor: value,
-                                color:
-                                    value === '#35236b' ? '#fff9e6' : '#20132e',
+                                color: value === black ? '#fff9e6' : '#20132e',
                             }"
-                            @click="color = value"
+                            @click="ink(value)"
                         >
                             <Check v-if="color === value" aria-hidden="true" />
                         </button>
                     </div>
-                    <label class="flex items-center gap-2"
-                        >{{ t('drawing_width')
-                        }}<input
-                            v-model.number="width"
-                            type="range"
-                            min="2"
-                            max="12"
-                    /></label>
-                    <Button
-                        variant="outline"
-                        :disabled="busy || pending || !game.round.canvas.length"
-                        @click="sendDrawingAction('clear', {})"
-                        >{{ t('drawing_clear') }}</Button
+                    <div
+                        class="widths"
+                        role="group"
+                        :aria-label="t('drawing_width')"
                     >
+                        <button
+                            v-for="w in [2, 4, 8, 12]"
+                            :key="w"
+                            type="button"
+                            :aria-label="t('drawing_width') + ' ' + w"
+                            :aria-pressed="width === w"
+                            @click="width = w"
+                        >
+                            <i :style="{ width: w * 2 + 3 + 'px' }" />
+                        </button>
+                    </div>
+                    <div class="drawing-actions">
+                        <Button
+                            variant="outline"
+                            data-drawing-tool="fill"
+                            :aria-pressed="tool === 'fill'"
+                            @click="tool = tool === 'fill' ? 'brush' : 'fill'"
+                            ><PaintBucket />{{ t('drawing_tool_fill') }}</Button
+                        >
+                        <Button
+                            variant="outline"
+                            :disabled="
+                                busy || pending || !game.round.canvas.length
+                            "
+                            @click="sendDrawingAction('clear', {})"
+                            >{{ t('drawing_clear') }}</Button
+                        >
+                    </div>
                     <DrawerClose as-child
                         ><Button>{{ ti('close') }}</Button></DrawerClose
                     >
                 </DrawerContent></Drawer
             >
-            <form
-                v-if="canGuess"
-                class="mt-2 flex gap-2"
-                @submit.prevent="submit"
+            <section
+                v-if="
+                    phone &&
+                    !game.me?.word &&
+                    !game.round.word &&
+                    (canGuess || game.me?.found)
+                "
+                class="guess-sheet"
             >
-                <label class="min-w-0 flex-1"
-                    ><span class="sr-only">{{ t('drawing_guess') }}</span
-                    ><input
-                        id="drawing-guess"
-                        v-model="guess"
-                        maxlength="150"
-                        required
-                        autocomplete="off"
-                        class="w-full rounded-xl border bg-background p-3"
-                        :placeholder="t('drawing_guess')"
-                /></label>
-                <Button type="submit" :disabled="busy || !guess.length">{{
-                    t('drawing_submit')
-                }}</Button>
-            </form>
-            <p
-                v-if="canGuess && game.me?.near"
-                role="status"
-                class="text-sm font-bold"
-            >
-                {{ t('drawing_near') }}
-            </p>
-            <p
-                v-if="phone && game.me?.found"
-                role="status"
-                class="text-sm font-bold"
-            >
-                {{ t('drawing_found', { count: game.me.points }) }}
-            </p>
+                <img class="guess-tv" src="../assets/guess-tv.svg" alt="" />
+                <div class="guess-paper">
+                    <h1 v-if="canGuess">{{ t('guess_tv') }}</h1>
+                    <p v-else role="status" class="guess-won">
+                        {{
+                            t('drawing_found_points', {
+                                count: game.me?.points ?? 0,
+                            })
+                        }}
+                    </p>
+                    <div class="drawing-progress guessing-progress">
+                        <span v-if="solved.count" role="status"
+                            ><Check aria-hidden="true" class="inline size-4" />
+                            {{ solvedText }}</span
+                        >
+                    </div>
+                    <form v-if="canGuess" @submit.prevent="submit">
+                        <input
+                            id="drawing-guess"
+                            ref="guessInput"
+                            v-model="guess"
+                            type="text"
+                            enterkeyhint="send"
+                            maxlength="150"
+                            required
+                            autocomplete="off"
+                            :aria-label="t('drawing_guess')"
+                            :placeholder="t('guess_placeholder')"
+                        />
+                        <Button
+                            type="submit"
+                            :disabled="
+                                busy || connected === false || !guess.trim()
+                            "
+                            >{{ t('drawing_submit')
+                            }}<SendHorizontal aria-hidden="true"
+                        /></Button>
+                        <div class="guess-feedback">
+                            <p role="status" class="min-w-0">
+                                <strong v-if="lastGuess && game.me?.near">{{
+                                    t('drawing_near')
+                                }}</strong>
+                                <span v-if="lastGuess" class="block truncate">{{
+                                    t('drawing_guess_sent', {
+                                        guess: lastGuess,
+                                    })
+                                }}</span>
+                            </p>
+                        </div>
+                    </form>
+                </div>
+            </section>
             <p
                 v-if="
                     phone &&
@@ -415,9 +525,117 @@ watch(
                     t(game.me.votedSkip ? 'drawing_skip_saved' : 'drawing_skip')
                 }}</Button
             >
-            <p v-if="phone && game.round.word" class="text-sm font-bold">
+            <p
+                v-if="phone && game.round.word"
+                role="status"
+                class="text-sm font-bold wrap-anywhere"
+            >
+                <span v-if="solved.names" class="block">{{
+                    t('drawing_solvers', { names: solved.names })
+                }}</span>
                 {{ t('drawing_points', { count: game.me?.points ?? 0 }) }}
             </p>
         </template>
     </div>
 </template>
+
+<style scoped>
+.drawing-progress > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.drawing-progress [role='status'] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.stroke-sample {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 32px;
+    border-radius: 8px;
+    background: #e2dbf0;
+}
+.stroke-sample > span {
+    width: 75%;
+    border-radius: 8px;
+}
+
+.drawing-actions {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 8px;
+}
+.drawing-actions button {
+    padding: 4px;
+}
+.drawing-settings-drawer button {
+    margin-bottom: 0;
+}
+.drawing-settings-drawer [data-slot='drawer-title'] {
+    font-size: clamp(18px, 5vw, 25px);
+}
+@media (orientation: landscape) and (max-height: 450px) {
+    .game-drawer.drawing-settings-drawer .drawing-palette {
+        grid-template-columns: repeat(8, 1fr);
+        grid-column: 1/-1;
+    }
+    .drawing-settings-drawer .widths {
+        grid-column: 1/-1;
+    }
+    .drawing-settings-drawer > div:has([data-slot='drawer-title']) {
+        grid-column: 1/-1;
+    }
+}
+.drawing-settings-drawer .drawing-palette,
+.widths {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.drawing-settings-drawer .drawing-palette button,
+.widths button {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    width: 100%;
+    height: clamp(44px, 7vh, 62px);
+    border: 2px solid #211234;
+    border-radius: 16px;
+    box-shadow: 0 3px #211234;
+}
+.widths button {
+    background: var(--paper);
+    color: #281739;
+}
+.widths button[aria-pressed='true'] {
+    background: #ffdf60;
+}
+.widths i,
+.drawing-toolbar i {
+    border-radius: 50%;
+    aspect-ratio: 1;
+    background: currentColor;
+}
+.drawing-toolbar i {
+    width: 24px;
+    border: 2px solid #211234;
+}
+.drawing-toolbar > button {
+    background: #fff6de;
+    color: #281739;
+    border-radius: 16px;
+    box-shadow: 0 4px #160e24;
+}
+.drawing-toolbar > button[aria-pressed='true'] {
+    background: #ffdf60;
+}
+.drawing-scene > .drawing-progress {
+    order: 3;
+    justify-content: center;
+}
+.drawing-scene > .drawing-progress [role='status'] {
+    background: none;
+    color: #82e6bb;
+}
+</style>

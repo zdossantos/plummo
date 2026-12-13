@@ -884,6 +884,139 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         pivot.rotation.set(tilt, turn, 0);
         pivot.updateMatrix();
     }
+    let cottage: Panel | undefined;
+    let receivers: (Panel & { matched: boolean })[] = [];
+    function house({ x, y, w, h }: Panel) {
+        const size = Math.min(w, h) * 0.86;
+        pivot.scale.setScalar(size);
+        place(x, y - h * 0.39, -size * 0.19, 0.16, -0.25);
+        // Slabs of coloured card, with the entrance recessed behind the porch.
+        drum(0, 0, 0, 1.35, 0.08, 0.92, walnut);
+        drum(0, 0.044, 0, 1.34, 0.04, 0.91, mint);
+        box(0, 0.34, 0, 0.84, 0.56, 0.52, '#ee9860');
+        for (let i = 0; i < 7; i++) {
+            const span = 0.84 - i * 0.113;
+            box(0, 0.65 + i * 0.043, 0, span, 0.045, 0.51, brass);
+        }
+        for (const s of [-1, 1]) {
+            box(0.245 * s, 0.79, 0, 0.635, 0.066, 0.7, walnut, 0, 0, -s * 0.64);
+            for (let i = 0; i < 5; i++) {
+                const a = i * 0.098;
+                box(
+                    s * (a + 0.064),
+                    0.973 - a * 0.75,
+                    0,
+                    0.155,
+                    0.052,
+                    0.73,
+                    i % 2 ? cherry : '#f86767',
+                    0,
+                    0,
+                    -s * 0.64,
+                );
+            }
+            box(0.397 * s, 0.34, 0.264, 0.05, 0.56, 0.05, walnut);
+            box(0.275 * s, 0.36, 0.28, 0.181, 0.22, 0.05, walnut);
+            box(0.275 * s, 0.36, 0.31, 0.152, 0.19, 0.015, cream);
+            box(0.275 * s, 0.36, 0.32, 0.018, 0.193, 0.018, wood);
+            box(0.275 * s, 0.36, 0.32, 0.16, 0.017, 0.018, wood);
+            box(0.275 * s, 0.235, 0.32, 0.212, 0.04, 0.092, cherry);
+            for (const i of [-1, 0, 1])
+                jewel(
+                    0.275 * s + 0.055 * i,
+                    0.27,
+                    0.35,
+                    0.069,
+                    0.069,
+                    0.069,
+                    '#5eaa79',
+                );
+            box(0.137 * s, 0.255, 0.3, 0.035, 0.385, 0.11, wood);
+            box(0.15 * s, 0.2, 0.37, 0.045, 0.31, 0.04, cream);
+            jewel(0.49 * s, 0.126, 0, 0.24, 0.21, 0.23, '#338e82');
+        }
+        box(0.307, 0.874, -0.12, 0.105, 0.23, 0.118, wood);
+        box(0.307, 0.99, -0.12, 0.14, 0.05, 0.15, cream);
+        drum(0, 0.741, 0.28, 0.159, 0.05, 0.159, wood, Math.PI / 2);
+        drum(0, 0.741, 0.309, 0.116, 0.016, 0.116, cream, Math.PI / 2);
+        box(0, 0.741, 0.321, 0.018, 0.12, 0.02, wood);
+        box(0, 0.741, 0.321, 0.12, 0.018, 0.02, wood);
+        box(0, 0.247, 0.264, 0.24, 0.38, 0.012, ink);
+        box(0, 0.46, 0.34, 0.37, 0.045, 0.21, cherry, 0.21);
+        box(0, 0.081, 0.4, 0.36, 0.045, 0.187, honey);
+        pivot.scale.setScalar(1);
+        pivot.matrix.identity();
+    }
+    function switchboard(connection: boolean) {
+        for (const { x, y, w, h, matched } of receivers) {
+            const r = Math.min(w * 0.067, h * 0.28);
+            const tint = matched ? mint : brass;
+            // Each player's signal lamp sits on a separate socket.
+            place(x, y, -0.012, 0.05, -Math.sign(x) * 0.04);
+            enamel(0, -0.005, -0.02, w, h, 0.05, walnut);
+            enamel(
+                0,
+                0,
+                0,
+                w * 0.99,
+                h * 0.94,
+                0.022,
+                matched ? '#abefd3' : '#ffedcd',
+            );
+            if (!connection) {
+                for (const side of [-1, 1]) {
+                    const pin = side * w * 0.46;
+                    drum(
+                        pin,
+                        0,
+                        0.017,
+                        r * 0.85,
+                        0.016,
+                        r * 0.85,
+                        wood,
+                        Math.PI / 2,
+                    );
+                    jewel(
+                        pin,
+                        0,
+                        0.03,
+                        r * 0.59,
+                        r * 0.59,
+                        r * 0.53,
+                        matched ? mint : brass,
+                    );
+                }
+                continue;
+            }
+            const left = -w * 0.5 + r * 1.35;
+            drum(left, 0, 0.016, r * 2.35, 0.018, r * 2.35, plum, Math.PI / 2);
+            ring(left, 0, 0.027, r * 2.17, r * 2.17, r, tint);
+            for (const i of [-1, 0, 1]) {
+                const a = w * 0.454,
+                    b = i * r * 0.54;
+                drum(
+                    a,
+                    b,
+                    0.017,
+                    r * 0.41,
+                    0.018,
+                    r * 0.41,
+                    walnut,
+                    Math.PI / 2,
+                );
+                bulb(
+                    a,
+                    b,
+                    0.03,
+                    r * 0.28,
+                    r * 0.28,
+                    r * 0.28,
+                    matched ? mint : i === 1 ? cherry : brass,
+                );
+            }
+        }
+        pivot.matrix.identity();
+    }
     function courtroom() {
         const span = camera.aspect / 2;
         place(0, -0.235, -0.34, 0.34);
@@ -1256,6 +1389,14 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         }
         sign = locate('.tribunal-question, .game-question');
         correct = locate('.game-choice.correct');
+        cottage = locate('.mini-house-stage');
+        receivers = Array.from(
+            root.querySelectorAll('.connection-seat, .social-card'),
+            (el) => ({
+                ...measure(el),
+                matched: el.matches('.is-match, .leader'),
+            }),
+        );
         clock = locate('.game-timer');
         notebook = locate('.drawing-guesses');
         seats = Array.from(
@@ -1322,6 +1463,13 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
                 if (panels[0].w) easel(panels[0], reveal);
             }
             if (inCourt) courtroom();
+            if (set === 'mini_games' && cottage) house(cottage);
+            if (
+                set &&
+                receivers.length &&
+                ['connection', 'social', 'affinity', 'impostor'].includes(set)
+            )
+                switchboard(set === 'connection');
             if (sign && (isQuiz || music || set === 'tribunal'))
                 hanging(sign, set === 'tribunal');
             if (set === 'drawing' || set === 'tribunal')
@@ -1381,7 +1529,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             verdictAt = undefined;
             balance = 0;
         }
-        if (!set && !winners.length) {
+        if ((!set || set === 'forest') && !winners.length) {
             if (!sign && seats.length)
                 wings(
                     arriving && t
@@ -1427,27 +1575,39 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             (isQuiz || music || set === 'drawing' || set === 'tribunal')
         )
             watchFace(clock, light);
-        for (const s of [-1, 1]) {
-            const pan = s * (0.38 + 0.23 * Math.sin(t * 1.35 + s)),
-                x = s * side * 0.84;
-            const length = 0.61;
-            beam(
-                x - length * Math.sin(pan),
-                0.52 - length * Math.cos(pan),
-                -0.52,
-                0.46,
-                length * 2,
-                0.4,
-                light,
-                0,
-                0,
-                -pan,
-            );
-            if (celebrating || reveal || urgent) {
-                const angle = -s * 0.62;
-                beam(s * 0.37, 0.51, 0.06, 0.35, 1.3, 0.32, light, 0, 0, angle);
+        if (set !== 'forest')
+            for (const s of [-1, 1]) {
+                const pan = s * (0.38 + 0.23 * Math.sin(t * 1.35 + s)),
+                    x = s * side * 0.84;
+                const length = 0.61;
+                beam(
+                    x - length * Math.sin(pan),
+                    0.52 - length * Math.cos(pan),
+                    -0.52,
+                    0.46,
+                    length * 2,
+                    0.4,
+                    light,
+                    0,
+                    0,
+                    -pan,
+                );
+                if (celebrating || reveal || urgent) {
+                    const angle = -s * 0.62;
+                    beam(
+                        s * 0.37,
+                        0.51,
+                        0.06,
+                        0.35,
+                        1.3,
+                        0.32,
+                        light,
+                        0,
+                        0,
+                        angle,
+                    );
+                }
             }
-        }
         if (desks.length && set === 'duel')
             for (const v of [-0.424, -0.462])
                 box(0, v, -0.08, side * 2, 0.008, 0.01, brass);

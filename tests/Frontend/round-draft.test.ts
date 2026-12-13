@@ -122,3 +122,47 @@ test('an in-flight save never schedules another write after unmount', async () =
     await Bun.sleep(10);
     expect(d.sent).toHaveLength(1);
 });
+
+test('submit during autosave sends the latest edit exactly once', async () => {
+    const d = player('bluff');
+    d.typeText('one');
+    const first = d.save();
+    d.props.busy = true;
+    d.typeText('two');
+    void d.save(true);
+    void d.save(true);
+    expect(d.sent).toHaveLength(1);
+    d.props.busy = false;
+    d.finish(true);
+    await first;
+    await nextTick();
+    expect(d.sent[1]).toEqual([
+        'write',
+        { game_id: 8, round: 2, text: 'two', submit: true },
+    ]);
+    d.finish(true);
+    await nextTick();
+    expect(d.sent).toHaveLength(2);
+    d.stop();
+});
+
+for (const cancel of ['round', 'offline', 'unmount', 'paused']) {
+    test('cancel queued submission on ' + cancel, async () => {
+        const d = player('phrase');
+        d.typeText('one');
+        const first = d.save();
+        void d.save(true);
+        expect(d.submitting.value).toBe(true);
+        if (cancel === 'round') d.props.game.round.number++;
+        if (cancel === 'offline') d.props.connected = false;
+        if (cancel === 'unmount') d.stop();
+        if (cancel === 'paused')
+            Object.assign(d.props.game, { phase: 'paused' });
+        await nextTick();
+        d.finish(true);
+        await first;
+        await nextTick();
+        expect(d.sent).toHaveLength(1);
+        d.stop();
+    });
+}

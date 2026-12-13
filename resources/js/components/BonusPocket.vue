@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { Info } from '@lucide/vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
+import RoomDrawer from '@/components/RoomDrawer.vue';
+
+import { helpfulBonus as helpful } from '@/lib/bonuses';
 import BonusIcon from '@/components/BonusIcon.vue';
 import {
     Drawer,
@@ -30,19 +32,60 @@ const strike = computed(() =>
 );
 const defensive = (kind: string) =>
     ['shield', 'soap', 'boomerang'].includes(kind);
-const helpful = (kind: string) =>
-    [
-        'shield',
-        'soap',
-        'boomerang',
-        'pinata',
-        'freeze',
-        'extension',
-        'overtime',
-        'last_breath',
-        'borrow',
-    ].includes(kind);
-const info = ref<string | null>(null);
+// Keep the remaining object under the same thumb when its neighbour is used.
+const rightSlot = ref<string>();
+watch(
+    () => props.bonuses.inventory.map((item) => item.id),
+    (ids) => {
+        if (ids.length === 2 && !ids.includes(rightSlot.value ?? ''))
+            rightSlot.value = ids[1];
+        if (!ids.length) rightSlot.value = undefined;
+    },
+    { immediate: true },
+);
+const preview = ref<string>();
+let timer: ReturnType<typeof setTimeout>;
+let held = false;
+let pointer: number | undefined;
+function dismiss() {
+    clearTimeout(timer);
+    preview.value = undefined;
+    pointer = undefined;
+    window.removeEventListener('blur', dismiss);
+}
+function start(event: PointerEvent, kind: string) {
+    if (!event.isPrimary || event.button !== 0) return;
+    dismiss();
+    held = false;
+    pointer = event.pointerId;
+    (event.currentTarget as HTMLElement).setPointerCapture(pointer);
+    window.addEventListener('blur', dismiss);
+    timer = setTimeout(() => {
+        held = true;
+        preview.value = hidden.value ? 'mystery' : kind;
+    }, 380);
+}
+function release(event: PointerEvent) {
+    if (pointer === event.pointerId) dismiss();
+}
+function launch(event: MouseEvent, id: string) {
+    // Browsers dispatch click after pointerup, including after a long press.
+    if (!held || event.detail === 0) emit('launch', id);
+}
+watch(
+    [hidden, () => props.bonuses.inventory.map((i) => i.id).join(':')],
+    dismiss,
+);
+onUnmounted(dismiss);
+const info = ref(false);
+defineExpose({
+    canShowInfo: computed(
+        () => !hidden.value && props.bonuses.inventory.length > 0,
+    ),
+    showInfo: () => {
+        info.value = true;
+    },
+});
 const choosing = ref(false);
 watch(
     () => props.bonuses.pending?.id,
@@ -51,10 +94,9 @@ watch(
     },
 );
 watch(
-    () => props.bonuses.inventory,
-    () => {
-        if (!props.bonuses.inventory.some((item) => item.id === info.value))
-            info.value = null;
+    () => hidden.value || !props.bonuses.inventory.length,
+    (locked) => {
+        if (locked) info.value = false;
     },
 );
 </script>
@@ -76,97 +118,101 @@ watch(
                 :kind="hidden ? 'mystery' : bonuses.pending.kind"
             /><small>{{ t('bonus_new') }}</small>
         </button>
-        <div v-for="slot in 2" :key="slot" class="bonus-slot">
-            <template v-if="bonuses.inventory[slot - 1]">
-                <button
-                    v-if="!hidden"
-                    type="button"
-                    class="bonus-info"
-                    :aria-label="
-                        t('bonus_info', {
-                            name: hidden
-                                ? t('bonus_mystery_name')
-                                : t(
-                                      'bonus_' +
-                                          bonuses.inventory[slot - 1]!.kind,
-                                  ),
-                        })
-                    "
-                    :aria-expanded="info === bonuses.inventory[slot - 1]!.id"
-                    @click="
-                        info =
-                            info === bonuses.inventory[slot - 1]!.id
-                                ? null
-                                : bonuses.inventory[slot - 1]!.id
-                    "
-                >
-                    <Info />
-                </button>
-                <p
-                    v-if="!hidden && info === bonuses.inventory[slot - 1]!.id"
-                    role="status"
-                    class="bonus-tooltip"
-                >
-                    {{ t('bonus_hint_' + bonuses.inventory[slot - 1]!.kind) }}
-                </p>
-                <button
-                    type="button"
-                    class="bonus-object"
-                    :class="{
-                        'bonus-carried-away':
-                            strike &&
-                            !defensive(bonuses.inventory[slot - 1]!.kind),
-                        'bonus-mystery': hidden,
-                        'bonus-helpful':
-                            !hidden &&
-                            helpful(bonuses.inventory[slot - 1]!.kind),
-                        'bonus-prank':
-                            !hidden &&
-                            !helpful(bonuses.inventory[slot - 1]!.kind),
-                    }"
-                    :data-bonus="bonuses.inventory[slot - 1]!.kind"
-                    :aria-label="
-                        t('bonus_launch', {
-                            name: hidden
-                                ? t('bonus_mystery_name')
-                                : t(
-                                      'bonus_' +
-                                          bonuses.inventory[slot - 1]!.kind,
-                                  ),
-                        })
-                    "
-                    :disabled="
-                        busy ||
-                        connected === false ||
-                        !bonuses.canUse ||
-                        bonuses.inventory[slot - 1]!.canUse === false
-                    "
-                    @click="emit('launch', bonuses.inventory[slot - 1]!.id)"
-                >
-                    <BonusIcon
-                        :kind="
-                            hidden
-                                ? 'mystery'
-                                : bonuses.inventory[slot - 1]!.kind
-                        "
-                    /><small>{{
+        <span v-if="!bonuses.inventory.length" class="empty-pocket">{{
+            t('pocket_empty')
+        }}</span>
+        <RoomDrawer
+            v-model:open="info"
+            :title="t('bonus_pocket')"
+            :description="t('bonus_pocket')"
+            hidden-description
+        >
+            <div
+                v-for="item in bonuses.inventory"
+                :key="item.id"
+                class="bonus-guide"
+            >
+                <BonusIcon :kind="item.kind" />
+                <div>
+                    <strong
+                        >{{
+                            t(
+                                helpful(item.kind)
+                                    ? 'bonus_category_helpful'
+                                    : 'bonus_category_prank',
+                            )
+                        }}
+                        · {{ t('bonus_' + item.kind) }}</strong
+                    >
+                    <p>{{ t('bonus_hint_' + item.kind) }}</p>
+                </div>
+            </div>
+        </RoomDrawer>
+        <div
+            v-for="item in bonuses.inventory"
+            :key="item.id"
+            class="bonus-slot"
+            :class="{ 'right-slot': item.id === rightSlot }"
+        >
+            <button
+                type="button"
+                class="bonus-object"
+                :class="{
+                    'bonus-carried-away': strike && !defensive(item.kind),
+                    'bonus-mystery': hidden,
+                    'bonus-helpful': !hidden && helpful(item.kind),
+                    'bonus-prank': !hidden && !helpful(item.kind),
+                }"
+                :data-bonus="hidden ? 'mystery' : item.kind"
+                :aria-label="
+                    t('bonus_launch', {
+                        name: hidden
+                            ? t('bonus_mystery_name')
+                            : t('bonus_' + item.kind),
+                    })
+                "
+                :disabled="
+                    busy ||
+                    connected === false ||
+                    !bonuses.canUse ||
+                    item.canUse === false
+                "
+                @mousedown.prevent
+                @pointerdown="start($event, item.kind)"
+                @pointerup="release"
+                @pointercancel="release"
+                @lostpointercapture="release"
+                @contextmenu.prevent
+                @click="launch($event, item.id)"
+            >
+                <BonusIcon :kind="hidden ? 'mystery' : item.kind" /><span
+                    class="object-label"
+                    >{{
                         hidden
                             ? t('bonus_mystery_name')
-                            : t('bonus_' + bonuses.inventory[slot - 1]!.kind)
-                    }}</small>
-                    <span v-if="!hidden" class="bonus-category">{{
-                        t(
-                            helpful(bonuses.inventory[slot - 1]!.kind)
-                                ? 'bonus_category_helpful'
-                                : 'bonus_category_prank',
-                        )
-                    }}</span>
-                </button>
-            </template>
-            <span v-else class="bonus-empty" :aria-label="t('bonus_empty')"
-                >+</span
-            >
+                            : t('bonus_' + item.kind)
+                    }}</span
+                >
+            </button>
         </div>
+        <Teleport v-if="preview" to="body">
+            <div class="bonus-preview" role="status">
+                <div>
+                    <strong
+                        >{{ t('bonus_' + preview) }} ·
+                        {{
+                            t(
+                                helpful(preview)
+                                    ? 'bonus_category_helpful'
+                                    : 'bonus_category_prank',
+                            )
+                        }}</strong
+                    >
+                    <p>{{ t('bonus_hint_' + preview) }}</p>
+                    <small>{{ t('release_choice') }}</small>
+                </div>
+            </div>
+        </Teleport>
         <div v-if="strike" class="bonus-strike-sign" aria-hidden="true">
             <BonusIcon kind="strike" />
         </div>
@@ -183,6 +229,20 @@ watch(
                             : t('bonus_' + bonuses.pending.kind),
                     })
                 }}</DrawerDescription>
+                <details v-if="!hidden">
+                    <summary>
+                        {{
+                            t('bonus_info', {
+                                name: t('bonus_' + bonuses.pending.kind),
+                            })
+                        }}
+                    </summary>
+                    <p>{{ t('bonus_hint_' + bonuses.pending.kind) }}</p>
+                    <p v-for="item in bonuses.inventory" :key="item.id">
+                        <strong>{{ t('bonus_' + item.kind) }}</strong>
+                        {{ t('bonus_hint_' + item.kind) }}
+                    </p>
+                </details>
                 <div class="bonus-replace-options">
                     <Button
                         v-for="item in bonuses.inventory"
@@ -216,3 +276,12 @@ watch(
         </Drawer>
     </div>
 </template>
+
+<style scoped>
+.empty-pocket {
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.8;
+    align-self: center;
+}
+</style>

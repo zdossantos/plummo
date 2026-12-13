@@ -2,6 +2,7 @@
 @import './plummo-motion.css';
 @import './bonus-catalogue.css';
 @import 'tailwindcss';
+@import './controller.css';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../views';
 @custom-variant dark (&:where(.dark, .dark *));
@@ -1131,6 +1132,7 @@
     background: var(--paper);
 }
 .viewport-shell [data-slot='button'][data-variant='secondary'],
+.game-drawer [data-slot='drawer-close'][data-variant='secondary'],
 .game-drawer [data-slot='button'][data-variant='secondary'] {
     background: var(--purple);
 }
@@ -2104,7 +2106,7 @@
 .viewport-footer:has(.phone-game-plummo) {
     height: 48px;
 }
-[data-compact]
+[data-compact]:not(.controller-active)
     .viewport-footer:has(.phone-game-plummo):not(:has(.bonus-pocket)) {
     display: none;
 }
@@ -2330,30 +2332,6 @@
     width: 15px;
     height: 15px;
 }
-.bonus-tooltip {
-    position: absolute;
-    bottom: 145px;
-    left: 0;
-    width: min(250px, 75vw);
-    padding: 12px;
-    color: #241630;
-    background: #fff7e3;
-    border: 2px solid #1c102b;
-    border-radius: 16px;
-    box-shadow: 0 5px 0 #1c102b;
-    font-size: 13px;
-    z-index: 40;
-}
-.bonus-empty {
-    display: grid;
-    place-items: center;
-    width: 102px;
-    height: 116px;
-    border: 2px dashed #bba0df80;
-    border-radius: 18px;
-    color: #bba0df80;
-    font-size: 25px;
-}
 .bonus-reception {
     position: absolute;
     left: 50%;
@@ -2493,8 +2471,7 @@
     }
 }
 @media (max-height: 700px) {
-    .bonus-object,
-    .bonus-empty {
+    .bonus-object {
         height: 88px;
     }
     .viewport-footer:has(.bonus-pocket) {
@@ -2526,8 +2503,7 @@
 [data-compact] .phone-bonus-footer .phone-game-plummo {
     display: none;
 }
-[data-compact] .bonus-object,
-[data-compact] .bonus-empty {
+[data-compact] .bonus-object {
     width: 52px;
     height: 38px;
 }
@@ -2981,8 +2957,7 @@
     gap: 8px;
 }
 .bonus-pocket:has(.bonus-pending) .bonus-slot,
-.bonus-pocket:has(.bonus-pending) .bonus-object,
-.bonus-pocket:has(.bonus-pending) .bonus-empty {
+.bonus-pocket:has(.bonus-pending) .bonus-object {
     width: 84px;
 }
 .bonus-pocket:has(.bonus-pending) .bonus-object .bonus-icon {
@@ -2994,8 +2969,7 @@
         width: 48px;
     }
     .bonus-pocket:has(.bonus-pending) .bonus-slot,
-    .bonus-pocket:has(.bonus-pending) .bonus-object,
-    .bonus-pocket:has(.bonus-pending) .bonus-empty {
+    .bonus-pocket:has(.bonus-pending) .bonus-object {
         width: 72px;
     }
     .bonus-pending {
@@ -3003,8 +2977,7 @@
     }
 }
 [data-compact] .bonus-pocket:has(.bonus-pending) .bonus-slot,
-[data-compact] .bonus-pocket:has(.bonus-pending) .bonus-object,
-[data-compact] .bonus-pocket:has(.bonus-pending) .bonus-empty {
+[data-compact] .bonus-pocket:has(.bonus-pending) .bonus-object {
     width: 52px;
 }
 [data-compact] .bonus-pocket:has(.bonus-pending) .bonus-object .bonus-icon {
@@ -3347,8 +3320,7 @@
     min-height: 62px;
 }
 .controller-active .bonus-pocket .bonus-slot,
-.controller-active .bonus-pocket .bonus-object,
-.controller-active .bonus-pocket .bonus-empty {
+.controller-active .bonus-pocket .bonus-object {
     width: 56px;
     height: 52px;
     min-height: 52px;
@@ -3379,15 +3351,6 @@
 .controller-active .bonus-info svg {
     width: 16px;
     height: 16px;
-}
-.controller-active .bonus-tooltip {
-    position: fixed;
-    top: 118px;
-    bottom: auto;
-    left: 12px;
-    right: 12px;
-    width: auto;
-    z-index: 50;
 }
 .controller-active .bonus-pocket .bonus-pending {
     width: 56px;
@@ -3577,45 +3540,29 @@
     border: 2px solid var(--paper);
     border-radius: 50%;
 }
-.drawing-settings-drawer {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 24px;
+.game-drawer.drawing-settings-drawer[data-slot='drawer-content'] {
+    height: auto;
+    padding: 14px;
+    gap: 10px;
+    overflow-y: auto;
 }
-.drawing-settings-drawer .drawing-palette {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
-}
-.drawing-settings-drawer .drawing-palette button {
-    display: grid;
-    place-items: center;
-    height: 40px;
-    border: 2px solid var(--ink);
-    border-radius: 12px;
+@media (orientation: landscape) and (max-height: 450px) {
+    .game-drawer.drawing-settings-drawer[data-slot='drawer-content'] {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        --control-height: 40px;
+        gap: 8px;
+        padding: 10px;
+    }
 }
 .drawing-settings-drawer .drawing-palette button[aria-pressed='true'] {
     outline: 3px solid var(--primary);
     outline-offset: 2px;
 }
-@media (max-height: 450px) and (min-width: 600px) {
+@media (max-height: 450px) and (orientation: landscape) {
     .controller-active.viewport-shell {
         padding: 8px 12px;
         gap: 4px;
-    }
-    .controller-active .controller-inventory {
-        position: absolute;
-        right: 12px;
-        top: 8px;
-        z-index: 5;
-    }
-    .controller-active .phone-status {
-        padding-right: 214px;
-    }
-    .controller-active .viewport-footer {
-        height: 0;
-        min-height: 0;
     }
     .controller-active .drawing-toolbar {
         position: absolute;
@@ -3681,51 +3628,66 @@
     border-radius: 1rem;
 }
 
-/* Keep the portrait HUD together at the bottom, within thumb reach. */
-.controller-active .controller-inventory {
-    z-index: 3;
-    pointer-events: none;
+.controller-dock {
+    display: contents;
 }
-.controller-active .controller-inventory button {
-    pointer-events: auto;
+.player-label.text-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    line-height: 1.15;
 }
-@media (max-width: 599px) and (min-height: 451px) {
-    .controller-active:has(.controller-inventory .bonus-pocket) .phone-status {
-        height: 0;
-        min-height: 0;
+.player-label span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.player-label span + span {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.controller-active .bonus-pocket .bonus-info {
+    position: static;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    align-self: center;
+}
+.controller-active .bonus-pocket .bonus-info svg {
+    width: 20px;
+    height: 20px;
+}
+.controller-active .game-play {
+    min-height: 0;
+}
+.controller-active .game-phase-bar {
+    min-height: 44px;
+}
+@media (max-width: 599px) {
+    .controller-active .controller-dock:has(.controller-inventory) {
+        display: flex;
+        order: 2;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        flex-wrap: wrap;
+        flex-shrink: 0;
     }
-    .controller-active:has(.controller-inventory .bonus-pocket)
-        .phone-status
-        [data-game-rules].text-reader-trigger {
-        position: absolute;
-        left: 96px;
-        bottom: 56px;
-        z-index: 4;
-        width: 44px;
-        padding: 0 !important;
-        justify-content: center;
+    .controller-active .controller-dock .phone-status,
+    .controller-active .controller-dock .game-hud-controls {
+        gap: 4px;
     }
-    .controller-active:has(.controller-inventory .bonus-pocket)
+    .controller-active
         .phone-status
-        [data-game-rules]
+        :is(.command-trigger, [data-game-rules])
         span {
         display: none;
     }
-    .controller-active:has(.controller-inventory .bonus-pocket) .phone-scene {
-        margin-bottom: 112px;
-    }
-    .controller-active:has(.controller-inventory .bonus-pocket)
-        .controller-inventory {
-        position: absolute;
-        right: 0;
-        bottom: 4px;
-    }
-    .controller-active:has(.controller-inventory .bonus-pocket)
-        .game-hud-controls {
-        position: absolute;
-        left: 0;
-        bottom: 56px;
-        gap: 4px;
+    .controller-active .phone-status [data-game-rules].text-reader-trigger {
+        width: 44px;
+        padding: 0 !important;
+        justify-content: center;
     }
     .controller-active .phone-status .command-trigger,
     .controller-active .phone-status .message-shortcut,
@@ -3746,69 +3708,33 @@
         background: var(--primary);
         color: var(--ink);
     }
+}
+@media (max-width: 599px), (max-height: 450px) {
     .controller-active .bonus-pocket {
+        gap: 4px;
         padding: 0;
-        gap: 6px;
-        height: 96px;
-        min-height: 96px;
+        align-items: center;
+        min-height: 48px;
     }
-    .controller-active .bonus-pocket .bonus-slot,
-    .controller-active .bonus-pocket .bonus-object,
-    .controller-active .bonus-pocket .bonus-empty,
-    .controller-active .bonus-pocket .bonus-pending {
-        width: clamp(44px, (100vw - 224px) / 2, 72px);
-        height: 96px;
-        min-height: 96px;
-        margin-bottom: 0;
-    }
-    .controller-active .bonus-pocket .bonus-object,
-    .controller-active .bonus-pocket .bonus-pending {
+    .controller-active
+        .bonus-pocket
+        :is(.bonus-slot, .bonus-object, .bonus-pending) {
+        width: clamp(44px, 100vw / 6 - 10px, 56px);
+        height: 48px;
+        min-height: 48px;
+        padding: 0;
+        margin: 0;
+        border-radius: 14px;
         justify-content: center;
     }
-    .controller-active .bonus-pocket .bonus-object .bonus-icon,
-    .controller-active .bonus-pending .bonus-icon {
-        width: min(54px, 100%);
-        height: auto;
-        aspect-ratio: 1;
-    }
-    .controller-active .bonus-pocket .bonus-pending {
-        width: 44px;
-        height: 68px;
-        min-height: 68px;
-        align-self: center;
-    }
-    .controller-active .bonus-pocket .bonus-pending .bonus-icon {
-        width: 40px;
-        height: 40px;
-    }
-    .controller-active .bonus-tooltip {
-        top: auto;
-        bottom: 140px;
-    }
-    .controller-active:has(.controller-inventory .bonus-pocket)
-        .game-phase-bar {
-        position: static;
-        margin-top: 0;
-    }
-    .controller-active:has(.controller-inventory .bonus-pocket)
-        .game-phase-bar
-        > p:first-child {
-        margin: 0;
-    }
-    .controller-active:has(.controller-inventory .bonus-pocket) .game-pause,
-    .controller-active:has(.controller-inventory .bonus-pocket) .game-timer {
-        position: absolute;
-        bottom: -108px;
-        z-index: 4;
-    }
-    .controller-active:has(.controller-inventory .bonus-pocket) .game-pause {
-        left: 0;
-    }
-    .controller-active:has(.controller-inventory .bonus-pocket) .game-timer {
-        left: 52px;
+    .controller-active
+        .bonus-pocket
+        :is(.bonus-object, .bonus-pending)
+        .bonus-icon {
+        width: 36px;
+        height: 36px;
     }
 }
-
 .game-choice[data-color='8'] {
     --choice-color: #8ce0d5;
 }
@@ -3955,7 +3881,7 @@
     :is(
         .viewport-shell:has(.admin-nav),
         main:has(footer .theme-picker),
-        .viewport-shell:has(.theme-picker):not(
+        .viewport-shell:not(.mobile-controller):has(.theme-picker):not(
                 :has(.phone-status, .profile-actions)
             )
     ) {
@@ -4027,7 +3953,6 @@
     padding-top: 4px;
 }
 .controller-active .phone-points-feedback {
-    bottom: calc(10px + env(safe-area-inset-bottom));
     padding: 5px 10px;
     max-width: 60vw;
 }
@@ -4211,4 +4136,174 @@
     .game-panel:has(> .spotlight) h1 {
         font-size: 23px;
     }
+}
+
+.drawing-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.drawing-progress > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.drawing-progress > span:first-child {
+    flex-shrink: 0;
+    max-width: 60%;
+}
+.drawing-progress [role='status'] {
+    background: var(--mint);
+    color: var(--ink);
+    border-radius: 1em;
+    padding: 2px 8px;
+}
+.viewport-shell:not(.display-screen)
+    .phone-scene
+    :is(input:not([type='checkbox']), textarea, select) {
+    font-size: max(16px, 1rem);
+}
+.mini-writing:has(#mini-text[type='text']) {
+    margin: 0;
+    gap: 8px;
+}
+.mini-writing input {
+    min-height: 44px;
+    background: var(--card);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    padding: 8px 12px;
+}
+
+.controller-active .mini-play:has(#mini-text[type='text']) {
+    gap: 6px;
+    flex-shrink: 0;
+    min-height: min-content;
+    --control-height: 44px;
+    .mini-question {
+        font-size: clamp(17px, 5vw, 20px);
+    }
+    .mini-writing {
+        gap: 5px;
+    }
+    .mini-writing label {
+        font-size: 14px;
+    }
+    .mini-writing input {
+        font-size: 16px;
+        height: 44px;
+    }
+}
+.controller-active.viewport-shell:has(#mini-text[type='text']) .game-panel {
+    gap: 6px;
+    overflow-y: auto;
+}
+.controller-active .viewport-footer:has(.phone-bonus-footer),
+.controller-active .phone-bonus-footer {
+    height: 44px;
+    min-height: 44px;
+    align-items: center;
+}
+.controller-score {
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.controller-active .phone-bonus-footer .phone-game-plummo {
+    width: 40px;
+    height: 40px;
+}
+.controller-active .phone-bonus-footer .bonus-launch-layer,
+.controller-active .phone-bonus-footer .bonus-reception-phone,
+.controller-active .phone-bonus-footer .phone-points-feedback {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    max-width: 100%;
+    width: fit-content;
+    flex-wrap: nowrap;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+}
+.controller-active .bonus-launch-layer .bonus-launch {
+    min-width: 0;
+    max-height: 44px;
+    padding: 2px 6px;
+}
+.controller-active .bonus-launch-caption {
+    min-width: 0;
+}
+.controller-active .bonus-launch-caption strong {
+    font-size: 13px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+}
+.controller-active .bonus-launch:has(~ .bonus-launch) .bonus-launch-actor,
+.controller-active .bonus-launch + .bonus-launch .bonus-launch-actor {
+    display: none;
+}
+.controller-active .bonus-launch {
+    animation-duration: 2800ms;
+    padding: 3px 10px;
+    border-width: 2px;
+    box-shadow: 0 3px var(--ink);
+    gap: 6px;
+}
+.controller-active .bonus-launch.is-mine {
+    background: var(--mint);
+    color: var(--ink);
+}
+.controller-active .bonus-launch-actor {
+    width: 34px;
+}
+.controller-active .bonus-launch-projectile {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+}
+.controller-active .bonus-launch-projectile .bonus-icon {
+    width: 30px;
+    height: 30px;
+}
+.controller-active .bonus-launch-caption {
+    line-height: 1.1;
+}
+/* A soft keyboard reduces the visual viewport without changing media queries. */
+.controller-active.viewport-shell[data-keyboard]:has(
+        .phone-scene :is(input[type='text'], textarea)
+    ) {
+    .controller-dock:has(.controller-inventory) .phone-status,
+    &:not(:has(.bonus-pocket, #mini-text[type='text'])) .viewport-footer {
+        display: none;
+    }
+    .phone-scene {
+        margin-bottom: 0;
+    }
+    .game-panel {
+        overflow-y: auto;
+        justify-content: safe flex-start;
+    }
+}
+.mini-writing:has(#mini-text[type='text']) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    & > button {
+        font-size: 15px;
+        padding-inline: 4px;
+    }
+}
+
+.controller-active .viewport-stage:has(.controller-inventory) .room-notice {
+    position: static;
+    transform: none;
+    width: 100%;
+    padding: 5px 10px;
+    flex: none;
 }

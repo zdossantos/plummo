@@ -56,7 +56,6 @@ export const test = base.extend({
             );
             await page.goto('/join/' + code);
             await page.locator('#player-name').fill(name);
-            await page.getByText('Continue', { exact: true }).click();
             await page.getByText('Enter the room', { exact: true }).click();
             await expect(page.locator('.phone-status')).toContainText(name);
             return page;
@@ -94,7 +93,7 @@ export const test = base.extend({
                     const code = new URL(tv.url()).pathname.split('/').pop();
                     const chief = await connect(code, names[0]);
                     await expect(
-                        chief.locator('[data-choose-game]'),
+                        chief.locator('[data-lobby-options]'),
                     ).toBeVisible();
                     const phones = [
                         chief,
@@ -120,6 +119,7 @@ export const test = base.extend({
             await test.step('Select and start ' + type, async () => {
                 const [chief, ...guests] = current.phones;
                 if (type !== (await state()).room.gameSetup?.type) {
+                    await chief.locator('[data-lobby-options]').click();
                     await chief.locator('[data-choose-game]').click();
                     await chief
                         .locator('[data-game-option="' + type + '"]')
@@ -145,7 +145,7 @@ export const test = base.extend({
                         await guest.locator('[data-ready]').click();
                         await expect(
                             guest.locator('[data-ready]'),
-                        ).toContainText('Withdraw readiness');
+                        ).toContainText('Ready · Cancel');
                     }),
                 );
                 await sync();

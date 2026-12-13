@@ -5,6 +5,7 @@ test('[compact] an express duel keeps picks private and resumes the same program
 }) => {
     const { tv, phones } = await party.open(3);
     const [host, a, b] = phones;
+    await host.locator('[data-lobby-options]').click();
     await host.getByTestId('party-open').click();
     await host.getByTestId('party-custom').click();
     await host.getByTestId('party-format').selectOption('apero');

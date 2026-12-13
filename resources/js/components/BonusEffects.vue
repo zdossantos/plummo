@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
+import { helpfulBonus } from '@/lib/bonuses';
+import RoomDrawer from '@/components/RoomDrawer.vue';
 import BonusIcon from '@/components/BonusIcon.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import type { BonusEffect, RoomState } from '@/types/rooms';
@@ -8,6 +10,7 @@ const props = defineProps<{
     effects: BonusEffect[];
     room: RoomState;
     canvas?: boolean;
+    dock?: boolean;
     now?: number;
 }>();
 const { t } = useTranslations('rooms');
@@ -25,6 +28,23 @@ watch(
     () => props.effects.find((e) => e.kind === 'bubbles')?.id,
     () => {
         popped.value = new Set();
+    },
+);
+const details = ref(false);
+const visibleEffects = computed(() =>
+    props.effects
+        .slice()
+        .reverse()
+        .sort(
+            (a, b) =>
+                Number(helpfulBonus(a.kind)) - Number(helpfulBonus(b.kind)),
+        )
+        .slice(0, 2),
+);
+watch(
+    () => props.effects.length,
+    (count) => {
+        if (!count) details.value = false;
     },
 );
 const labels = computed(() =>
@@ -125,8 +145,64 @@ function remaining(e: BonusEffect) {
             ></template
         >
     </div>
+    <Teleport
+        v-if="dock && effects.length && !canvas"
+        defer
+        to=".phone-feedback"
+    >
+        <button
+            class="active-effect"
+            aria-haspopup="dialog"
+            :aria-expanded="details"
+            type="button"
+            @mousedown.prevent
+            @click="details = true"
+        >
+            <span
+                v-for="effect in visibleEffects"
+                :key="effect.id"
+                class="effect-line"
+                :class="{ helpful: helpfulBonus(effect.kind) }"
+            >
+                <BonusIcon :kind="effect.kind" />
+                <b>{{
+                    room.players.find((p) => p.id === effect.actorId)?.name
+                }}</b>
+                <span>{{ t('bonus_action_' + effect.kind) }}</span>
+                <time v-if="remaining(effect) !== null"
+                    >{{ remaining(effect) }}s</time
+                >
+            </span>
+            <sup v-if="effects.length > 2">+{{ effects.length - 2 }}</sup>
+        </button>
+        <RoomDrawer
+            v-model:open="details"
+            :title="t('bonus_active')"
+            :description="t('bonus_active')"
+            hidden-description
+        >
+            <div v-for="effect in effects" :key="effect.id" class="bonus-guide">
+                <BonusIcon :kind="effect.kind" />
+                <div>
+                    <strong
+                        >{{ t('bonus_' + effect.kind) }} ·
+                        {{
+                            room.players.find((p) => p.id === effect.actorId)
+                                ?.name
+                        }}</strong
+                    >
+                    <p>
+                        {{ t('bonus_action_' + effect.kind) }}
+                        <template v-if="remaining(effect) !== null"
+                            >· {{ remaining(effect) }}s</template
+                        >
+                    </p>
+                </div>
+            </div>
+        </RoomDrawer>
+    </Teleport>
     <div
-        v-if="!canvas && labels.length"
+        v-if="!dock && !canvas && labels.length"
         class="bonus-effect-ribbon"
         role="status"
         aria-live="polite"

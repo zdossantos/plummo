@@ -16,20 +16,20 @@ it('draws from two separate phones and plays every artist before returning to th
     $screen = visit('/')->withLocale('en-US')->assertSee('Everyone plays.');
     $room = Room::latest('id')->firstOrFail();
     try {
-        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
-        $first->click('[data-choose-game]')->click('[data-game-option="drawing"]')->assertSee('Prepare a drawing game');
-        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
+        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
+        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
+        $first->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="drawing"]')->assertVisible('[data-lobby-options]');
+        $first->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
-        $first->page()->locator('button:has-text("Start drawing")')->click(['noWaitAfter' => true]);
+        $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
         $first->assertSee('Choose a word');
         $second->assertSee('Camille is choosing a word');
         $game = Game::where('room_id', $room->id)->sole();
         $word = $game->state['round']['words'][0];
         $first->page()->locator('[data-testid="drawing-word"]')->first()->click(['noWaitAfter' => true]);
-        $first->assertSee('Your word: '.$word);
+        $first->assertSee('Draw '.$word);
         $second->assertDontSee($word)->assertMissing('[data-testid="drawing-board"]');
         expect($first->page()->evaluate('() => getComputedStyle(document.documentElement).touchAction'))->toBe('auto');
         expect($first->page()->evaluate('() => getComputedStyle(document.querySelector("[data-testid=drawing-board]")).touchAction'))->toBe('none');
@@ -74,9 +74,9 @@ it('draws from two separate phones and plays every artist before returning to th
             board.dispatchEvent(new PointerEvent('pointerup', {pointerId:1,bubbles:true,clientX:rect.left+.8*rect.width,clientY:rect.top+.8*rect.height}));
         }
         JS);
-        $first->click('[data-drawing-settings]')->click('[data-drawing-color="#ffffff"]')->assertAttribute('[data-drawing-color="#ffffff"]', 'aria-pressed', 'true');
-        $first->assertPresent('[data-drawing-color="#ffffff"] svg');
-        $first->click('[data-drawing-color="#35236b"]')->click('.drawing-settings-drawer button:has-text("Close")');
+        $first->click('[data-drawing-settings]')->click('[data-drawing-color="#faf1cf"]')->assertAttribute('[data-drawing-color="#faf1cf"]', 'aria-pressed', 'true');
+        $first->assertPresent('[data-drawing-color="#faf1cf"] svg');
+        $first->click('[data-drawing-color="#281739"]')->click('.drawing-settings-drawer button:has-text("Close")');
         $draw = function ($page, array $points): void {
             $page->page()->evaluate(<<<'JS'
             (points) => {
@@ -91,9 +91,9 @@ it('draws from two separate phones and plays every artist before returning to th
         };
         $draw($first, [[.2, .2], [.8, .2], [.8, .8], [.2, .8], [.2, .2]]);
         $screen->assertPresent('[data-tool="brush"]:nth-child(2) polyline');
-        $first->click('[data-drawing-settings]')->click('[data-drawing-color="#f05a78"]')->click('.drawing-settings-drawer button:has-text("Close")')->click('[data-drawing-tool="fill"]')->assertAttribute('[data-drawing-tool="fill"]', 'aria-pressed', 'true');
+        $first->click('[data-drawing-settings]')->click('[data-drawing-color="#e8395c"]')->click('[data-drawing-tool="fill"]')->assertAttribute('[data-drawing-tool="fill"]', 'aria-pressed', 'true')->click('.drawing-settings-drawer button:has-text("Close")');
         $draw($first, [[.4, .5]]);
-        $screen->assertPresent('[data-tool="fill"] path[fill="#f05a78"]');
+        $screen->assertPresent('[data-tool="fill"] path[fill="#e8395c"]');
         expect($screen->page()->evaluate('() => { const box = document.querySelector("[data-tool=fill] path").getBBox(); return box.x >= 200 && box.y >= 200 && box.x + box.width <= 800 && box.y + box.height <= 800; }'))->toBeTrue();
         $first->click('[data-drawing-tool="erase"]')->assertAttribute('[data-drawing-tool="erase"]', 'aria-pressed', 'true');
         $draw($first, [[.3, .5], [.7, .5]]);
@@ -111,7 +111,7 @@ it('draws from two separate phones and plays every artist before returning to th
         $screen->assertMissing('[data-testid="drawing-board"] g');
         $second->fill('#drawing-guess', mb_substr($word, 1));
         $second->page()->locator('button:has-text("Guess")')->click(['noWaitAfter' => true]);
-        $second->assertSee('Almost!');
+        $second->assertSee('Almost!')->assertMissing('button:has-text("Edit")')->assertValue('#drawing-guess', '');
         $screen->assertSee('Your guesses')->assertSee(mb_substr($word, 1));
         $second->fill('#drawing-guess', $word);
         $second->page()->locator('button:has-text("Guess")')->click(['noWaitAfter' => true]);
@@ -124,7 +124,7 @@ it('draws from two separate phones and plays every artist before returning to th
         $first->assertMissing('[data-testid="drawing-board"]')->assertPresent('#drawing-guess')->fill('#drawing-guess', $word);
         $first->page()->locator('button:has-text("Guess")')->click(['noWaitAfter' => true]);
         $screen->assertSee('Mini-game leaderboard');
-        $first->assertSee('Mini-game leaderboard');
+        $first->assertSee('Leaderboard · Game over');
         $first->page()->locator('button:has-text("Back to lobby")')->click(['noWaitAfter' => true]);
         $screen->assertVisible('[data-testid="screen-preparation"]')->assertSee('Camille')->assertSee('130 Points');
         $screen->assertNoJavaScriptErrors();
@@ -149,21 +149,21 @@ it('darkens only the TV canvas and opponents phones when the artist launches lig
     $screen = visit('/')->withLocale('en-US')->assertSee('Everyone plays.');
     $room = Room::latest('id')->firstOrFail();
     try {
-        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
-        $first->click('[data-choose-game]')->click('[data-game-option="drawing"]')->assertSee('Prepare a drawing game');
-        $first->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
+        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
+        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
+        $first->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="drawing"]')->assertVisible('[data-lobby-options]');
+        $first->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
         $first->click('label:has-text("Prank bonuses")');
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
-        $first->page()->locator('button:has-text("Start drawing")')->click(['noWaitAfter' => true]);
+        $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
         $first->assertSee('Choose a word');
         $second->assertSee('Camille is choosing a word');
         $game = Game::where('room_id', $room->id)->sole();
         $word = $game->state['round']['words'][0];
         $first->page()->locator('[data-testid="drawing-word"]')->first()->click(['noWaitAfter' => true]);
-        $first->assertSee('Your word: '.$word);
+        $first->assertSee('Draw '.$word);
         $second->assertDontSee($word)->assertMissing('[data-testid="drawing-board"]');
         $state = $game->fresh()->state;
         $player = $room->players()->where('name', 'Camille')->sole();

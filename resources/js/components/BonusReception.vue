@@ -35,9 +35,12 @@ watch(
         if (!last) return;
         receipt.value = last;
         clearTimeout(timer);
-        timer = setTimeout(() => {
-            receipt.value = null;
-        }, 2300);
+        timer = setTimeout(
+            () => {
+                receipt.value = null;
+            },
+            props.phone ? 4000 : 2300,
+        );
     },
     { immediate: true },
 );
@@ -51,8 +54,9 @@ onUnmounted(() => clearTimeout(timer));
         :class="{ 'bonus-reception-phone': phone }"
         role="status"
     >
-        <BonusIcon :kind="receipt.kind" /><span v-if="phone">{{
-            t('bonus_received', { name: t('bonus_' + receipt.kind) })
-        }}</span>
+        <BonusIcon :kind="receipt.kind" /><span v-if="phone"
+            ><small>{{ t('bonus_stored') }}</small
+            ><strong>{{ t('bonus_' + receipt.kind) }}</strong></span
+        >
     </div>
 </template>

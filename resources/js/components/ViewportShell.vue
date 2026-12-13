@@ -1,25 +1,42 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import RoomHeader from '@/components/RoomHeader.vue';
-defineProps<{ displayOnly?: boolean }>();
+const props = defineProps<{ displayOnly?: boolean }>();
 const height = ref('100dvh');
 const top = ref('0px');
 const compact = ref(false);
+const keyboard = ref(false);
+let settle: ReturnType<typeof setTimeout>;
+function schedule() {
+    // Follow iOS panning immediately but lay out the controls once per keyboard transition.
+    const viewport = window.visualViewport;
+    top.value = Math.round(viewport?.offsetTop ?? 0) + 'px';
+    clearTimeout(settle);
+    if (
+        !props.displayOnly &&
+        (document.activeElement?.matches('input,textarea') || compact.value)
+    ) {
+        settle = setTimeout(resize, 90);
+    } else resize();
+}
 function resize() {
-    compact.value = (window.visualViewport?.height ?? window.innerHeight) < 420;
-    height.value = `${window.visualViewport?.height ?? window.innerHeight}px`;
+    const visibleHeight = window.visualViewport?.height ?? window.innerHeight;
+    keyboard.value = window.innerHeight - visibleHeight > 100;
+    compact.value = visibleHeight < 420;
+    height.value = Math.round(visibleHeight) + 'px';
     top.value = `${window.visualViewport?.offsetTop ?? 0}px`;
 }
 onMounted(() => {
     resize();
-    window.visualViewport?.addEventListener('resize', resize);
-    window.visualViewport?.addEventListener('scroll', resize);
-    window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('scroll', schedule);
+    window.addEventListener('resize', schedule);
 });
 onUnmounted(() => {
-    window.visualViewport?.removeEventListener('resize', resize);
-    window.visualViewport?.removeEventListener('scroll', resize);
-    window.removeEventListener('resize', resize);
+    clearTimeout(settle);
+    window.visualViewport?.removeEventListener('resize', schedule);
+    window.visualViewport?.removeEventListener('scroll', schedule);
+    window.removeEventListener('resize', schedule);
 });
 </script>
 <template>
@@ -27,6 +44,7 @@ onUnmounted(() => {
         class="viewport-shell"
         :style="{ height, top }"
         :data-compact="compact || undefined"
+        :data-keyboard="keyboard || undefined"
     >
         <svg
             v-if="displayOnly"

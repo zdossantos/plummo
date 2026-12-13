@@ -13,10 +13,10 @@ it('requires the second phone to confirm the cooperative programme and shows tea
 
     try {
         $chief = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 844]])->withLocale('en-US')
-            ->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
+            ->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
         $guest = visit('/join/'.$room->code, ['viewport' => ['width' => 320, 'height' => 568]])->withLocale('en-US')
-            ->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
-        $chief->click('[data-testid="party-open"]')->click('Team vs Plummo')
+            ->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
+        $chief->click('[data-lobby-options]')->click('[data-testid="party-open"]')->click('Team vs Plummo')
             ->assertEnabled('[data-testid="party-prepare"]')->click('[data-testid="party-prepare"]')
             ->assertSee('1 / 2 ready')->assertDisabled('[data-testid="party-start"]');
         $screen->assertSee('Team vs Plummo')->assertSee('Shared goal · 60% correct')->assertMissing('[data-testid="party-start"]');

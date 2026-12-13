@@ -126,9 +126,13 @@ for (const [type, min] of Object.entries(minimum)) {
                             await expect(
                                 p.locator('.game-results-scene'),
                             ).toBeVisible();
-                            await expect(p.locator('.podium-name')).toHaveText(
-                                names,
-                            );
+                            await expect(
+                                p.locator(
+                                    p === tv
+                                        ? '.podium-name'
+                                        : '.final-ranking li:nth-child(-n+3) .truncate',
+                                ),
+                            ).toHaveText(names);
                         }),
                     );
                 },

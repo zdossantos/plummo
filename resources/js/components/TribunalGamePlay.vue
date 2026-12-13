@@ -99,7 +99,13 @@ const status = computed(() => {
               ? t('tribunal_wait_vote')
               : t('tribunal_vote');
     return props.phone && props.game.me?.canSpeak
-        ? t('tribunal_your_speech')
+        ? t('tribunal_speech_role', {
+              camp: t(
+                  props.game.me.camp === 0
+                      ? 'tribunal_for'
+                      : 'tribunal_against',
+              ),
+          })
         : t('tribunal_speaker', {
               name:
                   props.room.players.find(
@@ -138,8 +144,16 @@ const voters = (index: number) =>
             />
             <span class="robe" />
         </div>
-        <h1 class="tribunal-question">{{ game.round.question }}</h1>
+        <PlummoAvatar
+            v-if="phone && !revealed && !game.me?.canVote"
+            :accessories="['microphone']"
+            class="story-hero"
+        />
+        <h1 v-if="!phone" class="tribunal-question">
+            {{ game.round.question }}
+        </h1>
         <div
+            v-if="!phone || revealed || game.me?.canVote"
             class="tribunal-stage"
             :class="{ 'tribunal-stage-voting': game.phase === 'voting' }"
         >
@@ -275,7 +289,12 @@ const voters = (index: number) =>
         <div class="tribunal-directive" role="status">
             <p>{{ status }}</p>
             <span
-                v-if="phone && !revealed && game.phase !== 'waiting'"
+                v-if="
+                    phone &&
+                    !game.me?.canSpeak &&
+                    !revealed &&
+                    game.phase !== 'waiting'
+                "
                 class="tribunal-role"
                 >{{
                     !game.me?.eligible
@@ -294,7 +313,7 @@ const voters = (index: number) =>
         </div>
         <div v-if="phone && game.me?.canVote" class="tribunal-ballots">
             <Button
-                v-for="{ choice, index } in order"
+                v-for="{ index } in order"
                 :key="index"
                 variant="outline"
                 class="tribunal-ballot"
@@ -312,8 +331,7 @@ const voters = (index: number) =>
                 <span
                     class="tribunal-ballot-text"
                     :class="{ invisible: concealed(index) }"
-                    ><strong>{{ choice }}</strong
-                    ><span>{{ advocates[index]?.name }}</span></span
+                    ><strong>{{ advocates[index]?.name }}</strong></span
                 >
                 <span
                     v-if="concealed(index)"
@@ -330,7 +348,7 @@ const voters = (index: number) =>
             data-tribunal-finish
             :disabled="pending || busy || connected === false"
             @click="action('finish')"
-            ><Check aria-hidden="true" />{{ t('tribunal_finish') }}</Button
+            >{{ t('tribunal_finish') }}</Button
         >
     </div>
 </template>
@@ -591,7 +609,7 @@ const voters = (index: number) =>
         min-height: 60px;
     }
 }
-@media (max-height: 450px) and (min-width: 600px) {
+@media (max-height: 450px) and (orientation: landscape) {
     .tribunal-phone {
         gap: 6px;
     }

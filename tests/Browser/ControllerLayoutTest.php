@@ -19,8 +19,8 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
     $ids = $tag->contents()->pluck('contents.id');
     try {
         // Join at a comfortable size; then test the actual game at each usable viewport.
-        $phone = visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
+        $phone = visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
+        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
         $engine = app(GameEngine::class);
         prepareReadyGame($room, ['type' => 'drawing', 'packs' => [$pack->id], 'rounds' => 1, 'duration' => 150, 'bonuses' => true]);
         $game = $engine->start($room, ['type' => 'drawing', 'packs' => [$pack->id], 'rounds' => 1, 'duration' => 150, 'bonuses' => true]);
@@ -47,9 +47,9 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
             }
             const canvas = document.querySelector('[data-testid="drawing-board"]').getBoundingClientRect();
             const pocket = document.querySelector('.bonus-pocket').getBoundingClientRect();
-            const rules = document.querySelector('[data-game-rules]');
-            const rulesBox = rules.getBoundingClientRect();
-            const rulesHit = document.elementFromPoint(rulesBox.x + rulesBox.width / 2, rulesBox.y + rulesBox.height / 2);
+            const menu = document.querySelector('.command-trigger');
+            const menuBox = menu.getBoundingClientRect();
+            const menuHit = document.elementFromPoint(menuBox.x + menuBox.width / 2, menuBox.y + menuBox.height / 2);
             const objects = [...document.querySelectorAll('.bonus-object, .bonus-pending, [data-drawing-settings], .game-pause')].map(e => e.getBoundingClientRect());
             return {
                 canvasHeight: canvas.height,
@@ -62,8 +62,8 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
                     return r.width >= 44 && r.height >= 44 && !!hit && e.contains(hit);
                 }),
                 pendingFirst: document.querySelector('.bonus-pocket').firstElementChild.matches('.bonus-pending'),
-                rulesReachable: rulesBox.width >= 44 && rulesBox.height >= 44 && rules.contains(rulesHit),
-                rulesClearOfPocket: rulesBox.right <= pocket.left || rulesBox.bottom <= pocket.top || rulesBox.top >= pocket.bottom,
+                menuReachable: menuBox.width >= 44 && menuBox.height >= 44 && menu.contains(menuHit),
+                menuClearOfPocket: menuBox.right <= pocket.left || menuBox.bottom <= pocket.top || menuBox.top >= pocket.bottom,
                 reachable: objects.every(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth),
                 overflow: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth
             };
@@ -74,16 +74,16 @@ it('keeps a full bonus pocket clear of a usable drawing canvas at every controll
         expect($geometry['clear'])->toBeTrue();
         if ($width < 600 && $height > 450) {
             expect($geometry['below'])->toBeTrue();
-            expect($geometry['rulesClearOfPocket'])->toBeTrue();
+            expect($geometry['menuClearOfPocket'])->toBeTrue();
         }
         expect($geometry['touchable'])->toBeTrue();
-        expect($geometry['rulesReachable'])->toBeTrue();
+        expect($geometry['menuReachable'])->toBeTrue();
         expect($geometry['pendingFirst'])->toBeTrue();
         expect($phone->page()->evaluate('() => { const canvas=document.querySelector("[data-testid=drawing-board]").getBoundingClientRect(); return [...document.querySelectorAll(".drawing-toolbar > button")].every(e => { const r=e.getBoundingClientRect(); const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return r.width >= 40 && r.height >= 40 && !!top?.closest("button") && (r.bottom <= canvas.top || r.top >= canvas.bottom || r.right <= canvas.left || r.left >= canvas.right); }); }'))->toBeTrue();
         expect($geometry['reachable'])->toBeTrue();
         expect($geometry['overflow'])->toBeFalse();
         $phone->click('[data-drawing-settings]')->assertVisible('.drawing-settings-drawer');
-        $phone->click('[data-drawing-color="#ffffff"]')->assertAttribute('[data-drawing-color="#ffffff"]', 'aria-pressed', 'true');
+        $phone->click('[data-drawing-color="#faf1cf"]')->assertAttribute('[data-drawing-color="#faf1cf"]', 'aria-pressed', 'true');
         $phone->assertNoJavaScriptErrors()->screenshot(filename: 'controller-drawing-'.$width.'-'.$height);
     } finally {
         $room->delete();

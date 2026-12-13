@@ -1,9 +1,14 @@
+import { showPocket } from '../../resources/js/lib/bonuses';
+import RoomWaiting from '../../resources/js/components/RoomWaiting.vue';
+import PlummoAvatar from '../../resources/js/components/PlummoAvatar.vue';
+import { Star } from '@lucide/vue';
 import { createApp, ref, h } from 'vue';
 import { Button } from '../../resources/js/components/ui/button';
 import GameSetup from '../../resources/js/components/GameSetup.vue';
 import GameReadiness from '../../resources/js/components/GameReadiness.vue';
 import GameRules from '../../resources/js/components/GameRules.vue';
 import GamePlay from '../../resources/js/components/GamePlay.vue';
+import BonusLaunch from '../../resources/js/components/BonusLaunch.vue';
 import BonusPocket from '../../resources/js/components/BonusPocket.vue';
 import GameControls from '../../resources/js/components/GameControls.vue';
 import ViewportShell from '../../resources/js/components/ViewportShell.vue';
@@ -19,108 +24,170 @@ window.mountLayout = (game, phone = true) => {
                 h(
                     ViewportShell,
                     {
-                        class: phone ? 'controller-active' : 'display-screen',
+                        class: phone
+                            ? 'mobile-controller controller-active'
+                            : 'display-screen',
                         displayOnly: !phone,
                     },
                     {
                         default: () => [
-                            phone
-                                ? h('div', { class: 'phone-status' }, [
-                                      h(
-                                          'span',
-                                          { class: 'text-summary' },
-                                          'Camille · 1020 Points',
-                                      ),
-                                      h(
-                                          'b',
-                                          { class: 'text-primary' },
-                                          'MUSY36',
-                                      ),
-                                      h(GameRules, {
-                                          type: current.value.type,
-                                      }),
-                                      h(GameControls, {
-                                          modelValue: 'play',
-                                          session: false,
-                                          chat: true,
-                                      }),
-                                  ])
-                                : null,
-                            phone
-                                ? h('div', { class: 'controller-inventory' }, [
-                                      h(BonusPocket, {
-                                          bonuses: current.value.bonuses,
-                                          connected: true,
-                                      }),
-                                  ])
-                                : null,
                             h('div', { class: 'phone-scene' }, [
-                                h(GamePlay, {
-                                    game: current.value,
-                                    room: {
-                                        ranking: [
-                                            {
-                                                id: 1,
-                                                name: 'Camille',
-                                                color: 'violet',
-                                                accessories: [],
-                                            },
-                                            {
-                                                id: 2,
-                                                name: 'Alex',
-                                                color: 'vert',
-                                                accessories: [],
-                                            },
-                                        ],
-                                        players: [
-                                            ...Array.from(
-                                                { length: 6 },
-                                                (_, i) => ({
-                                                    id: i + 3,
-                                                    name:
-                                                        'Alexandre Plummo ' + i,
+                                h('div', { class: 'controller-dock' }, [
+                                    phone
+                                        ? h('div', { class: 'phone-status' }, [
+                                              h(
+                                                  'span',
+                                                  { class: 'text-summary' },
+                                                  'Camille · 1020 Points',
+                                              ),
+                                              h(
+                                                  'b',
+                                                  { class: 'text-primary' },
+                                                  'MUSY36',
+                                              ),
+                                              h(
+                                                  GameControls,
+                                                  {
+                                                      compact: true,
+                                                      modelValue: 'play',
+                                                      session: false,
+                                                      chat: true,
+                                                  },
+                                                  {
+                                                      default: () =>
+                                                          h(GameRules, {
+                                                              type: current
+                                                                  .value.type,
+                                                          }),
+                                                  },
+                                              ),
+                                          ])
+                                        : null,
+                                    phone && showPocket(current.value)
+                                        ? h(
+                                              'div',
+                                              { class: 'controller-inventory' },
+                                              [
+                                                  h(BonusPocket, {
+                                                      onLaunch: (id) =>
+                                                          (window.lastLaunch =
+                                                              id),
+                                                      bonuses:
+                                                          current.value.bonuses,
+                                                      connected: true,
+                                                  }),
+                                              ],
+                                          )
+                                        : null,
+                                ]),
+                                h('div', { class: 'phone-scene' }, [
+                                    h(GamePlay, {
+                                        game: current.value,
+                                        room: {
+                                            ranking: [
+                                                {
+                                                    id: 1,
+                                                    name: 'Camille',
                                                     color: 'violet',
                                                     accessories: [],
-                                                }),
-                                            ),
-                                            {
-                                                id: 1,
-                                                name: 'Camille',
-                                                color: 'violet',
-                                                accessories: [],
-                                            },
-                                            {
-                                                id: 2,
-                                                name: 'Alex',
-                                                color: 'vert',
-                                                accessories: [],
-                                            },
-                                        ],
-                                    },
-                                    phone,
-                                    chief: phone,
-                                    connected: true,
-                                    seconds: 45,
-                                    serverNow: now.value,
-                                    sendDrawing: async () => true,
-                                    sendBluff: async (action, values) => {
-                                        if (window.bluffSlow)
-                                            await new Promise((resolve) =>
-                                                setTimeout(resolve, 700),
-                                            );
-                                        window.lastBluffAction = {
-                                            action,
-                                            values,
-                                        };
-                                        return true;
-                                    },
-                                    sendPhrase: async () => true,
-                                }),
+                                                },
+                                                {
+                                                    id: 2,
+                                                    name: 'Alex',
+                                                    color: 'vert',
+                                                    accessories: [],
+                                                },
+                                            ],
+                                            players: [
+                                                ...Array.from(
+                                                    { length: 6 },
+                                                    (_, i) => ({
+                                                        id: i + 3,
+                                                        name:
+                                                            'Alexandre Plummo ' +
+                                                            i,
+                                                        color: 'violet',
+                                                        accessories: [],
+                                                    }),
+                                                ),
+                                                {
+                                                    id: 1,
+                                                    name: 'Camille',
+                                                    color: 'violet',
+                                                    accessories: [],
+                                                },
+                                                {
+                                                    id: 2,
+                                                    name: 'Alex',
+                                                    color: 'vert',
+                                                    accessories: [],
+                                                },
+                                            ],
+                                        },
+                                        phone,
+                                        chief: phone,
+                                        connected: true,
+                                        seconds: 45,
+                                        serverNow: now.value,
+                                        sendDrawing: async () => true,
+                                        sendBluff: async (action, values) => {
+                                            if (window.bluffSlow)
+                                                await new Promise((resolve) =>
+                                                    setTimeout(resolve, 700),
+                                                );
+                                            window.lastBluffAction = {
+                                                action,
+                                                values,
+                                            };
+                                            return true;
+                                        },
+                                        sendPhrase: async () => true,
+                                    }),
+                                ]),
                             ]),
                         ],
                         footer: () =>
                             phone
-                                ? h('div', { class: 'phone-bonus-footer' })
+                                ? h('div', { class: 'phone-bonus-footer' }, [
+                                      h(PlummoAvatar, {
+                                          class: 'phone-game-plummo',
+                                      }),
+                                      h(
+                                          'span',
+                                          { class: 'controller-name' },
+                                          'Camille',
+                                      ),
+                                      h('div', { class: 'phone-feedback' }, [
+                                          phone
+                                              ? h(BonusLaunch, {
+                                                    game: current.value,
+                                                    room: {
+                                                        players: [
+                                                            {
+                                                                id: 1,
+                                                                name: 'Camille',
+                                                                color: 'violet',
+                                                            },
+                                                            {
+                                                                id: 2,
+                                                                name: 'Alex',
+                                                                color: 'green',
+                                                            },
+                                                        ],
+                                                    },
+                                                    serverNow: now.value,
+                                                    connected: true,
+                                                    closed: false,
+                                                    playerId: 1,
+                                                })
+                                              : null,
+                                      ]),
+                                      h(
+                                          'strong',
+                                          { class: 'controller-score' },
+                                          [h(Star, { size: 22 }), '1020'],
+                                      ),
+                                  ])
                                 : null,
                     },
                 );
@@ -160,18 +227,37 @@ window.mountPreparation = (type, chief = true, failed = false) => {
             return () =>
                 h(
                     ViewportShell,
-                    {},
                     {
+                        class: 'mobile-controller controller-active controller-lobby',
+                    },
+                    {
+                        footer: () =>
+                            h('div', { class: 'phone-bonus-footer' }, [
+                                h(PlummoAvatar, { class: 'phone-game-plummo' }),
+                                h(
+                                    'span',
+                                    { class: 'controller-name' },
+                                    'Camille',
+                                ),
+                                h('strong', { class: 'controller-score' }, [
+                                    h(Star),
+                                    '1020',
+                                ]),
+                            ]),
                         default: () =>
                             h('div', { class: 'phone-scene' }, [
-                                h('div', { class: 'phone-status' }, [
-                                    h('span', {}, 'Camille · 1020 Points'),
-                                    h(GameControls, {
-                                        modelValue: 'play',
-                                        session: chief,
-                                        chat: true,
-                                    }),
-                                ]),
+                                h(
+                                    'div',
+                                    { class: 'lobby-signal' },
+                                    window.translations.rooms.lobby_label +
+                                        ' · A B C D E F',
+                                ),
+                                h(GameControls, {
+                                    modelValue: 'play',
+                                    session: chief,
+                                    compact: true,
+                                    chat: true,
+                                }),
                                 chief
                                     ? h(
                                           GameSetup,
@@ -211,30 +297,19 @@ window.mountPreparation = (type, chief = true, failed = false) => {
                                               ],
                                           },
                                       )
-                                    : h(
-                                          'div',
-                                          {
-                                              class: 'game-panel justify-center',
+                                    : h(RoomWaiting, {
+                                          room: {
+                                              players,
+                                              chiefId: 1,
+                                              gameSetup: setup,
                                           },
-                                          [
-                                              h(
-                                                  'h1',
-                                                  {},
-                                                  window.translations.rooms
-                                                      .waiting_chief,
-                                              ),
-                                              h(GameRules, {
-                                                  type,
-                                                  trials: setup.trials,
-                                              }),
-                                              h(GameReadiness, {
-                                                  players,
-                                                  chiefId: 1,
-                                                  me: players[7],
-                                                  disabled: false,
-                                              }),
-                                          ],
-                                      ),
+                                          me: players[7],
+                                          game: null,
+                                          busy: false,
+                                          chief: false,
+                                          connected: true,
+                                          changed: false,
+                                      }),
                             ]),
                     },
                 );

@@ -12,10 +12,10 @@ it('lets the host moderate the room from a compact phone', function () {
     try {
         $url = '/join/'.$room->code;
         $host = visit($url, ['viewport' => ['width' => 320, 'height' => 568]])->withLocale('en-US')
-            ->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
+            ->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
         $guest = visit($url)->on()->mobile()->withLocale('en-US')
-            ->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
-        $guest->click('.message-shortcut')->assertVisible('#chat-message');
+            ->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
+        $guest->click('.command-trigger')->click('.message-shortcut')->assertVisible('#chat-message');
 
         $host->click('.command-trigger');
         $host->page()->locator('.command-drawer')->getByRole('button', ['name' => 'Room', 'exact' => true])->click(['timeout' => 10000]);

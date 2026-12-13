@@ -2,11 +2,12 @@
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
 import { Eye } from '@lucide/vue';
+import GameSpotlight from '@/components/GameSpotlight.vue';
 import ConnectionBoard from '@/components/ConnectionBoard.vue';
 import MiniGameScene from '@/components/MiniGameScene.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import AnswerTexture from '@/components/AnswerTexture.vue';
-import PagedTextField from '@/components/PagedTextField.vue';
+import RoundTextField from '@/components/RoundTextField.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
 import { activeBonusEffects, bonusChoices } from '@/lib/bonuses';
@@ -79,8 +80,22 @@ const {
     pending,
     save,
     submitting,
+    submitBlocked,
     explicit,
 } = useRoundDraft(props);
+const length = computed(() => Array.from(draft.value).length);
+const confirmingPass = ref(false);
+watch([draft, canWrite], () => {
+    confirmingPass.value = false;
+});
+function pass() {
+    if (draft.value.trim() && !confirmingPass.value) {
+        confirmingPass.value = true;
+        return;
+    }
+    confirmingPass.value = false;
+    void save(true, true);
+}
 const responders = (index: number) =>
     props.room.players.filter(
         (player) => props.game.round.answers?.[player.id] === index,
@@ -97,19 +112,7 @@ const showChoices = computed(
         :class="{ 'mini-phone': phone }"
         data-testid="mini-play"
     >
-        <h1 class="mini-question">
-            {{ title
-            }}<small
-                v-if="
-                    phone &&
-                    showChoices &&
-                    game.phase === 'answer' &&
-                    game.round.trial === 'hide'
-                "
-                class="block text-sm"
-                >{{ t('mini_number_hint') }}</small
-            >
-        </h1>
+        <h1 v-if="!phone" class="mini-question">{{ title }}</h1>
         <ConnectionBoard
             v-if="connection && game.phase !== 'waiting'"
             :game="game"
@@ -146,7 +149,7 @@ const showChoices = computed(
             <form
                 v-if="canWrite"
                 class="mini-writing"
-                @submit.prevent="save(true)"
+                @submit.prevent="(!connection || length <= 32) && save(true)"
             >
                 <label for="mini-text">{{
                     t(
@@ -157,27 +160,56 @@ const showChoices = computed(
                               : 'mini_author_text',
                     )
                 }}</label>
-                <PagedTextField
+                <input
+                    v-if="connection"
                     id="mini-text"
                     v-model="draft"
-                    :maxlength="connection ? 32 : 80"
+                    type="text"
+                    enterkeyhint="send"
+                    autocomplete="off"
+                    aria-describedby="connection-count"
+                    :aria-invalid="length > 32"
+                    :disabled="connected === false || submitting"
+                    @input="input"
+                />
+                <RoundTextField
+                    v-else
+                    id="mini-text"
+                    v-model="draft"
+                    :maxlength="80"
                     :disabled="connected === false || submitting"
                     @input="input"
                 />
                 <p
-                    v-if="!explicit || draft.trim()"
+                    v-if="connection"
+                    id="connection-count"
+                    class="flex justify-between gap-1 text-sm tabular-nums"
+                >
+                    <span role="status">{{
+                        length > 32
+                            ? t('connection_too_long')
+                            : draft.trim()
+                              ? t('connection_private')
+                              : ''
+                    }}</span>
+                    <b class="ml-auto">{{ length }}/32</b>
+                </p>
+                <p
+                    v-else-if="!explicit || draft.trim()"
                     class="text-sm"
                     role="status"
                 >
                     {{
                         t(
-                            explicit
-                                ? 'draft_only'
-                                : pending
-                                  ? 'phrase_saving'
-                                  : dirty
-                                    ? 'phrase_unsaved'
-                                    : 'phrase_saved',
+                            confirmingPass
+                                ? 'pass_warning'
+                                : explicit
+                                  ? 'draft_only'
+                                  : pending
+                                    ? 'phrase_saving'
+                                    : dirty
+                                      ? 'phrase_unsaved'
+                                      : 'phrase_saved',
                         )
                     }}
                 </p>
@@ -192,24 +224,51 @@ const showChoices = computed(
                 <Button
                     type="submit"
                     :disabled="
-                        busy ||
-                        pending ||
-                        connected === false ||
-                        (explicit && !draft.trim())
+                        submitBlocked ||
+                        (explicit && !draft.trim()) ||
+                        (connection && length > 32)
                     "
                     >{{
-                        t(explicit ? 'confession_publish' : 'phrase_submit')
+                        t(
+                            submitting
+                                ? 'answer_sending'
+                                : connection
+                                  ? 'connection_send'
+                                  : explicit
+                                    ? 'confession_publish'
+                                    : 'phrase_submit',
+                        )
                     }}</Button
                 >
                 <Button
-                    v-if="explicit"
+                    v-if="game.type === 'confession'"
                     variant="outline"
                     type="button"
                     :disabled="busy || pending || connected === false"
-                    @click="save(true, true)"
-                    >{{ t('confession_pass') }}</Button
+                    @click="pass"
+                    >{{
+                        t(confirmingPass ? 'confirm_pass' : 'confession_pass')
+                    }}</Button
                 >
             </form>
+            <div
+                v-else-if="phone && connection && game.me?.submitted"
+                class="mini-watching"
+                role="status"
+            >
+                <p class="text-sm">
+                    {{
+                        t(
+                            game.me.draft
+                                ? 'connection_sent'
+                                : 'connection_passed',
+                        )
+                    }}
+                </p>
+                <strong class="wrap-anywhere text-primary">{{
+                    game.me.draft
+                }}</strong>
+            </div>
             <div v-else-if="!connection || phone" class="mini-watching">
                 <PlummoAvatar
                     color="honey"
@@ -230,9 +289,13 @@ const showChoices = computed(
                     }}
                 </p>
             </div>
+            <GameSpotlight
+                v-if="phone && connection && canWrite"
+                type="connection"
+            />
         </template>
         <template v-else>
-            <blockquote v-if="game.round.text" class="mini-secret">
+            <blockquote v-if="!phone && game.round.text" class="mini-secret">
                 {{ game.round.text }}
             </blockquote>
             <MiniGameScene
@@ -311,17 +374,27 @@ const showChoices = computed(
                         <AnswerTexture :variant="index % 8" />
                         <span
                             v-if="
+                                !(phone && game.round.trial === 'author') &&
                                 !['hide', 'count', 'cups'].includes(
                                     game.round.trial,
                                 )
                             "
                             class="choice-letter"
+                            :class="{
+                                'answer-upside': phone && hasEffect('alphabet'),
+                            }"
                             >{{ String.fromCharCode(65 + index) }}</span
                         >
                         <span v-if="concealed(index)" class="answer-curtain"
                             ><small>{{ t('bonus_reveal') }}</small></span
                         >
                         <span
+                            v-if="
+                                !phone ||
+                                ['author', 'hide', 'count', 'cups'].includes(
+                                    game.round.trial,
+                                )
+                            "
                             class="text-summary"
                             :class="{
                                 'answer-upside': hasEffect('alphabet'),
@@ -344,7 +417,11 @@ const showChoices = computed(
                     </div>
                 </div>
             </TransitionGroup>
-            <p v-if="revealed && !connection" class="mini-result" role="status">
+            <p
+                v-if="!phone && revealed && !connection"
+                class="mini-result"
+                role="status"
+            >
                 {{
                     game.round.correct !== null
                         ? t('mini_correct', {
@@ -357,7 +434,11 @@ const showChoices = computed(
             <p v-if="phone && game.me?.answered && !revealed" role="status">
                 {{ t('answer_saved') }}
             </p>
-            <p v-if="phone && revealed" class="font-black" role="status">
+            <p
+                v-if="phone && revealed && !connection"
+                class="font-black"
+                role="status"
+            >
                 {{ t('round_points', { count: game.me?.points ?? 0 }) }}
             </p>
         </template>

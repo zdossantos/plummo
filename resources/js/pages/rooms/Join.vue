@@ -8,6 +8,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { provide, computed, onMounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import BonusLaunch from '@/components/BonusLaunch.vue';
+import { showPocket } from '@/lib/bonuses';
 import BonusPocket from '@/components/BonusPocket.vue';
 import BonusReception from '@/components/BonusReception.vue';
 import GamePlummoAvatar from '@/components/GamePlummoAvatar.vue';
@@ -25,7 +26,7 @@ import PartyMission from '@/components/PartyMission.vue';
 import PartyProgress from '@/components/PartyProgress.vue';
 import MemoryControls from '@/components/MemoryControls.vue';
 import { postParty } from '@/lib/party';
-import { X, RotateCcw, FerrisWheel } from '@lucide/vue';
+import { X, RotateCcw, FerrisWheel, Star, Pause } from '@lucide/vue';
 import GamePlay from '@/components/GamePlay.vue';
 import GameSetup from '@/components/GameSetup.vue';
 import GameReadiness from '@/components/GameReadiness.vue';
@@ -73,6 +74,14 @@ function sendParty(action: string, data: Record<string, unknown> = {}) {
 }
 provide(postParty, sendParty);
 
+function answer(choice: number) {
+    if (!game.value || busy.value || !connected.value) return;
+    return request('answer', 'POST', {
+        choice,
+        game_id: game.value.id,
+        round: game.value.round.number,
+    });
+}
 const gameActions = {
     sendBluff: (action, values) => request('bluff/' + action, 'POST', values),
     sendTribunal: (action, values) =>
@@ -85,6 +94,7 @@ const gameActions = {
         request('drawing/' + action, 'POST', values),
 } satisfies Record<string, DrawingSender>;
 
+const pocket = ref<InstanceType<typeof BonusPocket>>();
 const editing = ref(false);
 const returning = ref(!!props.me);
 const view = ref('play');
@@ -128,11 +138,28 @@ const targetReached = computed(
         room.value?.pointTarget != null &&
         (room.value.ranking[0]?.score ?? 0) >= room.value.pointTarget,
 );
+const lobby = computed(
+    () =>
+        !game.value &&
+        !party.value &&
+        me.value?.status === 'connected' &&
+        !editing.value &&
+        view.value === 'play' &&
+        !closed.value &&
+        !returning.value &&
+        !targetReached.value,
+);
+const showHud = computed(
+    () =>
+        lobby.value ||
+        (!!game.value && !editing.value && view.value === 'play'),
+);
 const changed = ref(false);
 watch(
-    () => room.value?.setupRevision,
-    (next, last) => {
-        changed.value = !!last && !!next && !game.value;
+    [() => room.value?.setupRevision, () => me.value?.ready],
+    ([next], [last, wasReady]) => {
+        if (!next || game.value) changed.value = false;
+        else if (last !== next && wasReady) changed.value = true;
     },
 );
 watch(
@@ -179,10 +206,18 @@ onMounted(async () => {
         returning.value = false;
     }
 });
-watch([() => game.value?.id, () => game.value?.phase], () => {
-    if (game.value && !['paused', 'results'].includes(game.value.phase))
-        view.value = 'play';
-});
+watch(
+    [
+        () => game.value?.id,
+        () => game.value?.phase,
+        () => game.value?.round.number,
+    ],
+    () => {
+        chatOpen.value = false;
+        if (game.value && !['paused', 'results'].includes(game.value.phase))
+            view.value = 'play';
+    },
+);
 watch(
     () => room.value?.chatEnabled,
     (enabled) => {
@@ -196,18 +231,16 @@ watch(chief, (value) => {
 <template>
     <Head :title="t('join_title')" />
     <ViewportShell
+        class="mobile-controller"
         :class="{
+            'controller-lobby': lobby,
             'controller-active':
-                !!me && (!!game || !!party) && !editing && view === 'play',
+                lobby ||
+                (!!me && (!!game || !!party) && !editing && view === 'play'),
             'chat-open': chatOpen && !!me && !closed && !editing,
         }"
     >
         <RoomNotice :message="error" />
-        <PhonePointsFeedback
-            v-if="me && !closed && !editing"
-            :game="game"
-            :connected="connected"
-        />
         <section v-if="closed" class="game-panel justify-center text-center">
             <h1>{{ t('closed') }}</h1>
             <Link href="/join">{{ t('back') }}</Link>
@@ -226,93 +259,142 @@ watch(chief, (value) => {
                 @cancel="editing = false"
             />
             <template v-else>
-                <div class="phone-status">
-                    <span class="text-summary"
-                        >{{ me.name
-                        }}<template v-if="me.score || room?.ranking[0]?.score">
-                            · {{ me.score }} {{ t('score') }}</template
-                        ></span
-                    ><span class="text-primary">{{ code }}</span>
-                    <MemoryControls
-                        v-if="
-                            room &&
-                            me.status !== 'left' &&
-                            view === 'play' &&
-                            (!game ||
-                                game.phase === 'results' ||
-                                game.phase === 'paused')
-                        "
-                        :room="room"
-                        :game="game"
-                        :me="me"
-                        :server-now="serverNow"
-                    />
-                    <PartyProgress
-                        v-if="room && party?.phase === 'playing'"
-                        :party="party"
-                        :players="room.players"
-                        :me="me"
-                    />
-                    <PartyMission
-                        v-if="
-                            party?.phase === 'playing' &&
-                            party.missions &&
-                            me.status === 'connected' &&
-                            party.scores[me.id] !== undefined
-                        "
-                        :key="party.id"
-                        :party="party"
-                        :player-id="me.id"
-                        :busy="busy"
-                    />
-                    <GameRules
-                        v-if="game && !interlude"
-                        :type="game.type"
-                        :trials="
-                            game.type === 'mini_games'
-                                ? game.settings.trials
-                                : undefined
-                        "
-                    />
-                    <GameControls
-                        v-if="me.status !== 'left'"
-                        v-model="view"
-                        :session="chief && !game && !party"
-                        :chat="canChat"
-                        :chat-enabled="room?.chatEnabled"
-                        @chat="chatOpen = true"
-                    />
+                <div v-if="lobby" class="lobby-signal">
+                    {{ t('lobby_label') }} · {{ code?.split('').join(' ') }}
                 </div>
                 <div
-                    v-if="
-                        game &&
-                        !editing &&
-                        view === 'play' &&
-                        game.phase !== 'results'
-                    "
-                    class="controller-inventory"
+                    class="controller-dock"
+                    :class="{
+                        'results-dock':
+                            game?.phase === 'results' && view === 'play',
+                    }"
                 >
-                    <BonusPocket
-                        v-if="game.bonuses"
-                        :bonuses="game.bonuses"
-                        :busy="busy"
-                        :connected="connected"
-                        @replace="replaceBonus"
-                        @launch="
-                            request('bonuses', 'POST', {
-                                game_id: game.id,
-                                round: game.round.number,
-                                item_id: $event,
-                            })
+                    <div class="phone-status">
+                        <span class="text-summary player-label"
+                            ><span>{{ me.name }}</span
+                            ><span v-if="me.score || room?.ranking[0]?.score"
+                                >{{ me.score }} {{ t('score') }}</span
+                            ></span
+                        ><span class="text-primary">{{ code }}</span>
+                        <PartyProgress
+                            v-if="room && party?.phase === 'playing'"
+                            :party="party"
+                            :players="room.players"
+                            :me="me"
+                        />
+                        <PartyMission
+                            v-if="
+                                party?.phase === 'playing' &&
+                                party.missions &&
+                                me.status === 'connected' &&
+                                party.scores[me.id] !== undefined
+                            "
+                            :key="party.id"
+                            :party="party"
+                            :player-id="me.id"
+                            :busy="busy"
+                        />
+                        <GameControls
+                            v-if="me.status !== 'left'"
+                            :key="showHud ? 'hud' : view"
+                            v-slot="{ close }"
+                            v-model="view"
+                            :session="chief && !game && !party"
+                            :chat="canChat"
+                            :chat-enabled="room?.chatEnabled"
+                            :can-pass="
+                                !!game &&
+                                (game.type === 'social' ||
+                                    game.type === 'affinity' ||
+                                    game.type === 'impostor') &&
+                                !!game.me?.canVote &&
+                                connected &&
+                                !busy
+                            "
+                            :compact="showHud"
+                            @pass="answer(8)"
+                            @chat="chatOpen = true"
+                        >
+                            <MemoryControls
+                                v-if="
+                                    room &&
+                                    view === 'play' &&
+                                    (!game ||
+                                        game.phase === 'results' ||
+                                        game.phase === 'paused')
+                                "
+                                :room="room"
+                                :game="game"
+                                :me="me"
+                                :server-now="serverNow"
+                            />
+                            <Button
+                                v-if="pocket?.canShowInfo"
+                                variant="outline"
+                                data-pocket-guide
+                                @click="
+                                    close();
+                                    pocket?.showInfo();
+                                "
+                                >{{ t('bonus_pocket') }}</Button
+                            >
+                            <GameRules
+                                v-if="game && !interlude"
+                                :type="game.type"
+                                :trials="
+                                    game.type === 'mini_games'
+                                        ? game.settings.trials
+                                        : undefined
+                                "
+                                @closed="close"
+                            />
+                            <Button
+                                v-if="
+                                    chief &&
+                                    game &&
+                                    !['paused', 'results'].includes(game.phase)
+                                "
+                                class="game-pause"
+                                variant="outline"
+                                :disabled="busy"
+                                @click="
+                                    close();
+                                    request('game/pause');
+                                "
+                                ><Pause />{{ t('pause_game') }}</Button
+                            >
+                        </GameControls>
+                    </div>
+                    <div
+                        v-if="
+                            game &&
+                            !editing &&
+                            view === 'play' &&
+                            showPocket(game)
                         "
-                    />
-                    <BonusReception
-                        :game="game"
-                        :server-now="serverNow"
-                        :connected="connected"
-                        :recipient-id="me.id"
-                        phone
-                    />
+                        class="controller-inventory"
+                    >
+                        <BonusPocket
+                            v-if="game.bonuses"
+                            ref="pocket"
+                            :key="
+                                [game.id, game.round.number, game.phase].join(
+                                    ':',
+                                )
+                            "
+                            :bonuses="game.bonuses"
+                            :busy="busy"
+                            :connected="connected"
+                            @replace="replaceBonus"
+                            @launch="
+                                request('bonuses', 'POST', {
+                                    game_id: game.id,
+                                    round: game.round.number,
+                                    item_id: $event,
+                                })
+                            "
+                        />
+                    </div>
                 </div>
                 <p v-if="me.status === 'left'" role="status">{{ t('left') }}</p>
                 <Button
@@ -401,15 +483,29 @@ watch(chief, (value) => {
                                 phone
                                 :connected="connected"
                                 v-bind="gameActions"
-                                @answer="
-                                    request('answer', 'POST', {
-                                        choice: $event,
-                                        game_id: game.id,
-                                        round: game.round.number,
-                                    })
-                                "
+                                @answer="answer"
                                 @control="request('game/' + $event)"
                             />
+                            <p
+                                v-if="
+                                    !chief &&
+                                    !party &&
+                                    game?.phase === 'results' &&
+                                    !game.targetReached
+                                "
+                                class="text-center font-bold"
+                                role="status"
+                            >
+                                {{
+                                    t('next_host', {
+                                        name:
+                                            connectedPlayers.find(
+                                                (player) =>
+                                                    player.id === room?.chiefId,
+                                            )?.name ?? t('chief'),
+                                    })
+                                }}
+                            </p>
                             <div
                                 v-if="
                                     chief &&
@@ -517,7 +613,7 @@ watch(chief, (value) => {
                     <DrawerTitle>{{ t('chat_label') }}</DrawerTitle>
                     <DrawerClose as-child
                         ><Button
-                            size="icon-sm"
+                            size="icon"
                             variant="outline"
                             :aria-label="ui.t('close')"
                             ><X /></Button
@@ -538,23 +634,7 @@ watch(chief, (value) => {
                 />
             </DrawerContent>
         </Drawer>
-        <template
-            v-if="
-                me &&
-                game &&
-                !editing &&
-                view === 'play' &&
-                game.phase !== 'results'
-            "
-            #footer
-        >
-            <BonusLaunch
-                :game="game"
-                :room="room"
-                :server-now="serverNow"
-                :connected="connected"
-                :closed="closed"
-            />
+        <template v-if="me && showHud" #footer>
             <div class="phone-bonus-footer">
                 <GamePlummoAvatar
                     :connected="connected"
@@ -562,6 +642,40 @@ watch(chief, (value) => {
                     :player="me"
                     class="phone-game-plummo"
                 />
+                <span class="controller-name truncate">{{ me.name }}</span>
+                <div v-if="game" class="phone-feedback">
+                    <BonusLaunch
+                        v-if="me"
+                        :player-id="me.id"
+                        :game="game"
+                        :room="room"
+                        :server-now="serverNow"
+                        :connected="connected"
+                        :closed="closed"
+                    />
+                    <PhonePointsFeedback
+                        v-if="
+                            game.type !== 'drawing' &&
+                            game.type !== 'connection'
+                        "
+                        :game="game"
+                        :connected="connected"
+                    />
+                    <BonusReception
+                        :game="game"
+                        :server-now="serverNow"
+                        :connected="connected"
+                        :recipient-id="me.id"
+                        phone
+                    />
+                </div>
+                <strong
+                    class="controller-score"
+                    :aria-label="me.score + ' ' + t('score')"
+                    ><Star aria-hidden="true" :size="22" />{{
+                        me.score
+                    }}</strong
+                >
             </div>
         </template>
     </ViewportShell>

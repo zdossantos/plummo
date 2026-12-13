@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import { Swords, Timer, Trophy } from '@lucide/vue';
+import { Hand, Swords, Timer, Trophy } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
@@ -17,6 +17,7 @@ const props = defineProps<{
 }>();
 const post = inject(postParty, undefined);
 const { t } = useTranslations('extras');
+const rooms = useTranslations('rooms');
 const fighters = computed(() =>
     props.duel.pair.flatMap((id) => props.players.filter((p) => p.id === id)),
 );
@@ -52,113 +53,187 @@ const send = (pick: number) =>
             <Swords />{{ t('duel.' + duel.kind)
             }}<span><Timer />{{ seconds }}</span>
         </header>
-        <p>{{ t('duel.' + duel.reason) }}</p>
-        <div class="faceoff" :class="{ crowd: fighters.length > 2 }">
-            <figure
-                v-for="(player, i) in fighters"
-                :key="player.id"
-                :class="{ won: duel.winners?.includes(player.id) }"
-            >
-                <PlummoAvatar
-                    :label="player.name"
-                    :color="player.color"
-                    :accessories="player.accessories"
-                    :motion="
-                        duel.winners?.includes(player.id) ? 'podium' : 'idle'
-                    "
-                    :motion-key="duel.stage"
-                />
-                <figcaption>{{ player.name }}</figcaption>
-                <strong v-if="i === 0">{{
-                    t(duel.twist === 'fusion' ? 'duel.plus' : 'duel.vs')
-                }}</strong>
-            </figure>
-        </div>
-        <p class="twist">{{ t('duel.' + duel.twist) }}</p>
-        <div class="prompt" aria-live="polite">
-            <template v-if="duel.stage === 'result'">
-                <b data-testid="duel-result"
-                    ><Trophy v-if="result" />{{ result || t('duel.none') }}</b
-                >
-                <p v-if="duel.solution !== undefined && !duel.go">
-                    {{
-                        t('duel.correct', {
-                            answer: duel.options?.[duel.solution] ?? '',
-                        })
-                    }}
-                </p>
-                <p v-if="duel.sequence">{{ duel.sequence.join(' · ') }}</p>
-            </template>
-            <template
-                v-else-if="duel.kind === 'bluff' && me?.id === duel.pair[0]"
-            >
-                <b>{{ t('duel.lie', { side: (duel.solution ?? 0) + 1 }) }}</b>
-            </template>
-            <template v-else-if="duel.stage === 'predict'">
-                <b v-if="duel.sequence">{{ duel.sequence.join(' · ') }}</b>
-                <p v-if="me && duel.eligible && !fighting">
-                    {{ t(duel.agentRole ? 'duel.secret' : 'duel.bet') }}
-                </p>
-                <p v-else>{{ t('duel.rules.' + duel.kind) }}</p>
-            </template>
-            <template v-else>
-                <b v-if="duel.go" :class="{ go }">{{
+        <template
+            v-if="
+                fighting &&
+                duel.stage === 'play' &&
+                duel.go &&
+                duel.mine === null
+            "
+        >
+            <h1>{{ rooms.t('duel_prompt') }}</h1>
+            <Button
+                class="buzz"
+                :class="{ go }"
+                aria-live="polite"
+                :disabled="busy || !seconds"
+                data-duel-choice="0"
+                @click="send(0)"
+                ><Hand />{{
                     t(go ? 'duel.go' : feint ? 'duel.fake' : 'duel.wait')
+                }}</Button
+            >
+            <p>{{ rooms.t('duel_warning') }}</p>
+        </template>
+        <template v-else>
+            <p>{{ t('duel.' + duel.reason) }}</p>
+            <div class="faceoff" :class="{ crowd: fighters.length > 2 }">
+                <figure
+                    v-for="(player, i) in fighters"
+                    :key="player.id"
+                    :class="{ won: duel.winners?.includes(player.id) }"
+                >
+                    <PlummoAvatar
+                        :label="player.name"
+                        :color="player.color"
+                        :accessories="player.accessories"
+                        :motion="
+                            duel.winners?.includes(player.id)
+                                ? 'podium'
+                                : 'idle'
+                        "
+                        :motion-key="duel.stage"
+                    />
+                    <figcaption>{{ player.name }}</figcaption>
+                    <strong v-if="i === 0">{{
+                        t(duel.twist === 'fusion' ? 'duel.plus' : 'duel.vs')
+                    }}</strong>
+                </figure>
+            </div>
+            <p class="twist">{{ t('duel.' + duel.twist) }}</p>
+            <div class="prompt" aria-live="polite">
+                <template v-if="duel.stage === 'result'">
+                    <b data-testid="duel-result"
+                        ><Trophy v-if="result" />{{
+                            result || t('duel.none')
+                        }}</b
+                    >
+                    <p v-if="!me && duel.solution !== undefined && !duel.go">
+                        {{
+                            t('duel.correct', {
+                                answer: duel.options?.[duel.solution] ?? '',
+                            })
+                        }}
+                    </p>
+                    <p v-if="!me && duel.sequence">
+                        {{ duel.sequence.join(' · ') }}
+                    </p>
+                </template>
+                <template
+                    v-else-if="duel.kind === 'bluff' && me?.id === duel.pair[0]"
+                >
+                    <b>{{
+                        t('duel.lie', { side: (duel.solution ?? 0) + 1 })
+                    }}</b>
+                </template>
+                <template v-else-if="duel.stage === 'predict'">
+                    <b v-if="!me && duel.sequence">{{
+                        duel.sequence.join(' · ')
+                    }}</b>
+                    <p v-if="me && duel.eligible && !fighting">
+                        {{ t(duel.agentRole ? 'duel.secret' : 'duel.bet') }}
+                    </p>
+                    <p v-else>{{ t('duel.rules.' + duel.kind) }}</p>
+                </template>
+                <template v-else>
+                    <b v-if="duel.go" :class="{ go }">{{
+                        t(go ? 'duel.go' : feint ? 'duel.fake' : 'duel.wait')
+                    }}</b>
+                    <b v-else-if="me">{{ rooms.t('mini_watch_screen') }}</b>
+                    <b v-else-if="duel.kind === 'math'">{{ duel.prompt }}</b>
+                    <b v-else-if="duel.kind === 'memory'">{{
+                        t('duel.position', { number: duel.prompt ?? '' })
+                    }}</b>
+                    <b v-else>{{ t('duel.rules.' + duel.kind) }}</b>
+                </template>
+            </div>
+            <template v-if="me && duel.eligible && duel.stage !== 'result'">
+                <b v-if="duel.mine !== null" data-testid="duel-saved">{{
+                    t('duel.saved')
                 }}</b>
-                <b v-else-if="duel.kind === 'math'">{{ duel.prompt }}</b>
-                <b v-else-if="duel.kind === 'memory'">{{
-                    t('duel.position', { number: duel.prompt ?? '' })
-                }}</b>
-                <b v-else>{{ t('duel.rules.' + duel.kind) }}</b>
+                <div
+                    v-else-if="!fighting && duel.stage === 'predict'"
+                    class="choices"
+                >
+                    <Button
+                        v-for="player in fighters"
+                        :key="player.id"
+                        :disabled="busy || !seconds"
+                        :data-rival="player.id"
+                        @click="send(player.id)"
+                        >{{ player.name }}</Button
+                    >
+                    <Button
+                        v-if="duel.twist === 'bank'"
+                        variant="outline"
+                        :disabled="busy || !seconds"
+                        @click="send(0)"
+                        >{{ t('duel.safe') }}</Button
+                    >
+                </div>
             </template>
-        </div>
-        <template v-if="me && duel.eligible && duel.stage !== 'result'">
-            <b v-if="duel.mine !== null" data-testid="duel-saved">{{
-                t('duel.saved')
-            }}</b>
             <div
-                v-else-if="!fighting && duel.stage === 'predict'"
+                v-if="
+                    duel.stage === 'play' &&
+                    (duel.kind !== 'bluff' || me?.id !== duel.pair[0])
+                "
                 class="choices"
             >
-                <Button
-                    v-for="player in fighters"
-                    :key="player.id"
-                    :disabled="busy || !seconds"
-                    :data-rival="player.id"
-                    @click="send(player.id)"
-                    >{{ player.name }}</Button
-                >
-                <Button
-                    v-if="duel.twist === 'bank'"
-                    variant="outline"
-                    :disabled="busy || !seconds"
-                    @click="send(0)"
-                    >{{ t('duel.safe') }}</Button
-                >
+                <template v-for="(label, i) in duel.options" :key="i">
+                    <Button
+                        v-if="fighting && duel.mine === null"
+                        :disabled="busy || !seconds"
+                        :data-duel-choice="i"
+                        @click="send(i)"
+                        >{{ duel.go ? t('duel.tap') : i + 1 }}</Button
+                    >
+                    <span v-else-if="!me && !duel.go"
+                        >{{ i + 1 }} · {{ label }}</span
+                    >
+                </template>
             </div>
         </template>
-        <div
-            v-if="
-                duel.stage === 'play' &&
-                (duel.kind !== 'bluff' || me?.id !== duel.pair[0])
-            "
-            class="choices"
-        >
-            <template v-for="(label, i) in duel.options" :key="i">
-                <Button
-                    v-if="fighting && duel.mine === null"
-                    :disabled="busy || !seconds"
-                    :data-duel-choice="i"
-                    @click="send(i)"
-                    >{{ duel.go ? t('duel.tap') : label }}</Button
-                >
-                <span v-else-if="!duel.go">{{ label }}</span>
-            </template>
-        </div>
     </div>
 </template>
 
 <style scoped>
+.arena:has(.buzz) {
+    background: none;
+    border: none;
+    box-shadow: none;
+    font:
+        500 17px/1.1 Fredoka,
+        sans-serif;
+}
+.arena:has(.buzz) h1 {
+    font-size: clamp(22px, 4dvh, 30px);
+}
+.arena .buzz {
+    display: flex;
+    flex-direction: column;
+    background: #ff92ba;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    width: min(78%, 36dvh);
+    height: auto;
+    flex: none;
+    margin: 12px auto;
+    font:
+        600 30px/1.1 Fredoka,
+        sans-serif;
+    color: #221333;
+    border: 3px solid #221333;
+    box-shadow:
+        inset 0 -8px #22133325,
+        0 6px #221333;
+}
+.arena .buzz svg {
+    height: min(7dvh, 50px);
+    width: min(7dvh, 50px);
+}
+.arena .buzz.go {
+    background: #80e7c4;
+}
 .arena {
     isolation: isolate;
     position: relative;

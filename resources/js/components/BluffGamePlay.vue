@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
 import AnswerTexture from '@/components/AnswerTexture.vue';
-import TextReader from '@/components/TextReader.vue';
-import PagedTextField from '@/components/PagedTextField.vue';
+
+import RoundTextField from '@/components/RoundTextField.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
@@ -28,6 +28,7 @@ const {
     pending,
     save,
     submitting,
+    submitBlocked,
     action,
     roundKey: key,
 } = useRoundDraft(props);
@@ -64,7 +65,13 @@ watch(
 const concealed = (index: number) =>
     has('curtain') && (props.phone ? !curtains.value.has(index) : true);
 async function vote(index: number) {
-    if (pending.value || props.busy || props.connected === false) return;
+    if (
+        revealed.value ||
+        pending.value ||
+        props.busy ||
+        props.connected === false
+    )
+        return;
     if (concealed(index)) {
         curtains.value.add(index);
         return;
@@ -98,14 +105,6 @@ const status = computed(() =>
                 ? 'answer_saved'
                 : 'bluff_vote',
 );
-const answerSections = computed(() =>
-    order.value
-        .filter(({ index }) => !concealed(index))
-        .map(({ choice, index }) => ({
-            label: String.fromCharCode(65 + index),
-            text: choice,
-        })),
-);
 </script>
 <template>
     <div
@@ -113,9 +112,8 @@ const answerSections = computed(() =>
         :class="{ 'bluff-phone': phone }"
         data-testid="bluff-play"
     >
-        <div class="bluff-question">
-            <h1 :class="{ 'text-summary': phone }">{{ question }}</h1>
-            <TextReader v-if="phone" :text="question" />
+        <div v-if="!phone" class="bluff-question">
+            <h1>{{ question }}</h1>
         </div>
         <template v-if="game.phase === 'writing'">
             <form
@@ -124,7 +122,7 @@ const answerSections = computed(() =>
                 @submit.prevent="save(true)"
             >
                 <label for="bluff-draft">{{ t('bluff_write') }}</label>
-                <PagedTextField
+                <RoundTextField
                     id="bluff-draft"
                     v-model="draft"
                     :maxlength="120"
@@ -136,18 +134,20 @@ const answerSections = computed(() =>
                         t(
                             failed
                                 ? 'phrase_save_error'
-                                : dirty
-                                  ? 'phrase_unsaved'
-                                  : 'phrase_saved',
+                                : pending
+                                  ? 'phrase_saving'
+                                  : dirty
+                                    ? 'phrase_unsaved'
+                                    : 'phrase_saved',
                         )
                     }}
                 </p>
                 <Button
                     type="submit"
-                    :disabled="
-                        busy || pending || connected === false || !draft.trim()
-                    "
-                    >{{ t('bluff_submit') }}</Button
+                    :disabled="submitBlocked || !draft.trim()"
+                    >{{
+                        t(submitting ? 'answer_sending' : 'bluff_submit')
+                    }}</Button
                 >
                 <Button
                     v-if="failed"
@@ -183,17 +183,13 @@ const answerSections = computed(() =>
             </div>
         </template>
         <template v-else>
-            <p class="bluff-directive" role="status">{{ t(status) }}</p>
-            <TextReader
-                v-if="phone && answerSections.length"
-                :key="game.round.number"
-                class="answer-reader"
-                text=""
-                force
-                :sections="answerSections"
-                :trigger-label="t('read_answers')"
-                :upside="has('alphabet')"
-            />
+            <p
+                v-if="!phone || status !== 'bluff_vote'"
+                class="bluff-directive"
+                role="status"
+            >
+                {{ t(status) }}
+            </p>
             <TransitionGroup
                 tag="div"
                 name="answer"
@@ -201,6 +197,7 @@ const answerSections = computed(() =>
                 :class="{
                     'controller-answers': phone,
                     'bluff-presentation': presenting,
+                    'voting-grid': phone && game.phase === 'voting',
                 }"
             >
                 <div
@@ -232,7 +229,8 @@ const answerSections = computed(() =>
                         :type="phone ? 'button' : undefined"
                         :disabled="
                             phone
-                                ? pending ||
+                                ? revealed ||
+                                  pending ||
                                   busy ||
                                   connected === false ||
                                   !game.me?.canVote ||
@@ -240,7 +238,6 @@ const answerSections = computed(() =>
                                   game.round.entries[index]!.own
                                 : undefined
                         "
-                        :aria-label="`${String.fromCharCode(65 + index)} : ${choice}`"
                         @click="phone && vote(index)"
                     >
                         <AnswerTexture :variant="index" />
@@ -250,7 +247,7 @@ const answerSections = computed(() =>
                             >{{ String.fromCharCode(65 + index) }}</span
                         >
                         <strong
-                            v-if="!phone || presenting"
+                            v-if="!phone"
                             class="bluff-choice-text"
                             :class="{
                                 invisible: concealed(index),

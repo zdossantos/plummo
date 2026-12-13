@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRoundDraft } from './useRoundDraft';
-import TextReader from '@/components/TextReader.vue';
-import PagedTextField from '@/components/PagedTextField.vue';
+
+import RoundTextField from '@/components/RoundTextField.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
@@ -24,6 +24,7 @@ const {
     pending,
     save,
     submitting,
+    submitBlocked,
     action: sendAction,
 } = useRoundDraft(props);
 const author = (id?: number) =>
@@ -34,16 +35,19 @@ const author = (id?: number) =>
         v-show="!['paused', 'resuming'].includes(game.phase)"
         class="phrase-scene"
     >
-        <h1 class="text-summary text-xl leading-tight lg:text-3xl">
+        <h1
+            v-if="!phone"
+            class="text-summary text-xl leading-tight lg:text-3xl"
+        >
             {{ game.round.prompt }}
         </h1>
-        <TextReader v-if="phone" :text="game.round.prompt" />
+
         <template v-if="game.phase === 'writing'">
             <form v-if="canWrite" @submit.prevent="save(true)">
                 <label for="phrase-suffix" class="font-bold">{{
                     t('phrase_suffix')
                 }}</label>
-                <PagedTextField
+                <RoundTextField
                     id="phrase-suffix"
                     v-model="draft"
                     :maxlength="150"
@@ -76,8 +80,10 @@ const author = (id?: number) =>
                 <Button
                     class="mt-2 w-full"
                     type="submit"
-                    :disabled="busy || pending || connected === false"
-                    >{{ t('phrase_submit') }}</Button
+                    :disabled="submitBlocked"
+                    >{{
+                        t(submitting ? 'answer_sending' : 'phrase_submit')
+                    }}</Button
                 >
             </form>
             <p v-else class="text-xl font-semibold" role="status">
@@ -94,14 +100,15 @@ const author = (id?: number) =>
         </template>
         <template v-else-if="game.phase === 'presenting'">
             <p class="text-sm font-semibold">{{ t('phrase_presenting') }}</p>
-            <blockquote
-                v-for="entry in game.round.entries"
-                :key="entry.id"
-                class="rounded-2xl bg-accent/30 p-3 text-xl font-bold"
+            <template v-if="!phone"
+                ><blockquote
+                    v-for="entry in game.round.entries"
+                    :key="entry.id"
+                    class="rounded-2xl bg-accent/30 p-3 text-xl font-bold"
+                >
+                    <span class="text-summary">{{ entry.text }}</span>
+                </blockquote></template
             >
-                <span class="text-summary">{{ entry.text }}</span
-                ><TextReader v-if="phone" :text="entry.text" />
-            </blockquote>
         </template>
         <template v-else>
             <h2 class="text-lg font-bold">
@@ -111,8 +118,9 @@ const author = (id?: number) =>
             </h2>
             <div class="game-choices">
                 <article
-                    v-for="entry in game.round.entries"
+                    v-for="(entry, index) in game.round.entries"
                     :key="entry.id"
+                    :data-color="index % 8"
                     class="game-choice"
                     :class="{
                         chosen: game.me?.choice === entry.id,
@@ -136,7 +144,9 @@ const author = (id?: number) =>
                         "
                         @click="sendAction('vote', { choice: entry.id })"
                     >
-                        <span class="text-summary">{{ entry.text }}</span
+                        <span class="choice-letter">{{
+                            String.fromCharCode(65 + index)
+                        }}</span
                         ><small v-if="entry.id === game.me?.ownEntry">{{
                             t('phrase_own')
                         }}</small>
@@ -146,8 +156,12 @@ const author = (id?: number) =>
                         :data-testid="'phrase-entry-' + entry.id"
                         class="choice-face"
                     >
-                        <span class="text-summary">{{ entry.text }}</span>
-
+                        <span class="choice-letter">{{
+                            String.fromCharCode(65 + index)
+                        }}</span
+                        ><span v-if="!phone" class="text-summary">{{
+                            entry.text
+                        }}</span>
                         <div
                             v-if="entry.author !== undefined"
                             class="flex items-center gap-1"
@@ -173,7 +187,6 @@ const author = (id?: number) =>
                             </div>
                         </div>
                     </div>
-                    <TextReader v-if="phone" :text="entry.text" />
                 </article>
             </div>
             <p

@@ -31,7 +31,15 @@ export function useRoundDraft(props: WritingProps, delay = 300) {
     const dirty = ref(false);
     const pending = ref(false);
     const failed = ref(false);
-    const submitting = ref(false);
+    const sending = ref(false);
+    const queued = ref(false);
+    const submitting = computed(() => sending.value || queued.value);
+    const submitBlocked = computed(
+        () =>
+            submitting.value ||
+            props.connected === false ||
+            (props.busy && !pending.value),
+    );
     const canWrite = computed(
         () =>
             props.phone &&
@@ -65,12 +73,22 @@ export function useRoundDraft(props: WritingProps, delay = 300) {
     }
 
     async function save(submit = false, skip = false) {
+        if (
+            submit &&
+            !explicit.value &&
+            pending.value &&
+            canWrite.value &&
+            !submitBlocked.value
+        ) {
+            queued.value = true;
+            return;
+        }
         if (!available.value || (explicit.value && !submit)) return;
         const local = draft.value;
         const text = skip ? '' : local;
         const key = roundKey.value;
         pending.value = true;
-        submitting.value = submit;
+        sending.value = submit;
         failed.value = false;
         try {
             const saved =
@@ -84,10 +102,19 @@ export function useRoundDraft(props: WritingProps, delay = 300) {
             failed.value = !saved;
         } finally {
             pending.value = false;
-            submitting.value = false;
+            sending.value = false;
         }
     }
 
+    // A tap during autosave belongs only to this writing phase and round.
+    watch([roundKey, canWrite, () => props.connected], () => {
+        queued.value = false;
+    });
+    watch(pending, (saving) => {
+        if (saving || !queued.value) return;
+        queued.value = false;
+        if (available.value) void save(true);
+    });
     watch(roundKey, () => {
         draft.value = props.game.me?.draft ?? '';
         dirty.value = false;
@@ -120,6 +147,7 @@ export function useRoundDraft(props: WritingProps, delay = 300) {
         pending,
         save,
         submitting,
+        submitBlocked,
         explicit,
         action,
         roundKey,

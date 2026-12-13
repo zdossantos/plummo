@@ -15,7 +15,7 @@ final class ConnectionGame
     public function prepare(array &$state, string $mode, array $participants): array
     {
         if (empty($state['prompts'])) {
-            $state['prompts'] = range(1, 30);
+            $state['prompts'] = range(1, 100);
             shuffle($state['prompts']);
         }
         if ($mode === 'mixed') {
@@ -74,6 +74,23 @@ final class ConnectionGame
             'football', 'soccer' => 'foot',
             default => $base,
         };
+    }
+
+    /**
+     * @param  array<int,string>  $texts
+     * @param  list<list<int>>  $teams
+     * @return list<int>
+     */
+    public function matches(int $id, array $texts, array $teams): array
+    {
+        $key = $this->key($texts[$id] ?? '');
+        if ($key === '') {
+            return [];
+        }
+
+        $peers = $teams === [] ? array_keys($texts) : (array_find($teams, fn ($team) => in_array($id, $team, true)) ?? []);
+
+        return array_values(array_filter($peers, fn ($peer) => $peer !== $id && $this->key($texts[$peer] ?? '') === $key));
     }
 
     /** @param array<int,string> $texts

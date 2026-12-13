@@ -121,6 +121,7 @@ test('Express presenter recovers from missing audio and respects reduced motion 
     await sound.click();
     await expect(sound).toHaveAttribute('aria-pressed', 'true');
     await Promise.all([tv.waitForResponse('**/screen-presence'), party.sync()]);
+    await chief.locator('[data-lobby-options]').click();
     await chief.getByTestId('party-open').click();
     await chief.getByRole('button', { name: 'Express', exact: true }).click();
     const missing = tv.waitForResponse('**/audio/presenter/fr/FR021.mp3');
@@ -194,6 +195,10 @@ test('A shared wrong quiz answer gets a specific reaction once on TV', async ({
         if (r.url().endsWith('/FR465.mp3')) requests.push(r.url());
     });
     await expect(tv.getByText(/^Question [0-9]+$/).first()).toBeVisible();
+    const tvAnswer = await tv
+        .locator('.game-choice')
+        .filter({ has: tv.locator('.text-summary', { hasText: /^B$/ }) })
+        .getAttribute('data-answer');
     await Promise.all(
         phones.map(async (phone) => {
             const answer = phone.waitForResponse(
@@ -202,10 +207,7 @@ test('A shared wrong quiz answer gets a specific reaction once on TV', async ({
                     r.request().method() === 'POST',
             );
             await phone
-                .locator('.choice-face')
-                .filter({
-                    has: phone.locator('.text-summary', { hasText: /^B$/ }),
-                })
+                .locator('[data-answer="' + tvAnswer + '"] .choice-face')
                 .click();
             expect((await answer).ok()).toBe(true);
         }),
@@ -260,6 +262,7 @@ test('two phones trigger a French laugh on TV and mute cuts it short', async ({
         .toBe(true);
     await Promise.all(
         phones.slice(0, 2).map(async (p) => {
+            await p.locator('.command-trigger').click();
             await p.locator('.message-shortcut').click();
             const button = p.getByRole('button', { name: '😂', exact: true });
             await button.click();
