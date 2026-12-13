@@ -30,7 +30,7 @@ it('opens the screen on desktop and offers joining without scrolling', function 
     $page = visit('/', ['viewport' => ['width' => 1920, 'height' => 1080]])->withLocale('en-US')->assertSee('Everyone plays.');
     $room = Room::latest('id')->firstOrFail();
     try {
-        $page->assertVisible('[data-testid="join-room"]')->assertVisible('.paper canvas')->screenshot(filename: 'home-desktop');
+        $page->assertVisible('[data-testid="join-room"]')->assertVisible('.paper-stage canvas')->screenshot(filename: 'home-desktop');
         $page->click('[data-testid="join-room"]')->assertVisible('#room-code');
         expect($page->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'))->toBeTrue();
         $page->screenshot(filename: 'home-desktop-join')->assertNoJavaScriptErrors();

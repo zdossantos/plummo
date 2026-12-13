@@ -271,6 +271,23 @@ try {
     await page.waitForSelector('canvas[data-props]', { state: 'hidden' });
     await page.evaluate(() => window.showProps([]));
     await page.waitForSelector('.bonus-impact', { state: 'detached' });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.evaluate(() =>
+        window.showProps([{ kind: 'bolt', id: 'fallback', actorId: 1 }]),
+    );
+    await page
+        .locator('canvas[data-props="fallback"]')
+        .evaluate((canvas) =>
+            canvas
+                .getContext('webgl2')
+                .getExtension('WEBGL_lose_context')
+                .loseContext(),
+        );
+    await page.locator('.vfx-lightning').waitFor();
+    assert.ok(
+        (await page.locator('.vfx-lightning').boundingBox()).height > 600,
+    );
     assert.deepEqual(errors, []);
     console.log(
         `${kinds.length} sons décodés et crédités, ${cases.length} scènes 3D et ${scenes} scènes Vue vérifiées (réactions, deux formats et mouvement réduit).`,

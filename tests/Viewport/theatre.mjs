@@ -76,7 +76,7 @@ export async function theatre(page, css, js, cache, games) {
         const qr = page.locator('.screen-join img');
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
-        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await page.waitForSelector('.paper-stage canvas', { timeout: 15000 });
         const before = await qr.boundingBox();
         await capture(lang + '-3d');
         await toggle.click();
@@ -84,7 +84,7 @@ export async function theatre(page, css, js, cache, games) {
         assert.equal((await qr.boundingBox()).width, before.width);
         await capture(lang + '-2d');
         await toggle.click();
-        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await page.waitForSelector('.paper-stage canvas', { timeout: 15000 });
         const sound = page.locator('.sound-controls button');
         assert.equal(await sound.getAttribute('aria-pressed'), 'false');
         if (lang === 'fr') {
@@ -612,7 +612,7 @@ export async function theatre(page, css, js, cache, games) {
         await page.locator('.paper-error').waitFor();
         assert.equal(await page.locator('.paper-stage').count(), 0);
         await toggle.click();
-        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await page.waitForSelector('.paper-stage canvas', { timeout: 15000 });
         await toggle.click();
         assert.equal(await page.locator('.paper-stage').count(), 0);
     }
