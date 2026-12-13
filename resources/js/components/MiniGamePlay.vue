@@ -81,6 +81,7 @@ const {
     submitting,
     explicit,
 } = useRoundDraft(props);
+const length = computed(() => Array.from(draft.value).length);
 const responders = (index: number) =>
     props.room.players.filter(
         (player) => props.game.round.answers?.[player.id] === index,
@@ -164,7 +165,8 @@ const showChoices = computed(
                     type="text"
                     enterkeyhint="send"
                     autocomplete="off"
-                    maxlength="32"
+                    aria-describedby="connection-count"
+                    :aria-invalid="length > 32"
                     :disabled="connected === false || submitting"
                     @input="input"
                 />
@@ -177,8 +179,21 @@ const showChoices = computed(
                     @input="input"
                 />
                 <p
-                    v-if="!explicit || draft.trim() || connection"
-                    :class="{ invisible: connection && !draft.trim() }"
+                    v-if="connection"
+                    id="connection-count"
+                    class="flex justify-between gap-1 text-sm tabular-nums"
+                >
+                    <span role="status">{{
+                        length > 32
+                            ? t('connection_too_long')
+                            : draft.trim()
+                              ? t('connection_private')
+                              : ''
+                    }}</span>
+                    <b class="ml-auto">{{ length }}/32</b>
+                </p>
+                <p
+                    v-else-if="!explicit || draft.trim()"
                     class="text-sm"
                     role="status"
                 >
@@ -208,10 +223,17 @@ const showChoices = computed(
                         busy ||
                         pending ||
                         connected === false ||
-                        (explicit && !draft.trim())
+                        (explicit && !draft.trim()) ||
+                        (connection && length > 32)
                     "
                     >{{
-                        t(explicit ? 'confession_publish' : 'phrase_submit')
+                        t(
+                            connection
+                                ? 'connection_send'
+                                : explicit
+                                  ? 'confession_publish'
+                                  : 'phrase_submit',
+                        )
                     }}</Button
                 >
                 <Button
@@ -223,6 +245,24 @@ const showChoices = computed(
                     >{{ t('confession_pass') }}</Button
                 >
             </form>
+            <div
+                v-else-if="phone && connection && game.me?.submitted"
+                class="mini-watching"
+                role="status"
+            >
+                <p class="text-sm">
+                    {{
+                        t(
+                            game.me.draft
+                                ? 'connection_sent'
+                                : 'connection_passed',
+                        )
+                    }}
+                </p>
+                <strong class="wrap-anywhere text-primary">{{
+                    game.me.draft
+                }}</strong>
+            </div>
             <div v-else-if="!connection || phone" class="mini-watching">
                 <PlummoAvatar
                     color="honey"
@@ -370,7 +410,11 @@ const showChoices = computed(
             <p v-if="phone && game.me?.answered && !revealed" role="status">
                 {{ t('answer_saved') }}
             </p>
-            <p v-if="phone && revealed" class="font-black" role="status">
+            <p
+                v-if="phone && revealed && !connection"
+                class="font-black"
+                role="status"
+            >
                 {{ t('round_points', { count: game.me?.points ?? 0 }) }}
             </p>
         </template>

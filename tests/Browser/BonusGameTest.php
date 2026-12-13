@@ -53,14 +53,27 @@ it('launches a collective bonus in one click while phone and screen stay inside 
             expect($page->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'))->toBeTrue();
             $page->assertNoJavaScriptErrors();
         }
-        $first->click('.bonus-info')->assertPresent('.bonus-tooltip');
+        $first->click('.bonus-info')->assertVisible('.bonus-guide')->click('[data-slot=drawer-content] button:has-text("Close")');
         $first->page()->setViewportSize(390, 360);
         $first->page()->evaluate('() => new Promise(resolve => setTimeout(resolve, 200))');
         $first->assertVisible('.bonus-object');
         expect($first->page()->evaluate('() => { const r = document.querySelector(".bonus-object").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }'))->toBeTrue();
         $first->page()->setViewportSize(390, 664);
         $screen->assertSee('Quiz · Question 1 / 5');
-        $screen->page()->evaluate('() => { window.bonusNotes = 0; const original = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function(...args) { if (!this.loop) window.bonusNotes++; return original.apply(this, args); }; }');
+        // The playlist also starts non-looping sources. Count only the bolt sample.
+        $screen->page()->evaluate(<<<'JS'
+            async () => {
+                const audio = new OfflineAudioContext(1, 1, 44100);
+                const response = await fetch('/audio/sfx/scenes/bolt.mp3');
+                const bolt = await audio.decodeAudioData(await response.arrayBuffer());
+                window.bonusNotes = 0;
+                const start = AudioBufferSourceNode.prototype.start;
+                AudioBufferSourceNode.prototype.start = function (...args) {
+                    if (Math.abs(this.buffer?.duration - bolt.duration) < 0.001) window.bonusNotes++;
+                    return start.apply(this, args);
+                };
+            }
+            JS);
         $screen->click('.sound-controls button')->assertAttribute('.sound-controls button', 'aria-pressed', 'true');
         $screen->page()->evaluate('() => { window.launchIds = new Set(); new MutationObserver(() => document.querySelectorAll("[data-testid=bonus-launch]").forEach(item => window.launchIds.add(item.dataset.launchId))).observe(document.body, {subtree:true,childList:true}); }');
         $first->click('.bonus-object')->assertMissing('.bonus-object');

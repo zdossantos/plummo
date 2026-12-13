@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { UsersRound } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import PagedList from '@/components/PagedList.vue';
 import RoomDrawer from '@/components/RoomDrawer.vue';
@@ -55,11 +56,11 @@ const count = computed(
                 '--ready': (100 * count) / expected.length + '%',
             }"
             @click="open = true"
-            >{{
-                me.id === chiefId && missing.length === 1
+            ><UsersRound aria-hidden="true" /><span class="truncate">{{
+                (me.id === chiefId || me.ready) && missing.length === 1
                     ? t('waiting_for', { name: missing[0].name })
                     : t('ready_count', { count, total: expected.length })
-            }}</Button
+            }}</span></Button
         >
     </div>
     <RoomDrawer

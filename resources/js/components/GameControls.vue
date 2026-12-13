@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import {
     Gamepad2,
+    LockKeyhole,
     SlidersHorizontal,
     Trophy,
     MessageCircle,
@@ -44,11 +45,13 @@ function choose(next: string) {
             v-if="chatEnabled !== false"
             variant="outline"
             class="message-shortcut"
-            :class="{ 'draft-only': !chat }"
-            :aria-label="rooms.t(chat ? 'chat_label' : 'chat_draft_only')"
+            :disabled="!chat"
+            :aria-label="rooms.t(chat ? 'chat_label' : 'chat_unavailable')"
             :title="!chat ? rooms.t('chat_unavailable') : undefined"
             @click="choose('chat')"
-            ><MessageCircle /><span>{{ t('chat') }}</span></Button
+            ><MessageCircle v-if="chat" /><LockKeyhole v-else /><span>{{
+                t('chat')
+            }}</span></Button
         >
         <RoomDrawer
             v-model:open="open"

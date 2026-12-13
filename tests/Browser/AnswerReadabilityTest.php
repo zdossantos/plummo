@@ -30,7 +30,7 @@ it('uses the available answer height for long text and keeps the TV question pro
         $page->assertSee($question)->assertMissing('.page-controls');
         if ($phone) {
             $page->assertVisible('.game-choice[data-answer="0"] .choice-letter')->assertPresent('.text-reader-trigger');
-            expect($page->page()->evaluate('() => Array.from(document.querySelectorAll(".controller-answers .choice-face > .text-summary")).every(e => getComputedStyle(e).display === "none")'))->toBeTrue();
+            expect($page->page()->evaluate('() => Array.from(document.querySelectorAll(".controller-answers .choice-face > .text-summary")).filter(e => e.getBoundingClientRect().height > 0).length === 4'))->toBeTrue();
             $page->click('.answer-reader')->assertSee($answer)->click('Close');
         } else {
             $page->assertSee($answer);

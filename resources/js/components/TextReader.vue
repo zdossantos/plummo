@@ -18,6 +18,7 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<{
     text: string;
     label?: string;
+    notice?: string;
     triggerLabel?: string;
     force?: boolean;
     upside?: boolean;
@@ -88,7 +89,8 @@ const reader = ref<HTMLElement>();
 const { width, height } = useElementSize(reader);
 const parts = computed(() => {
     const element = reader.value;
-    if (!element || !width.value || !height.value) return [sourceText.value];
+    if (props.sectionLabels || !element || !width.value || !height.value)
+        return [sourceText.value];
     // Measure browser word wrapping with the reader's actual typography.
     const probe = element.cloneNode(false) as HTMLElement;
     Object.assign(probe.style, {
@@ -114,23 +116,9 @@ const parts = computed(() => {
             while (low <= high) {
                 const length = Math.floor((low + high) / 2);
                 probe.replaceChildren();
-                if (props.sectionLabels) {
-                    for (const run of rulesTextRuns(
-                        sourceText.value,
-                        offset,
-                        length,
-                    )) {
-                        const node = document.createElement(
-                            run.bold ? 'strong' : 'span',
-                        );
-                        node.textContent = run.text;
-                        probe.append(node);
-                    }
-                } else {
-                    probe.textContent = characters
-                        .slice(offset, offset + length)
-                        .join('');
-                }
+                probe.textContent = characters
+                    .slice(offset, offset + length)
+                    .join('');
                 if (probe.getBoundingClientRect().height <= height.value) {
                     fits = length;
                     low = length + 1;
@@ -154,11 +142,7 @@ const parts = computed(() => {
     return pages;
 });
 const formatted = computed(() =>
-    rulesTextRuns(
-        sourceText.value,
-        Array.from(parts.value.slice(0, page.value).join('')).length,
-        Array.from(parts.value[page.value] ?? '').length,
-    ),
+    rulesTextRuns(sourceText.value, 0, Array.from(sourceText.value).length),
 );
 watch(parts, () => {
     page.value = Math.min(page.value, parts.value.length - 1);
@@ -191,6 +175,7 @@ watch(parts, () => {
             <DrawerDescription class="sr-only">{{
                 t('read')
             }}</DrawerDescription>
+            <p v-if="notice" class="text-sm font-bold">{{ notice }}</p>
             <TabsRoot v-model="selected" class="reader-content">
                 <TabsList
                     v-if="sections"
@@ -207,8 +192,10 @@ watch(parts, () => {
                 </TabsList>
                 <component
                     :is="sections ? TabsContent : 'div'"
+                    :key="selected"
                     :value="sections ? selected : undefined"
                     class="reader-page"
+                    :class="{ 'rules-section': sectionLabels }"
                 >
                     <p
                         ref="reader"
@@ -230,7 +217,11 @@ watch(parts, () => {
                         </template>
                         <template v-else>{{ parts[page] }}</template>
                     </p>
-                    <PageControls v-model="page" :total="parts.length" />
+                    <PageControls
+                        v-if="!sectionLabels"
+                        v-model="page"
+                        :total="parts.length"
+                    />
                 </component>
             </TabsRoot>
             <DrawerClose as-child
@@ -241,3 +232,14 @@ watch(parts, () => {
         </DrawerContent>
     </Drawer>
 </template>
+
+<style scoped>
+.rules-section {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.rules-section > .rules-reader {
+    flex: none;
+    font-size: clamp(16px, 2.4vw, 22px);
+}
+</style>

@@ -147,6 +147,10 @@ export function useRoom(
                     error.value =
                         Object.values(errors.value).flat()[0] ??
                         t('room_error');
+                } else if (status === 409 && action === 'ready') {
+                    error.value = t('setup_changed');
+                } else if (status === 409 && action === 'bonuses') {
+                    error.value = t('bonus_missed');
                 } else if (status === 404 || status === 410) {
                     closed.value = true;
                     error.value = t(

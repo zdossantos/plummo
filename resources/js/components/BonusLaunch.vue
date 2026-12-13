@@ -103,7 +103,7 @@ function actor(id: number) {
             <span class="bonus-launch-caption"
                 ><small
                     v-if="
-                        event.actorId !== playerId ||
+                        (screen && event.actorId !== playerId) ||
                         event.reaction ||
                         event.kind === 'soap'
                     "
@@ -122,8 +122,13 @@ function actor(id: number) {
                             : t(
                                   event.actorId === playerId
                                       ? 'bonus_sent_by_you'
-                                      : 'bonus_launched',
+                                      : screen
+                                        ? 'bonus_launched'
+                                        : 'bonus_actor_launch',
                                   {
+                                      actor:
+                                          actor(event.actorId)?.name ??
+                                          'Plummo',
                                       name: t('bonus_' + event.kind),
                                   },
                               )

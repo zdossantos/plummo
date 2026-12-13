@@ -30,8 +30,9 @@ watch(customizing, async (active) => {
 });
 
 function advance() {
-    if (customizing.value) submit();
-    else if (name.value.trim()) customizing.value = true;
+    if (props.busy || !name.value.trim()) return;
+    if (customizing.value || !props.editing) submit();
+    else customizing.value = true;
 }
 function submit() {
     emit('submit', {
@@ -74,11 +75,9 @@ function submit() {
         />
         <Button
             v-if="!editing && !customizing"
-            type="button"
-            variant="outline"
+            type="submit"
             :disabled="busy || !name.trim()"
-            @click="submit"
-            >{{ t('enter') }}</Button
+            >{{ t(busy ? 'joining' : 'enter') }}</Button
         >
         <div class="profile-actions flex gap-2">
             <Button
@@ -97,19 +96,23 @@ function submit() {
                 >{{ t('cancel') }}</Button
             >
             <Button
+                v-if="!customizing"
+                type="button"
+                class="style-choice flex-1"
+                variant="outline"
+                :disabled="busy || !name.trim()"
+                @click="customizing = true"
+            >
+                <span>{{ ui.t('continue') }}</span> · {{ t('profile_style') }}
+            </Button>
+            <Button
+                v-else
                 type="submit"
                 class="flex-1"
                 :disabled="busy || !name.trim()"
-                >{{
-                    !customizing
-                        ? ui.t('continue')
-                        : busy
-                          ? t('joining')
-                          : editing
-                            ? t('save')
-                            : t('enter')
-                }}</Button
             >
+                {{ busy ? t('joining') : editing ? t('save') : t('enter') }}
+            </Button>
         </div>
         <Link
             v-if="!editing && !customizing"
@@ -119,3 +122,13 @@ function submit() {
         >
     </form>
 </template>
+
+<style scoped>
+.profile-actions .style-choice {
+    white-space: normal;
+    height: auto;
+    line-height: 1.15;
+    gap: 0.3em;
+    padding-inline: 8px;
+}
+</style>

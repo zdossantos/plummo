@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { X } from '@lucide/vue';
+import { Dice5, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import PageControls from '@/components/PageControls.vue';
@@ -20,6 +20,7 @@ const props = defineProps<{ catalog: Catalog }>();
 const color = defineModel<string>('color', { required: true });
 const accessories = defineModel<string[]>('accessories', { required: true });
 const { t } = useTranslations('plummo');
+const rooms = useTranslations('rooms');
 const ui = useTranslations('interface');
 const desktop = useMediaQuery('(min-width: 768px)');
 const slots = computed(
@@ -129,7 +130,13 @@ function worn(slot: string) {
                                     .slice(page * 4, page * 4 + 4)"
                                 :key="item.id"
                                 type="button"
-                                :aria-label="t('items.' + item.id)"
+                                :aria-label="
+                                    accessories.includes(item.id)
+                                        ? t('remove') +
+                                          ' ' +
+                                          t('items.' + item.id)
+                                        : t('items.' + item.id)
+                                "
                                 :aria-pressed="accessories.includes(item.id)"
                                 @click="select(item.id)"
                             >
@@ -139,7 +146,7 @@ function worn(slot: string) {
                                 />
                                 <span>{{ t('items.' + item.id) }}</span
                                 ><small v-if="accessories.includes(item.id)">{{
-                                    ui.t('selected')
+                                    t('remove')
                                 }}</small>
                             </button>
                         </div>
@@ -153,18 +160,11 @@ function worn(slot: string) {
                                 )
                             "
                         />
-                        <button
-                            type="button"
-                            class="game-action"
-                            :disabled="!worn(slot)"
-                            @click="
-                                accessories = accessories.filter(
-                                    (id) => id !== worn(slot)?.id,
-                                )
-                            "
+                        <DrawerClose as-child
+                            ><button type="button" class="game-action">
+                                {{ rooms.t('style_done') }}
+                            </button></DrawerClose
                         >
-                            {{ t('remove') }}
-                        </button>
                     </DrawerContent>
                 </Drawer>
             </div>
@@ -173,7 +173,8 @@ function worn(slot: string) {
                 class="game-action random-action"
                 @click="randomize"
             >
-                ⚄ {{ t('random') }}
+                <Dice5 aria-hidden="true" class="inline size-5" />
+                {{ t('random') }}
             </button>
         </div>
         <PlummoAvatar
@@ -184,3 +185,19 @@ function worn(slot: string) {
         />
     </div>
 </template>
+
+<style scoped>
+.color-palette {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+}
+.color-palette button {
+    width: min(100%, 36px);
+    height: auto;
+    aspect-ratio: 1;
+}
+.color-palette button[aria-pressed='true'] {
+    outline-offset: 1px;
+}
+</style>

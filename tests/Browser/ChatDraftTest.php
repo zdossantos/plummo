@@ -2,7 +2,7 @@
 
 use App\Models\Pack;
 
-it('keeps the message drawer and draft through new game actions until a successful send', function () {
+it('closes the drawer but keeps the draft through new game actions until a successful send', function () {
     $room = openRoom();
     $pack = Pack::findOrFail(quizPack());
     $tag = $pack->tags()->sole();
@@ -20,16 +20,13 @@ it('keeps the message drawer and draft through new game actions until a successf
         confirmReadyPhone($phone, $room)->assertEnabled('button:has-text("Start quiz")');
         $phone->page()->locator('button:has-text("Start quiz")')->click(['noWaitAfter' => true]);
         $phone->assertSee('Quiz · Question 1 / 5');
-        $phone->assertVisible('.chat-drawer')->assertValue('chat-message', 'Un brouillon');
-        $phone->assertDisabled('.chat-drawer button[type="submit"]');
-        $phone->fill('chat-message', 'Un brouillon poursuivi');
+        $phone->assertMissing('.chat-drawer')->assertDisabled('.message-shortcut');
         $phone->page()->locator('.game-choice[data-answer="0"] > button:first-child')->click(['noWaitAfter' => true]);
         $phone->assertSee('Quiz · Question 2 / 5');
-        $phone->assertVisible('.chat-drawer')->assertValue('chat-message', 'Un brouillon poursuivi');
-        $phone->assertDisabled('.chat-drawer button[type="submit"]');
-
+        $phone->assertMissing('.chat-drawer')->assertDisabled('.message-shortcut');
         $phone->page()->locator('button[aria-label="Pause game"]')->click(['noWaitAfter' => true]);
-        $phone->assertSee('Game paused');
+        $phone->assertSee('Game paused')->click('.message-shortcut')->assertValue('chat-message', 'Un brouillon');
+        $phone->fill('chat-message', 'Un brouillon poursuivi');
         $phone->page()->locator('button:has-text("Send message")')->click(['noWaitAfter' => true]);
         $phone->assertValue('chat-message', '');
         expect($room->players()->sole()->chat_message)->toBe('Un brouillon poursuivi');

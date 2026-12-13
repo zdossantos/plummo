@@ -45,6 +45,12 @@ const playerContext = computed(() => ({
     busy: props.busy,
     connected: props.connected,
 }));
+const artistName = computed(() => {
+    const { game, room } = props;
+    if (game.type !== 'drawing') return '';
+    return room.players.find((player) => player.id === game.round.artistId)
+        ?.name;
+});
 const roundLabel = computed(() => {
     const { type } = props.game;
     if (type === 'mini_games') return 'mini_round';
@@ -139,11 +145,28 @@ const ranking = computed(() => {
 function stopGame() {
     if (window.confirm(t('confirm_stop'))) emit('control', 'stop');
 }
+function letter(index: number) {
+    return String.fromCharCode(65 + index);
+}
+const quizStatus = computed(() => {
+    const { type, me, round } = props.game;
+    if (type !== 'quiz' && type !== 'blind_test') return '';
+    if (round.correct === null)
+        return me?.choice != null
+            ? t('quiz_sent', { letter: letter(me.choice) })
+            : '';
+    const correct = letter(round.correct);
+    if (!me?.eligible && !me?.answered) return t('quiz_solution', { correct });
+    if (me.choice === null) return t('quiz_missed', { correct });
+    if (me.choice === round.correct)
+        return t('quiz_success', { correct, count: me.points ?? 0 });
+    return t('quiz_wrong', { choice: letter(me.choice), correct });
+});
 const answerSections = computed(() =>
     choices.value
         .filter(({ index }) => !concealed(index))
         .map(({ choice, index }) => ({
-            label: String.fromCharCode(65 + index),
+            label: letter(index),
             text: choiceText(choice),
         })),
 );
@@ -161,6 +184,7 @@ const answerSections = computed(() =>
     >
         <BonusEffects
             v-if="phone || game.type !== 'drawing'"
+            :dock="phone && game.phase !== 'results'"
             :effects="effects"
             :room="room"
             :now="serverNow"
@@ -170,6 +194,14 @@ const answerSections = computed(() =>
         >
             <p v-if="game.type === 'chain' && game.phase === 'reveal'">
                 {{ t('chain_name') }}
+            </p>
+            <p
+                v-else-if="
+                    phone && game.type === 'drawing' && game.phase !== 'results'
+                "
+            >
+                {{ t('drawing_turn_number', { number: game.round.number }) }} ·
+                {{ artistName }}
             </p>
             <p v-else>
                 {{
@@ -243,6 +275,21 @@ const answerSections = computed(() =>
             :game="game"
             v-bind="playerContext"
             :send="sendPhrase"
+        />
+        <MiniGamePlay
+            v-show="game.phase !== 'paused' && game.phase !== 'resuming'"
+            v-if="
+                game.phase !== 'results' &&
+                (game.type === 'mini_games' ||
+                    game.type === 'confession' ||
+                    game.type === 'connection')
+            "
+            :key="game.me?.authorNumber ?? undefined"
+            :game="game"
+            v-bind="playerContext"
+            :server-now="serverNow"
+            :send="sendMini"
+            @answer="emit('answer', $event)"
         />
         <h1
             v-if="game.phase === 'paused'"
@@ -321,6 +368,7 @@ const answerSections = computed(() =>
             :game="game"
             v-bind="playerContext"
             :server-now="serverNow"
+            :seconds="timerValue"
             :send="sendDrawing"
         />
         <SocialGamePlay
@@ -351,18 +399,6 @@ const answerSections = computed(() =>
             :send="sendTribunal"
             :seconds="timerValue"
         />
-        <MiniGamePlay
-            v-else-if="
-                game.type === 'mini_games' ||
-                game.type === 'confession' ||
-                game.type === 'connection'
-            "
-            :game="game"
-            v-bind="playerContext"
-            :server-now="serverNow"
-            :send="sendMini"
-            @answer="emit('answer', $event)"
-        />
         <template
             v-else-if="game.type === 'quiz' || game.type === 'blind_test'"
         >
@@ -376,7 +412,14 @@ const answerSections = computed(() =>
                 {{ t('next_round_wait') }}
             </p>
             <TextReader
-                v-if="phone && answerSections.length"
+                v-if="
+                    phone &&
+                    answerSections.length &&
+                    (choices.length > 4 ||
+                        answerSections.some(
+                            (section) => section.text.length > 18,
+                        ))
+                "
                 :key="game.round.number"
                 class="answer-reader"
                 text=""
@@ -414,6 +457,7 @@ const answerSections = computed(() =>
                     <button
                         v-if="phone"
                         class="choice-face"
+                        :aria-pressed="game.me?.choice === index"
                         type="button"
                         :disabled="
                             busy ||
@@ -432,11 +476,23 @@ const answerSections = computed(() =>
                         >
                         <AnswerTexture :variant="index % 8" />
                         <span
+                            v-if="revealed && game.round.correct === index"
+                            class="answer-mark"
+                            aria-hidden="true"
+                            >✓</span
+                        >
+                        <span
+                            v-else-if="revealed && game.me?.choice === index"
+                            class="answer-mark"
+                            aria-hidden="true"
+                            >×</span
+                        >
+                        <span
                             class="choice-letter"
                             :class="{
                                 'answer-upside': hasEffect('alphabet'),
                             }"
-                            >{{ String.fromCharCode(65 + index) }}</span
+                            >{{ letter(index) }}</span
                         ><span
                             class="text-summary"
                             :class="{
@@ -461,7 +517,7 @@ const answerSections = computed(() =>
                             :class="{
                                 'answer-upside': hasEffect('alphabet'),
                             }"
-                            >{{ String.fromCharCode(65 + index) }}</span
+                            >{{ letter(index) }}</span
                         ><span
                             class="text-summary"
                             :class="{ 'answer-upside': hasEffect('alphabet') }"
@@ -469,7 +525,7 @@ const answerSections = computed(() =>
                         >
                     </p>
                     <div
-                        v-if="revealed && responders(index).length"
+                        v-if="!phone && revealed && responders(index).length"
                         class="choice-plummos"
                     >
                         <PlummoAvatar
@@ -492,19 +548,8 @@ const answerSections = computed(() =>
                     </div>
                 </div>
             </TransitionGroup>
-            <p
-                v-if="phone && game.me?.answered && !revealed"
-                class="text-sm font-semibold"
-                role="status"
-            >
-                {{ t('answer_saved') }}
-            </p>
-            <p
-                v-if="phone && revealed"
-                class="text-sm font-black"
-                role="status"
-            >
-                {{ t('round_points', { count: game.me?.points ?? 0 }) }}
+            <p v-if="phone" class="quiz-feedback" role="status">
+                {{ quizStatus }}
             </p>
         </template>
         <div
@@ -524,6 +569,65 @@ const answerSections = computed(() =>
 </template>
 
 <style scoped>
+.controller-active .game-question h1.text-summary {
+    font-size: clamp(16px, 4.5vw, 21px);
+    line-height: 1.17;
+    -webkit-line-clamp: 5;
+}
+.controller-answers .game-choice {
+    container-type: size;
+}
+.controller-answers .game-choice .choice-face > .text-summary {
+    display: block;
+    font-size: clamp(14px, min(12cqw, 18cqh), 21px);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+}
+.controller-answers .game-choice .choice-letter {
+    flex: none;
+    width: clamp(22px, 30cqh, 40px);
+    height: clamp(22px, 30cqh, 40px);
+    font-size: clamp(14px, 20cqh, 24px);
+}
+.controller-answers .game-choice.chosen .choice-letter {
+    background: var(--ink);
+    color: var(--paper);
+}
+.answer-mark {
+    position: absolute;
+    top: 4px;
+    right: 7px;
+    font-size: 21px;
+    line-height: 1;
+}
+.quiz-feedback {
+    min-height: 1.15em;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--primary);
+    line-height: 1.15;
+}
+@container (height < 92px) {
+    .controller-answers .game-choice > .choice-face {
+        flex-direction: row;
+        padding: 4px;
+    }
+    .controller-answers .game-choice .choice-face > .text-summary {
+        font-size: 13px;
+    }
+    .answer-mark {
+        font-size: 14px;
+        right: 3px;
+        top: 2px;
+    }
+}
+@media (max-height: 520px) {
+    .controller-active .game-question h1.text-summary {
+        -webkit-line-clamp: 3;
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .tv-stage .choice-plummos > *,
     .tv-stage .results-congratulations {

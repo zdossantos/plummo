@@ -39,9 +39,32 @@ const partners = computed(() =>
                 seat.team === team.value &&
                 seat.number !== props.game.me?.authorNumber,
         )
-        .map((seat) => seat.number + ' · ' + seat.player.name)
-        .join(' + '),
+        .map((seat) => seat.player.name)
+        .join(t('connection_and')),
 );
+const result = computed(() => {
+    const { round, me } = props.game;
+    if (!me?.authorNumber) return t('next_round_wait');
+    if (!me.submitted) return t('connection_timeout');
+    if (!me.draft) return t('connection_passed');
+    const names = seats.value
+        .filter((seat) => round.matches?.includes(seat.player.id))
+        .map((seat) => seat.player.name)
+        .join(', ');
+    if (round.variant === 'original') {
+        if (names) return t('connection_duplicate', { names });
+        return t(me.points ? 'connection_unique' : 'connection_not_enough');
+    }
+    if (round.variant === 'unanimous')
+        return t(me.points ? 'connection_all' : 'connection_not_all');
+    return names
+        ? t('connection_same', { names })
+        : t(
+              round.variant === 'duo'
+                  ? 'connection_no_pair'
+                  : 'connection_no_match',
+          );
+});
 </script>
 <template>
     <div class="connection-rule">
@@ -49,8 +72,19 @@ const partners = computed(() =>
         <span v-if="game.phase !== 'reveal'">{{
             t('connection_goal_' + game.round.variant)
         }}</span>
-        <b v-if="phone && team"
-            >{{ t('connection_team', { number: team }) }} · {{ partners }}</b
+        <b v-if="phone && team && game.phase !== 'reveal'">{{
+            t('connection_with', { names: partners })
+        }}</b>
+    </div>
+    <div
+        v-if="phone && game.phase === 'reveal'"
+        class="connection-feedback"
+        role="status"
+    >
+        <strong v-if="game.me?.draft">{{ game.me.draft }}</strong>
+        <span>{{ result }}</span>
+        <b v-if="game.me?.authorNumber"
+            >+{{ game.me.points ?? 0 }} {{ t('score') }}</b
         >
     </div>
     <div v-if="!phone" class="connection-grid" data-testid="connection-grid">
@@ -84,6 +118,21 @@ const partners = computed(() =>
     </div>
 </template>
 <style scoped>
+.connection-feedback {
+    margin: auto;
+    display: grid;
+    gap: 8px;
+    text-align: center;
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.connection-feedback strong,
+.connection-feedback b {
+    color: var(--primary);
+    font-size: clamp(20px, 6vw, 28px);
+}
+
 .connection-rule {
     display: flex;
     flex-wrap: wrap;

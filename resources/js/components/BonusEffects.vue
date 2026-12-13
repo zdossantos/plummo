@@ -8,6 +8,7 @@ const props = defineProps<{
     effects: BonusEffect[];
     room: RoomState;
     canvas?: boolean;
+    dock?: boolean;
     now?: number;
 }>();
 const { t } = useTranslations('rooms');
@@ -125,21 +126,25 @@ function remaining(e: BonusEffect) {
             ></template
         >
     </div>
-    <div
+    <Teleport
         v-if="!canvas && labels.length"
-        class="bonus-effect-ribbon"
-        role="status"
-        aria-live="polite"
+        defer
+        to=".phone-bonus-footer"
+        :disabled="!dock"
     >
-        <span
-            v-for="effect in labels"
-            :key="effect.id"
-            :class="['bonus-effect-token', 'bonus-token-' + effect.kind]"
-        >
-            <BonusIcon :kind="effect.kind" /><small>{{
-                t('bonus_' + effect.kind)
-            }}</small
-            ><b v-if="remaining(effect) !== null">{{ remaining(effect) }}</b>
-        </span>
-    </div>
+        <div class="bonus-effect-ribbon" role="status" aria-live="polite">
+            <span
+                v-for="effect in labels"
+                :key="effect.id"
+                :class="['bonus-effect-token', 'bonus-token-' + effect.kind]"
+            >
+                <BonusIcon :kind="effect.kind" /><small>{{
+                    t('bonus_' + effect.kind)
+                }}</small
+                ><b v-if="remaining(effect) !== null">{{
+                    remaining(effect)
+                }}</b>
+            </span>
+        </div>
+    </Teleport>
 </template>

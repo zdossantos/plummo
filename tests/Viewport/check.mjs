@@ -464,6 +464,7 @@ for (const [width, height] of formats.filter(
                     bonus: rect('.bonus-object'),
                     menu: rect('.command-trigger'),
                     pause: rect('.game-pause'),
+                    timer: rect('.game-timer'),
                     blocked: controls
                         .filter((e) => {
                             const r = e.getBoundingClientRect();
@@ -486,13 +487,20 @@ for (const [width, height] of formats.filter(
                 `${mode}: commands must be left of bonuses`,
             );
             assert.ok(
-                Math.abs(hud.menu.top - hud.bonus.top) < 1,
-                `${mode}: HUD top edges must align`,
+                Math.abs(
+                    hud.menu.top +
+                        hud.menu.bottom -
+                        hud.bonus.top -
+                        hud.bonus.bottom,
+                ) < 2,
+                `${mode}: HUD centers must align`,
             );
             if (hud.pause)
                 assert.ok(
-                    Math.abs(hud.pause.bottom - hud.bonus.bottom) < 1,
-                    `${mode}: HUD bottom edges must align`,
+                    hud.pause.bottom <= hud.menu.top &&
+                        (!hud.timer ||
+                            Math.abs(hud.pause.top - hud.timer.top) < 1),
+                    `${mode}: pause and timer must align above dock`,
                 );
         }
         if (mode === 'countReveal' && width >= 1000) {
@@ -901,6 +909,8 @@ for (const [width, height] of formats.filter(
             };
             await page.evaluate((g) => window.updateGame(g), writing);
             await page.fill('#mini-text', 'Turtle');
+            const input = page.locator('#mini-text');
+            const beforeKeyboard = await input.boundingBox();
             await page.evaluate(() => {
                 Object.defineProperty(visualViewport, 'height', {
                     configurable: true,
@@ -909,6 +919,9 @@ for (const [width, height] of formats.filter(
                 visualViewport.dispatchEvent(new Event('resize'));
             });
             await page.waitForSelector('[data-keyboard]');
+            assert.ok(
+                Math.abs((await input.boundingBox()).y - beforeKeyboard.y) < 2,
+            );
             assert.equal(
                 await page.evaluate(() => document.activeElement.id),
                 'mini-text',

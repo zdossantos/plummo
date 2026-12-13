@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Services\BonusCatalog;
+use App\Services\ConnectionGame;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 uses(DatabaseTransactions::class);
@@ -31,12 +32,12 @@ it('keeps duo answers private until reveal and scores once despite reloads', fun
     $this->postJson($base.'/mini-write', [...$data, 'submit' => false])->assertUnprocessable();
     $this->postJson($base.'/mini-write', $data)->assertOk();
     $this->postJson($base.'/mini-write', $data)->assertConflict();
-    $this->withCookie($cookie, $players[1][1])->getJson($base.'/state')->assertDontSee('Bicyclette');
-    $this->postJson($base.'/mini-write', [...$data, 'text' => 'vélo'])->assertOk()->assertJsonPath('game.phase', 'reveal')->assertSee('Bicyclette')->assertJsonPath('game.me.points', 65);
-    $this->getJson($base.'/state')->assertDontSee('Bicyclette');
+    $this->withCookie($cookie, $players[1][1])->getJson($base.'/state')->assertDontSee('Bicyclette')->assertJsonMissingPath('game.round.matches');
+    $this->postJson($base.'/mini-write', [...$data, 'text' => 'vélo'])->assertOk()->assertJsonPath('game.phase', 'reveal')->assertSee('Bicyclette')->assertJsonPath('game.me.points', 65)->assertJsonPath('game.round.matches', [$players[0][0]]);
+    $this->getJson($base.'/state')->assertDontSee('Bicyclette')->assertJsonMissingPath('game.round.matches');
     expect($room->players()->sum('score'))->toEqual(130);
     $this->travel(9)->seconds();
-    $next = $this->getJson($base.'/state')->assertJsonPath('game.phase', 'writing')->assertJsonPath('game.round.number', 2)->assertDontSee('Bicyclette');
+    $next = $this->getJson($base.'/state')->assertJsonPath('game.phase', 'writing')->assertJsonPath('game.round.number', 2)->assertDontSee('Bicyclette')->assertJsonMissingPath('game.round.matches');
     expect($next->json('game.round.question'))->not->toBe($question);
     $this->postJson($base.'/mini-write', $data)->assertConflict();
 });
@@ -64,3 +65,11 @@ it('allows common penalties only while writing and preserves the round clock', f
     $this->postJson($base.'/bonuses', $bonus)->assertConflict();
     expect($room->players()->sum('score'))->toEqual(0);
 })->group('bonuses');
+
+it('only identifies matching teammates in duo and ignores passes', function () {
+    $game = app(ConnectionGame::class);
+    $texts = [1 => 'vélo', 2 => 'bicyclette', 3 => 'bike', 4 => ''];
+    expect($game->matches(1, $texts, [[1, 2], [3, 4]]))->toBe([2])
+        ->and($game->matches(1, $texts, []))->toBe([2, 3])
+        ->and($game->matches(4, $texts, []))->toBe([]);
+});

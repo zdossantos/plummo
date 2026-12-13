@@ -76,6 +76,23 @@ final class ConnectionGame
         };
     }
 
+    /**
+     * @param  array<int,string>  $texts
+     * @param  list<list<int>>  $teams
+     * @return list<int>
+     */
+    public function matches(int $id, array $texts, array $teams): array
+    {
+        $key = $this->key($texts[$id] ?? '');
+        if ($key === '') {
+            return [];
+        }
+
+        $peers = $teams === [] ? array_keys($texts) : (array_find($teams, fn ($team) => in_array($id, $team, true)) ?? []);
+
+        return array_values(array_filter($peers, fn ($peer) => $peer !== $id && $this->key($texts[$peer] ?? '') === $key));
+    }
+
     /** @param array<int,string> $texts
      * @param  list<int>  $participants
      * @param  list<list<int>>  $teams

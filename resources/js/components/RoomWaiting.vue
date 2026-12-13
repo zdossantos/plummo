@@ -29,7 +29,15 @@ const hint = computed(() => {
     if (props.me.status === 'waiting') return t('waiting_next');
     const setup = props.room.gameSetup;
     if (!setup || setup.type === 'chain') return t('phone_hint');
-    return t('setup_time', { count: setup.rounds, seconds: setup.duration });
+    const time = t('setup_time', {
+        count: setup.rounds,
+        seconds: setup.duration,
+    });
+    if (setup.type === 'connection')
+        return time + ' · ' + t('connection_' + (setup.variant ?? 'mixed'));
+    if (setup.type === 'confession' && setup.intimacy)
+        return time + ' · ' + t('confession_' + setup.intimacy);
+    return time;
 });
 </script>
 <template>
@@ -42,20 +50,28 @@ const hint = computed(() => {
         <h1 class="text-3xl">{{ title }}</h1>
         <p>{{ hint }}</p>
         <template v-if="!game && !chief && me.status === 'connected'">
-            <p v-if="room.gameSetup?.bonuses">
-                {{ t('bonus_enable') }}
-            </p>
-            <p v-if="room.gameSetup?.allow_repeats">
-                {{ t('setup_repeats') }}
-            </p>
-            <p v-if="changed && !me.ready" role="status">
-                {{ t('setup_changed') }}
+            <p v-if="room.gameSetup" class="text-sm min-h-5">
+                {{
+                    [
+                        room.gameSetup.bonuses && t('bonus_enable'),
+                        room.gameSetup.allow_repeats && t('setup_repeats'),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')
+                }}
             </p>
             <GameRules
                 v-if="room.gameSetup"
+                :live="false"
                 :type="room.gameSetup.type"
                 :trials="room.gameSetup.trials"
             />
+            <p role="status" class="ready-state text-sm font-bold">
+                <template v-if="me.ready">✓ {{ t('ready_personal') }}</template>
+                <template v-else-if="changed">{{
+                    t('setup_changed')
+                }}</template>
+            </p>
             <GameReadiness
                 :players="room.players"
                 :chief-id="room.chiefId"
@@ -73,3 +89,24 @@ const hint = computed(() => {
         />
     </div>
 </template>
+
+<style scoped>
+.ready-state {
+    min-height: 1.25rem;
+    color: var(--primary);
+}
+@media (max-height: 720px) {
+    .game-panel:has(> .ready-state) {
+        gap: 7px;
+    }
+    .game-panel:has(> .ready-state) > :deep(.spotlight) {
+        max-height: 13dvh;
+    }
+}
+@media (max-height: 560px) {
+    .game-panel:has(> .ready-state) > :deep(.spotlight),
+    .game-panel:has(> .ready-state) > :deep(.phone-plummo) {
+        display: none;
+    }
+}
+</style>

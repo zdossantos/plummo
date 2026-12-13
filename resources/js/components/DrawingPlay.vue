@@ -28,6 +28,7 @@ const props = defineProps<{
     game: DrawingGameState;
     room: RoomState;
     serverNow?: number;
+    seconds?: number | string;
     phone?: boolean;
     busy?: boolean;
     connected?: boolean;
@@ -49,6 +50,8 @@ const effectiveColor = computed(() =>
 );
 const settingsOpen = ref(false);
 const guess = ref('');
+const guessInput = ref<HTMLInputElement>();
+const lastGuess = ref('');
 const color = ref('#35236b');
 const width = ref(4);
 const tool = ref<'brush' | 'fill' | 'erase'>('brush');
@@ -77,6 +80,10 @@ const solved = computed(() => {
     const latest = guesses?.findLast((g) => g.found)?.playerId ?? ids.at(-1);
     return {
         count: ids.length,
+        names: props.room.players
+            .filter((p) => ids.includes(p.id))
+            .map((p) => p.name)
+            .join(' · '),
         name: props.room.players.find((p) => p.id === latest)?.name,
     };
 });
@@ -113,13 +120,24 @@ async function sendDrawingAction(
     );
 }
 async function submit() {
-    if (await sendDrawingAction('guess', { guess: guess.value }))
-        guess.value = '';
+    const sent = guess.value.trim();
+    const round = props.game.round.number;
+    if (!sent || props.busy) return;
+    guessInput.value?.focus({ preventScroll: true });
+    if (
+        (await sendDrawingAction('guess', { guess: sent })) &&
+        props.game.round.number === round
+    ) {
+        lastGuess.value = sent;
+        if (guess.value.trim() === sent) guess.value = '';
+    }
 }
 watch(
     () => props.game.round.number,
     () => {
         guess.value = '';
+        lastGuess.value = '';
+        settingsOpen.value = false;
         pending.value = false;
         tool.value = 'brush';
     },
@@ -335,10 +353,21 @@ watch(
                     <Undo2 aria-hidden="true" />
                 </button>
             </div>
-            <Drawer v-model:open="settingsOpen"
+            <Drawer v-if="editable" v-model:open="settingsOpen"
                 ><DrawerContent class="game-drawer drawing-settings-drawer">
-                    <DrawerTitle>{{ t('drawing_settings') }}</DrawerTitle>
-                    <DrawerDescription>{{
+                    <div class="flex items-center justify-between gap-2">
+                        <DrawerTitle>{{ t('drawing_settings') }}</DrawerTitle>
+                        <span
+                            v-if="seconds !== undefined"
+                            role="timer"
+                            class="shrink-0 rounded-full bg-primary px-3 py-1 font-bold text-primary-foreground tabular-nums"
+                            >{{ seconds
+                            }}<template v-if="typeof seconds === 'number'">
+                                s</template
+                            ></span
+                        >
+                    </div>
+                    <DrawerDescription class="sr-only">{{
                         t('drawing_settings_hint')
                     }}</DrawerDescription>
                     <div class="drawing-palette">
@@ -366,9 +395,17 @@ watch(
                         }}<input
                             v-model.number="width"
                             type="range"
+                            class="h-11 min-w-0 flex-1"
                             min="2"
-                            max="12"
-                    /></label>
+                            max="12" /><span
+                            class="stroke-sample"
+                            aria-hidden="true"
+                            ><span
+                                :style="{
+                                    backgroundColor: effectiveColor,
+                                    height: width + 'px',
+                                }" /></span
+                    ></label>
                     <Button
                         variant="outline"
                         :disabled="busy || pending || !game.round.canvas.length"
@@ -389,30 +426,35 @@ watch(
                     ><span class="sr-only">{{ t('drawing_guess') }}</span
                     ><input
                         id="drawing-guess"
+                        ref="guessInput"
                         v-model="guess"
+                        type="text"
+                        enterkeyhint="send"
                         maxlength="150"
                         required
                         autocomplete="off"
                         class="w-full rounded-xl border bg-background p-3"
                         :placeholder="t('drawing_guess')"
                 /></label>
-                <Button type="submit" :disabled="busy || !guess.length">{{
+                <Button type="submit" :disabled="busy || !guess.trim()">{{
                     t('drawing_submit')
                 }}</Button>
             </form>
-            <p
-                v-if="canGuess && game.me?.near"
-                role="status"
-                class="text-sm font-bold"
-            >
-                {{ t('drawing_near') }}
+            <p v-if="canGuess" role="status" class="min-w-0 text-sm font-bold">
+                <span v-if="lastGuess" class="block truncate">{{
+                    t('drawing_guess_sent', { guess: lastGuess })
+                }}</span>
+                <span v-if="game.me?.near">{{ t('drawing_near') }}</span>
+                <span v-else-if="!lastGuess">{{
+                    t('drawing_watch_screen')
+                }}</span>
             </p>
             <p
-                v-if="phone && game.me?.found"
+                v-if="phone && game.me?.found && !game.round.word"
                 role="status"
                 class="text-sm font-bold"
             >
-                {{ t('drawing_found', { count: game.me.points }) }}
+                {{ t('drawing_found_points', { count: game.me.points }) }}
             </p>
             <p
                 v-if="
@@ -434,9 +476,35 @@ watch(
                     t(game.me.votedSkip ? 'drawing_skip_saved' : 'drawing_skip')
                 }}</Button
             >
-            <p v-if="phone && game.round.word" class="text-sm font-bold">
+            <p
+                v-if="phone && game.round.word"
+                role="status"
+                class="text-sm font-bold wrap-anywhere"
+            >
+                <span v-if="solved.names" class="block">{{
+                    t('drawing_solvers', { names: solved.names })
+                }}</span>
                 {{ t('drawing_points', { count: game.me?.points ?? 0 }) }}
             </p>
         </template>
     </div>
 </template>
+
+<style scoped>
+.drawing-progress > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.stroke-sample {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 32px;
+    border-radius: 8px;
+    background: #e2dbf0;
+}
+.stroke-sample > span {
+    width: 75%;
+    border-radius: 8px;
+}
+</style>

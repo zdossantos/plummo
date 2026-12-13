@@ -3,7 +3,10 @@ import { computed } from 'vue';
 import TextReader from '@/components/TextReader.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import type { GameType, MiniTrial } from '@/types/rooms';
-const props = defineProps<{ type: GameType; trials?: MiniTrial[] }>();
+const props = withDefaults(
+    defineProps<{ type: GameType; trials?: MiniTrial[]; live?: boolean }>(),
+    { live: true },
+);
 const { t } = useTranslations('rooms');
 const names = {
     social: 'social_name',
@@ -44,6 +47,7 @@ const text = computed(() =>
 <template>
     <TextReader
         :text="text"
+        :notice="live ? t('rules_live') : undefined"
         :sections="sections"
         :label="t(names[type])"
         :trigger-label="t('rules')"

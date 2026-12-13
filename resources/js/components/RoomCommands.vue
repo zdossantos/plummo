@@ -143,7 +143,7 @@ function close() {
                             game.phase === 'paused' ||
                             game.phase === 'results')
                     "
-                    variant="outline"
+                    variant="destructive"
                     :disabled="busy"
                     @click="close"
                     >{{ t('close') }}</Button
