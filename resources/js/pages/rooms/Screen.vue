@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialHomePath } from '@/lib/home-mode';
 import PaperTheatre from '@/components/PaperTheatre.vue';
 import GameSpotlight from '@/components/GameSpotlight.vue';
 import { gameName } from '@/lib/setup';
@@ -27,7 +28,9 @@ const props = defineProps<{
     joinUrl: string;
     manualUrl: string;
 }>();
-const requested = ref(true);
+const requested = ref(
+    initialHomePath(window.innerWidth, window.innerHeight) === '/host',
+);
 const theatre = ref(false);
 const unavailable = ref(false);
 function toggle(value: boolean, failed = false) {
