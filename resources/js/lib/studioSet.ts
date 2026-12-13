@@ -749,19 +749,30 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         }
     }
 
-    function painter({ x, y, w, h }: Panel, brush: number, reveal: boolean) {
+    function painter({ x, y, w, h }: Panel, brush: Brush, reveal: boolean) {
         const feet = y - h / 2;
         drum(x, feet - 0.02, -0.023, w * 1.12, 0.061, w * 0.64, wood, 0.28);
         drum(x, feet + 0.005, -0.017, w * 1.16, 0.025, w * 0.66, brass, 0.28);
         drum(x, feet + 0.017, -0.015, w * 1.06, 0.01, w * 0.59, mint, 0.28);
         // Brush rests in the raised wing. Its tip points toward the canvas.
         pivot.position.set(x + w * (reveal ? 0.27 : 0.39), y - h * 0.11, 0);
-        pivot.rotation.set(0, 0, reveal ? -0.17 : -0.55 + brush * 0.31);
+        // Keep the bristles outside the live ink, even on a wide sheet.
+        const edge = panels[0].x - panels[0].w / 2;
+        const reach = T.MathUtils.clamp(
+            (edge - pivot.position.x - 0.028) / 0.22,
+            0.15,
+            0.72,
+        );
+        pivot.rotation.set(
+            0,
+            0,
+            reveal ? -0.17 : -Math.asin(reach) * (1 - brush.swing * 0.58),
+        );
         pivot.updateMatrix();
         drum(0, 0.039, 0, 0.022, 0.205, 0.022, honey);
         drum(0, 0.133, 0, 0.031, 0.051, 0.031, brass);
         jewel(0, 0.176, 0, 0.041, 0.081, 0.038, cream);
-        jewel(0, 0.198, 0, 0.034, 0.045, 0.033, cherry);
+        jewel(0, 0.198, 0, 0.034, 0.045, 0.033, brush.color ?? cherry);
         pivot.matrix.identity();
     }
 
@@ -1185,9 +1196,9 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         reveal: boolean,
         seconds: number,
         focus: number,
-        brush: number,
+        brush: Brush,
         arriving: boolean,
-        winner: number | undefined,
+        winners: readonly number[],
         elapsed: number,
         celebrating: boolean,
     ) {
@@ -1208,7 +1219,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         const inCourt = set === 'tribunal' && panels.length === 2;
         shop.begin(() => {
             if (music || isQuiz) studio(music);
-            if (winner !== undefined) ceremony();
+            if (winners.length) ceremony();
             if (easelVisible) {
                 atelier();
                 if (panels[0].w) easel(panels[0], reveal);
@@ -1273,7 +1284,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             verdictAt = undefined;
             balance = 0;
         }
-        if (!set && winner === undefined) {
+        if (!set && !winners.length) {
             if (!sign && seats.length)
                 wings(
                     arriving && t
@@ -1392,22 +1403,28 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             bulb(w * 0.345, 0.066, -0.022, 0.023, 0.021, 0.023, signal);
             pivot.matrix.identity();
         }
-        if (winner !== undefined) {
+        for (const winner of winners) {
             const fall =
                 celebrating && t
                     ? 1 - T.MathUtils.smoothstep(elapsed, 0.77, 1.37)
                     : 0;
-            const cy = 0.222 + fall * 0.45;
-            drum(winner, cy, 0, 0.102, 0.017, 0.095, brass, 0.19);
-            drum(winner, cy - 0.005, 0, 0.106, 0.006, 0.098, cream, 0.19);
+            // Settle just above the crest, below the congratulations line.
+            const cy = 0.208 + fall * 0.024;
+            if (fall === 1) continue;
+            pivot.position.set(winner, cy, 0);
+            pivot.scale.setScalar(1 - fall);
+            pivot.rotation.set(0, 0, 0);
+            pivot.updateMatrix();
+            drum(0, 0, 0, 0.102, 0.017, 0.095, brass, 0.19);
+            drum(0, -0.005, 0, 0.106, 0.006, 0.098, cream, 0.19);
             for (let i = 0; i < 10; i++) {
                 const a = (i * Math.PI) / 5 + fall * 2;
                 const h = i % 2 ? 0.028 : 0.045;
-                const x = winner + Math.sin(a) * 0.043,
+                const x = Math.sin(a) * 0.043,
                     z = Math.cos(a) * 0.041;
                 enamel(
                     x,
-                    cy + h / 2 - z * 0.18,
+                    h / 2 - z * 0.18,
                     z,
                     0.024,
                     h,
@@ -1417,9 +1434,11 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
                     a,
                     -0.12 * Math.sin(a),
                 );
-                jewel(x, cy + h - z * 0.18, z, 0.014, 0.014, 0.014, cream);
+                jewel(x, h - z * 0.18, z, 0.014, 0.014, 0.014, cream);
             }
-            jewel(winner, cy, 0.052, 0.017, 0.02, 0.013, cherry);
+            jewel(0, 0, 0.052, 0.017, 0.02, 0.013, cherry);
+            pivot.scale.setScalar(1);
+            pivot.matrix.identity();
         }
         shop.end();
         return isQuiz || music || easelVisible || inCourt;
@@ -1427,12 +1446,14 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
     return { layout, draw, dispose: shop.dispose };
 }
 
+export type Brush = { swing: number; color?: string };
+
 export type InstrumentState = {
     set?: string;
     seconds: number;
     track: number;
     focus: number;
-    brush: number;
+    brush: Brush;
     arriving: boolean;
 
     reveal: boolean;

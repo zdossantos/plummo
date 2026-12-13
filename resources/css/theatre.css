@@ -792,6 +792,28 @@
     .paper .tribunal-play :is(.tribunal-scenery, .tribunal-gavel) {
         display: none;
     }
+    .paper .tribunal-play .tribunal-character {
+        margin-bottom: 3dvh;
+        overflow: hidden;
+        padding-top: 0;
+    }
+    .paper .tribunal-play .tribunal-character > svg:not(.tribunal-mic) {
+        translate: 0 15%;
+        scale: 1.12;
+        transform-origin: center bottom;
+    }
+    .paper .tribunal-speaking .tribunal-character::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent, #ffdf8170);
+        clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+    }
+    .paper .tribunal-play .tribunal-speaking .tribunal-camp {
+        background: #ffe28c;
+        color: #381930;
+        box-shadow: 0 0 1.2dvh #ffbd51;
+    }
     .paper .tribunal-play .tribunal-lectern {
         background: none;
         border: none;
@@ -911,7 +933,7 @@
     height: 46dvh;
     border-radius: 24dvh 0 0 24dvh;
     background:
-        url('/favicon.svg') right -12dvh center / 24dvh 24dvh no-repeat,
+        url('/favicon.svg') right -15dvh center / 30dvh 30dvh no-repeat,
         radial-gradient(
             circle at right,
             #ffefaa 0 20%,
@@ -983,7 +1005,7 @@
     .paper .drawing-guess strong {
         line-height: 1.04;
     }
-    .paper .drawing-artist::after {
+    .paper .drawing-figure::after {
         content: '';
         position: absolute;
         inset: 6% 23% auto 20%;
@@ -1000,7 +1022,7 @@
             0 1.2dvh #401f3f;
         rotate: -13deg;
     }
-    .paper .drawing-artist::before {
+    .paper .drawing-figure::before {
         content: '';
         position: absolute;
         inset: 1% auto auto 43%;
@@ -1011,19 +1033,19 @@
         rotate: -22deg;
         z-index: 1;
     }
-    .paper .drawing-artist {
+    .paper .drawing-figure {
         position: relative;
     }
     .paper .tribunal-character > svg,
     .paper .court-judge svg {
         filter: drop-shadow(0.18dvh 0.35dvh 0.22dvh #30173766);
     }
-    .paper .drawing-artist.admiring {
+    .paper .drawing-artist.admiring .drawing-figure {
         transform: translateX(-12%) rotate(-7deg);
         transform-origin: 50% 95%;
     }
     @media (prefers-reduced-motion: no-preference) {
-        .paper .drawing-artist {
+        .paper .drawing-figure {
             transition: transform 0.5s ease-out;
         }
     }

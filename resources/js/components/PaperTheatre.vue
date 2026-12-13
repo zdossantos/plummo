@@ -37,7 +37,7 @@ const countdown = computed(() => {
 });
 const stroke = computed(() =>
     props.game?.type === 'drawing' && props.game.phase === 'drawing'
-        ? props.game.round.canvas.at(-1)?.id
+        ? props.game.round.canvas.at(-1)
         : undefined,
 );
 let brushStart = -Infinity;
@@ -89,9 +89,22 @@ function paint(now: number) {
             countdown.value,
             sound?.media.value?.currentTime ?? 0,
             stageFocus(props.game),
-            reduced.value === 'reduce'
-                ? 0
-                : Math.sin(Math.PI * Math.min(1, (now - brushStart) / 330)),
+            {
+                swing:
+                    reduced.value === 'reduce' || low
+                        ? 0
+                        : Math.sin(
+                              Math.PI *
+                                  Math.min(
+                                      1,
+                                      Math.max(0, now - brushStart) / 330,
+                                  ),
+                          ),
+                color:
+                    reduced.value === 'reduce' || low
+                        ? undefined
+                        : stroke.value?.color,
+            },
         );
     } catch {
         fail();
@@ -114,8 +127,11 @@ function animate(now: number) {
             sound?.media.value &&
             !sound.media.value.paused
         )
-    )
+    ) {
+        // A slow frame can skip the last few degrees of the brush swing.
+        if (last < brushStart + 330 && set.value === 'drawing') paint(now);
         return;
+    }
     const delta = now - last;
     if (delta >= 1000 / 30 - 1) {
         if (delta > (low ? 80 : 48) && delta < 1000) slow++;
@@ -148,7 +164,7 @@ function section() {
             return props.game || party ? 1 : 0;
     }
 }
-function wake(duration = 900) {
+function wake(duration = 900, painting = false) {
     if (!live.value || reduced.value === 'reduce') return;
     cancelAnimationFrame(frame);
     if (
@@ -156,7 +172,7 @@ function wake(duration = 900) {
         !action.value &&
         set.value !== 'duel' &&
         set.value !== 'blind_test' &&
-        set.value !== 'drawing' &&
+        !painting &&
         set.value !== 'tribunal'
     )
         return;
@@ -226,12 +242,19 @@ onMounted(async () => {
     }
 });
 useResizeObserver(canvas, resize);
-watch(stroke, (id) => {
-    if (id === undefined || !live.value || low || reduced.value === 'reduce')
-        return;
-    brushStart = performance.now();
-    wake(390);
-});
+watch(
+    () => stroke.value?.id,
+    (id) => {
+        if (!live.value || low || reduced.value === 'reduce') return;
+        if (id === undefined) {
+            brushStart = -Infinity;
+            if (props.game?.phase === 'drawing') paint(performance.now());
+            return;
+        }
+        brushStart = performance.now();
+        wake(370, true);
+    },
+);
 watch([live, reduced], () => resume());
 watch(
     () => ({

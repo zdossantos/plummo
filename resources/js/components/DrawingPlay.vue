@@ -203,13 +203,17 @@ watch(
                     :class="{ admiring: game.phase === 'reveal' }"
                     aria-hidden="true"
                 >
-                    <PlummoAvatar
-                        :label="artist.name"
-                        :color="artist.color"
-                        :accessories="costume"
-                        :motion="game.round.canvas.length ? 'answer' : 'idle'"
-                        :motion-key="String(game.round.number)"
-                    />
+                    <div class="drawing-figure">
+                        <PlummoAvatar
+                            :label="artist.name"
+                            :color="artist.color"
+                            :accessories="costume"
+                            :motion="
+                                game.round.canvas.length ? 'answer' : 'idle'
+                            "
+                            :motion-key="String(game.round.number)"
+                        />
+                    </div>
                 </div>
                 <div
                     class="bonus-canvas"

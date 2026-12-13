@@ -188,7 +188,7 @@ export async function theatre(page, css, js, cache, games) {
                 },
             })),
         ];
-        for (const game of variants) {
+        for (let game of variants) {
             await update({ ...game, me: null, bonuses: undefined });
             assert.equal(
                 await page.locator('.paper-stage').getAttribute('data-scene'),
@@ -235,7 +235,7 @@ export async function theatre(page, css, js, cache, games) {
                     const actor = await artist.boundingBox();
                     assert.ok(actor.x + actor.width < board.x);
 
-                    await update({
+                    game = {
                         ...game,
                         me: null,
                         bonuses: undefined,
@@ -253,13 +253,26 @@ export async function theatre(page, css, js, cache, games) {
                                 },
                             ],
                         },
-                    });
+                    };
+                    await update(game);
                     await page
                         .locator('.drawing-surface polyline[stroke="#3455aa"]')
                         .waitFor();
                 }
                 if (game.type === 'tribunal') {
                     assert.ok(await page.locator('.court-judge').isVisible());
+                    const speaker = await page
+                        .locator('.tribunal-character')
+                        .first()
+                        .boundingBox();
+                    const desk = await page
+                        .locator('.tribunal-lectern')
+                        .first()
+                        .boundingBox();
+                    assert.ok(
+                        speaker.y + speaker.height < desk.y - 5,
+                        'Advocates should sit behind the raised edge of the desk',
+                    );
                     assert.equal(
                         await page.locator('.tribunal-lectern:visible').count(),
                         2,
@@ -269,6 +282,9 @@ export async function theatre(page, css, js, cache, games) {
                         0,
                     );
                 }
+                const stand = page.locator('.drawing-artist');
+                const before =
+                    game.type === 'drawing' ? await stand.boundingBox() : null;
                 await capture(lang + '-' + game.type);
                 assert.equal(await page.locator('.studio-shutters').count(), 0);
                 if (game.type === 'drawing') {
@@ -283,6 +299,19 @@ export async function theatre(page, css, js, cache, games) {
                         await page
                             .locator('.drawing-artist.admiring')
                             .isVisible(),
+                    );
+                    assert.equal(
+                        await page
+                            .locator(
+                                '.drawing-surface polyline[stroke="#3455aa"]',
+                            )
+                            .count(),
+                        1,
+                    );
+                    assert.deepEqual(
+                        await stand.boundingBox(),
+                        before,
+                        'The artist stand should stay fixed during reveal',
                     );
                     await capture(lang + '-gallery');
                 }
@@ -368,6 +397,10 @@ export async function theatre(page, css, js, cache, games) {
             },
         });
         assert.equal(await page.locator('[data-winner]').count(), 8);
+        assert.equal(
+            await page.locator('.paper .podium-place[data-rank="1"]').count(),
+            3,
+        );
         await capture(lang + '-ties');
         const scores = {
             1: 21,

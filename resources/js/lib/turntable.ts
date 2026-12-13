@@ -448,7 +448,7 @@ export function turntable(grain: T.Texture, shadow: T.Material) {
             aspect: number,
             t: number,
             state: InstrumentState,
-            winner: number | undefined,
+            winners: readonly number[],
             elapsed: number,
             celebrating: boolean,
         ) {
@@ -465,7 +465,7 @@ export function turntable(grain: T.Texture, shadow: T.Material) {
                 state.focus,
                 state.brush,
                 state.arriving,
-                winner,
+                winners,
                 elapsed,
                 celebrating,
             );

@@ -1,3 +1,4 @@
+import type { Brush } from './studioSet';
 import * as T from 'three';
 import { turntable } from './turntable';
 import type { Cue, Mode } from './theatre';
@@ -256,6 +257,7 @@ export function createScene(
         delay: number;
         rank: number;
     };
+    const winners: number[] = [];
     let places: Place[] = [],
         width = 0,
         height = 0,
@@ -307,6 +309,7 @@ export function createScene(
                 : undefined;
         release(places);
         places = [];
+        winners.length = 0;
         mode = next;
         for (const el of elements) {
             const step = podium
@@ -329,6 +332,7 @@ export function createScene(
             const body = new T.Mesh(plinth(tint || '#c5a1ff', podium), card);
             const shade = new T.Mesh(plane, shadow);
             const scale = stage.mount(body, shade, x, y - h, r, height);
+            if (rank === 1) winners.push(x / height);
             places.push({
                 tint,
                 scale,
@@ -394,7 +398,7 @@ export function createScene(
         seconds: number,
         track: number,
         focus: number,
-        brush: number,
+        brush: Brush,
     ) {
         stars.count = 0;
         petals.count = 0;
@@ -536,7 +540,6 @@ export function createScene(
         petals.instanceMatrix.needsUpdate = true;
         if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
         stars.instanceMatrix.needsUpdate = true;
-        const winner = places.find((p) => p.rank === 1);
         stage.draw(
             renderer,
             width / height,
@@ -553,7 +556,7 @@ export function createScene(
                 arriving: cue === 'enter',
                 reveal,
             },
-            winner ? winner.x / height : undefined,
+            winners,
             elapsed,
             cue === 'podium',
         );
