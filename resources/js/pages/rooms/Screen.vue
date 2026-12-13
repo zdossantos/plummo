@@ -74,6 +74,13 @@ const picture = computed(() => ({
 const outgoing = shallowRef<typeof picture.value>();
 const scene = computed(() => outgoing.value ?? picture.value);
 const shutters = ref(false);
+let finishedPanels = 0;
+function panelFinished() {
+    if (++finishedPanels < 2) return;
+    finishedPanels = 0;
+    if (outgoing.value) outgoing.value = undefined;
+    else shutters.value = false;
+}
 function scenery({ room, game }: typeof picture.value) {
     if (room?.party?.duel) return 'duel';
     if (game?.phase === 'results' || room?.party?.phase === 'awards')
@@ -105,12 +112,13 @@ watch(
         }
         outgoing.value = lastPicture;
         shutters.value = true;
-        const swap = setTimeout(() => (outgoing.value = undefined), 310);
-        const finish = setTimeout(() => (shutters.value = false), 740);
-        cleanup(() => {
-            clearTimeout(swap);
-            clearTimeout(finish);
-        });
+        finishedPanels = 0;
+        // Never leave the screen covered if CSS animations are cancelled.
+        const timeout = setTimeout(() => {
+            outgoing.value = undefined;
+            shutters.value = false;
+        }, 1500);
+        cleanup(() => clearTimeout(timeout));
     },
 );
 let lastPicture = picture.value;
@@ -158,8 +166,8 @@ const inviting = computed(
             :class="{ opening: !outgoing }"
             aria-hidden="true"
         >
-            <div />
-            <div />
+            <div @animationend.self="panelFinished" />
+            <div @animationend.self="panelFinished" />
         </div>
         <RoomNotice :message="error" />
         <MemoryStage
