@@ -229,6 +229,8 @@ export async function theatre(page, css, js, cache, games) {
             scores,
         });
         await capture(lang + '-podium');
+        const turning = page.locator('.paper-stage[data-turning]');
+        assert.equal(await turning.count(), 0);
         const steps = page.locator('.podium-step');
         const dock = await page.locator('.player-cast').boundingBox();
         assert.ok(Math.abs(dock.x + dock.width / 2 - width / 2) < 2);
@@ -250,6 +252,8 @@ export async function theatre(page, css, js, cache, games) {
                 phase: 'results',
                 scores,
             });
+            await turning.waitFor({ timeout: 800 });
+            await turning.waitFor({ state: 'detached' });
             const place = page.locator('.podium-slot-1');
             assert.equal(
                 await place.evaluate(
@@ -266,7 +270,31 @@ export async function theatre(page, css, js, cache, games) {
                     ) === 0,
             );
             await capture('fr-live');
+            await update({
+                ...games.blind,
+                id: 21,
+                me: null,
+                bonuses: undefined,
+            });
+            await turning.waitFor({ timeout: 800 });
+            assert.ok(await page.locator('.game-question').isVisible());
+            await turning.waitFor({ state: 'detached' });
+            await update({
+                ...games.blind,
+                id: 21,
+                me: null,
+                bonuses: undefined,
+            });
+            assert.equal(await turning.count(), 0);
+            await update({
+                ...games.blind,
+                id: 22,
+                me: null,
+                bonuses: undefined,
+            });
+            await turning.waitFor({ timeout: 800 });
             await page.emulateMedia({ reducedMotion: 'reduce' });
+            await turning.waitFor({ state: 'detached' });
         }
         await page.evaluate(
             (r) =>

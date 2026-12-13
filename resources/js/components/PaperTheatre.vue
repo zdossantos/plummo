@@ -41,6 +41,8 @@ let disposed = false,
     last = 0,
     start = 0,
     frame = 0;
+let turning = false,
+    gameSet = 1;
 let timer: ReturnType<typeof setTimeout>;
 function clear() {
     clearTimeout(timer);
@@ -49,7 +51,7 @@ function clear() {
 function paint(now: number) {
     if (!scene || disposed || visible.value !== 'visible') return;
     try {
-        scene.draw(
+        turning = scene.draw(
             action.value,
             reduced.value === 'reduce' ? 0 : now / 1000,
             reduced.value === 'reduce' ? 2 : (now - start) / 1000,
@@ -68,7 +70,7 @@ function resize() {
     paint(performance.now());
 }
 function animate(now: number) {
-    if (sceneMode.value === 'quiet') return;
+    if (!turning && sceneMode.value === 'quiet') return;
     const delta = now - last;
     if (delta >= 1000 / 30 - 1) {
         if (delta > (low ? 80 : 48) && delta < 1000) slow++;
@@ -84,10 +86,21 @@ function animate(now: number) {
     }
     if (!disposed) frame = requestAnimationFrame(animate);
 }
-function resume() {
+function section() {
+    const party = props.room.party;
+    if (sceneMode.value === 'podium' || party?.phase === 'break') return 2;
+    if (party && party.mode !== 'free') return party.step % 2 ? 3 : 1;
+    return props.game || party ? gameSet : 0;
+}
+let active = 0;
+function resume(opening = false) {
     if (!scene || disposed) return;
     cancelAnimationFrame(frame);
     clear();
+    active = section();
+    const reveal =
+        opening && !active && live.value && reduced.value !== 'reduce';
+    scene.change(active, reveal ? performance.now() / 1000 : 0, reveal);
     last = performance.now();
     resize();
     if (live.value && reduced.value !== 'reduce')
@@ -114,7 +127,7 @@ onMounted(async () => {
         if (!canvas.value) return;
         context = canvas.value.getContext('webgl2', {
             alpha: true,
-            antialias: true,
+            antialias: false,
         });
         if (!context) return fail();
         const { createScene } = await import('@/lib/paperScene');
@@ -122,13 +135,13 @@ onMounted(async () => {
         scene = createScene(canvas.value, context);
         emit('ready');
         await nextTick();
-        resume();
+        resume(true);
     } catch {
         fail();
     }
 });
 useResizeObserver(canvas, resize);
-watch([live, reduced], resume);
+watch([live, reduced], () => resume());
 watch(
     () => ({ room: props.room, game: props.game, live: live.value }),
     (next, old) => {
@@ -145,18 +158,33 @@ watch(
         )
             clear();
         const signal = next.live && old.live ? cue(old, next) : null;
+        if (next.game && old.game && next.game.id !== old.game.id)
+            gameSet = gameSet === 1 ? 3 : 1;
+        const target = section();
+        const switchSet = target !== active;
+        if (switchSet) {
+            active = target;
+            scene.change(
+                target,
+                next.live && old.live && reduced.value !== 'reduce'
+                    ? performance.now() / 1000
+                    : 0,
+            );
+        }
         if (signal) {
             clear();
             start = performance.now();
             action.value = signal;
-            timer = setTimeout(() => {
-                clear();
-                paint(performance.now());
-            }, 2000);
+            timer = setTimeout(
+                () => {
+                    clear();
+                    paint(performance.now());
+                },
+                signal === 'podium' ? 3800 : 2000,
+            );
         }
         if (
-            mode(old) === 'quiet' &&
-            mode(next) !== 'quiet' &&
+            (switchSet || (mode(old) === 'quiet' && mode(next) !== 'quiet')) &&
             live.value &&
             reduced.value !== 'reduce'
         ) {
@@ -165,6 +193,7 @@ watch(
             frame = requestAnimationFrame(animate);
         }
         if (
+            switchSet ||
             signal ||
             mode(next) !== mode(old) ||
             next.room.players !== old.room.players ||

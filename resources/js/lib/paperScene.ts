@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { turntable, turnSeconds } from './turntable';
 import type { Cue, Mode } from './theatre';
 
 // A turned music box, built bottom to top. Coordinates are fractions of
@@ -131,6 +132,7 @@ export function createScene(
     grain.wrapS = grain.wrapT = T.RepeatWrapping;
     grain.magFilter = grain.minFilter = T.LinearFilter;
     grain.needsUpdate = true;
+    const stage = turntable(grain);
     const card = new T.MeshBasicMaterial({ vertexColors: true, map: grain });
     const gilded = new T.MeshLambertMaterial({
         color: '#ffbe36',
@@ -235,6 +237,7 @@ export function createScene(
     type Place = {
         tint: string;
         el: HTMLElement;
+        scale: number;
         body: T.Mesh;
         shade: T.Mesh;
         x: number;
@@ -249,14 +252,15 @@ export function createScene(
         height = 0,
         mode: Mode = 'forest';
     let burst = { x: 0, y: 0 };
-    function clear() {
-        for (const { body, shade, el } of places) {
-            scene.remove(body, shade);
+    let departing: Place[] = [];
+    function release(items: Place[]) {
+        for (const { body, shade, el } of items) {
+            body.removeFromParent();
+            shade.removeFromParent();
             body.geometry.dispose();
             el.style.removeProperty('--lift');
             el.style.removeProperty('--show');
         }
-        places = [];
     }
     function color(el: HTMLElement) {
         const rank = Number(el.dataset.rank);
@@ -291,7 +295,11 @@ export function createScene(
             cue === 'leave'
                 ? old.find((p) => !elements.includes(p.el))
                 : undefined;
-        clear();
+        if (mode !== next && places.length) {
+            release(departing);
+            departing = places;
+        } else release(places);
+        places = [];
         mode = next;
         for (const el of elements) {
             const step = podium
@@ -313,11 +321,10 @@ export function createScene(
             const y = height / 2 - (podium ? box.top : box.bottom - r * 0.15);
             const body = new T.Mesh(plinth(tint || '#c5a1ff', podium), card);
             const shade = new T.Mesh(plane, shadow);
-            shade.scale.set(r * 2.85, r * 0.82, 1);
-            shade.position.set(x + r * 0.075, y - h, -500);
-            scene.add(body, shade);
+            const scale = stage.mount(body, shade, x, y - h, r, height);
             places.push({
                 tint,
+                scale,
                 el,
                 body,
                 shade,
@@ -360,13 +367,18 @@ export function createScene(
         const target = changed ?? newcomers[0];
         if (target) burst = { x: target.x, y: target.y };
     }
+    const backdrop = canvas.parentElement!;
+    const split = matchMedia(
+        '(min-width:1200px) and (min-height:670px) and (min-aspect-ratio:3/2)',
+    );
     function draw(cue: Cue, t: number, elapsed: number, low: boolean) {
+        if (cue === 'podium' && t) elapsed -= turnSeconds;
         stars.count = 0;
         petals.count = 0;
         const podium = mode === 'podium';
         const finale =
             podium || mode === 'encore' || cue === 'perfect' || cue === 'ready';
-        const tilt = podium ? 0.21 : 0.28;
+
         const pulse =
             t === 0 ? 1 : Math.sin(Math.PI * Math.min(1, elapsed / 2));
         if (!low && mode !== 'quiet') {
@@ -408,7 +420,7 @@ export function createScene(
                 );
             }
         }
-        for (const { el, body, rank, x, y, r, h, delay } of places) {
+        for (const { el, body, scale, rank, x, y, r, h, delay } of places) {
             const progress =
                 cue === 'podium'
                     ? T.MathUtils.clamp((elapsed - delay) / 0.76, 0, 1)
@@ -416,10 +428,8 @@ export function createScene(
             const lift = (1 - progress) ** 3 * h * 0.86;
             const heading =
                 Math.sin(t * 0.6 + x) * 0.06 + (1 - progress) * 0.84;
-            const pitch = tilt + (1 - progress) * 0.23;
-            body.rotation.set(pitch, heading, 0);
-            body.position.set(x, y - h, 0);
-            body.scale.set(r, (h - lift) / Math.cos(pitch), r);
+            body.rotation.y = heading;
+            body.scale.y = (h - lift) * scale * 1.03;
             if (rank) {
                 el.style.setProperty('--lift', lift + 'px');
                 el.style.setProperty(
@@ -498,10 +508,31 @@ export function createScene(
         petals.instanceMatrix.needsUpdate = true;
         if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
         stars.instanceMatrix.needsUpdate = true;
+        const play = mode === 'quiz' || mode === 'quiet';
+        const u = stage.draw(
+            renderer,
+            width / height,
+            t,
+            play && split.matches,
+            !play && !podium,
+        );
+        const turning = u < 1;
+        if (!turning && departing.length) {
+            release(departing);
+            departing = [];
+        }
+        if (turning !== backdrop.hasAttribute('data-turning'))
+            backdrop.toggleAttribute('data-turning', turning);
+        if (turning) return true;
+        renderer.autoClear = false;
+        renderer.clearDepth();
         renderer.render(scene, camera);
+        renderer.autoClear = true;
+        return turning;
     }
     return {
         draw,
+        change: stage.change,
         layout,
         resize(w: number, h: number, low: boolean) {
             width = w;
@@ -525,7 +556,9 @@ export function createScene(
             camera.updateProjectionMatrix();
         },
         dispose() {
-            clear();
+            release(places);
+            release(departing);
+            stage.dispose();
             petals.dispose();
             petals.geometry.dispose();
             petals.material.dispose();

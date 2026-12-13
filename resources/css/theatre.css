@@ -30,25 +30,64 @@
     pointer-events: none;
     z-index: -1;
     visibility: hidden;
-    background: #291743 url('/plummo/clairiere.webp') center / 100% 100%
-        no-repeat;
+    background: radial-gradient(
+        ellipse at 50% 62%,
+        #8c4878,
+        #33174e 62%,
+        #170e2f
+    );
 }
-.paper-stage::before {
+.paper-stage::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(#22113555, transparent 28%);
+    background: radial-gradient(ellipse at 50% 58%, transparent 55%, #220b3855);
 }
-.paper-stage[data-scene='podium']::before {
-    background:
-        radial-gradient(ellipse at 50% 63%, #ffbe6566, transparent 53%),
-        linear-gradient(#29194a55, transparent 70%, #29194a88);
-}
-.paper-stage:is([data-scene='quiet'], [data-scene='quiz'])::before {
+.paper-stage:is([data-scene='quiet'], [data-scene='quiz']):not(
+        [data-turning]
+    )::after {
     background: #23103599;
 }
-.paper-stage canvas {
-    position: relative;
+.paper:has(
+        .paper-stage[data-turning]:is(
+                [data-scene='podium'],
+                [data-scene='forest'],
+                [data-scene='encore']
+            )
+    )
+    :is(.viewport-footer, .game-results-scene, .screen-lobby) {
+    opacity: 0;
+    transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .paper :is(.viewport-footer, .game-results-scene, .screen-lobby) {
+        transition: opacity 0.24s ease-out;
+    }
+    .paper-stage::after {
+        transition: background-color 0.35s ease;
+    }
+}
+/* The game clock is already running. Keep every choice visible throughout the cut. */
+@media (min-width: 1200px) and (min-height: 670px) and (min-aspect-ratio: 3/2) and (prefers-reduced-motion: no-preference) {
+    .paper:has(
+            .paper-stage[data-turning]:is(
+                    [data-scene='quiz'],
+                    [data-scene='quiet']
+                )
+        )
+        .tv-stage {
+        transform-origin: right center;
+        animation: take-stage 1.75s both;
+    }
+}
+@keyframes take-stage {
+    0%,
+    57% {
+        scale: 0.65;
+    }
+    100% {
+        scale: 1;
+    }
 }
 .paper .paper-stage {
     visibility: visible;
@@ -145,50 +184,6 @@
     display: none;
 }
 
-.paper:has(.studio-ident) .paper-stage::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: repeating-linear-gradient(
-        90deg,
-        #741e52,
-        #e9607d 1vw,
-        #a52b5b 2vw
-    );
-    clip-path: polygon(
-        0 0,
-        2% 0,
-        2% 100%,
-        98% 100%,
-        98% 0,
-        100% 0,
-        100% 100%,
-        0 100%
-    );
-}
-@media (prefers-reduced-motion: no-preference) {
-    .paper:has(.studio-ident) .paper-stage::after {
-        animation: curtains 1.35s both;
-    }
-    .paper:has(.studio-ident.opening) .paper-stage::after {
-        animation-duration: 2.2s;
-    }
-}
-@keyframes curtains {
-    from {
-        clip-path: polygon(
-            0 0,
-            10% 0,
-            10% 100%,
-            90% 100%,
-            90% 0,
-            100% 0,
-            100% 100%,
-            0 100%
-        );
-    }
-}
 .paper .screen-preparation h1 {
     color: #7d2c54;
     text-shadow: 0 3px #ffd9a3;
