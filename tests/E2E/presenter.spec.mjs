@@ -121,6 +121,7 @@ test('Express presenter recovers from missing audio and respects reduced motion 
     await sound.click();
     await expect(sound).toHaveAttribute('aria-pressed', 'true');
     await Promise.all([tv.waitForResponse('**/screen-presence'), party.sync()]);
+    await chief.locator('[data-lobby-options]').click();
     await chief.getByTestId('party-open').click();
     await chief.getByRole('button', { name: 'Express', exact: true }).click();
     const missing = tv.waitForResponse('**/audio/presenter/fr/FR021.mp3');
@@ -260,6 +261,7 @@ test('two phones trigger a French laugh on TV and mute cuts it short', async ({
         .toBe(true);
     await Promise.all(
         phones.slice(0, 2).map(async (p) => {
+            await p.locator('.command-trigger').click();
             await p.locator('.message-shortcut').click();
             const button = p.getByRole('button', { name: '😂', exact: true });
             await button.click();

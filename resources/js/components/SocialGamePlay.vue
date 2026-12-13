@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { Eye, EyeOff } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
+import { computed, ref, watch } from 'vue';
+import TextReader from '@/components/TextReader.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { bonusChoices } from '@/lib/bonuses';
@@ -17,6 +20,17 @@ const props = defineProps<{
 const emit = defineEmits<{ answer: [choice: number] }>();
 const { t } = useTranslations('rooms');
 const round = computed(() => props.game.round);
+const visibleWord = ref(false);
+watch(
+    () =>
+        [
+            props.game.id,
+            round.value.number,
+            props.game.phase,
+            props.game.me?.word,
+        ].join(':'),
+    () => (visibleWord.value = false),
+);
 const reveal = computed(() => props.game.phase === 'reveal');
 const interactive = computed(() => props.phone && props.game.me?.canVote);
 const player = (id: number | null) =>
@@ -79,10 +93,34 @@ const options = computed(() => {
     >
         <h1 v-if="game.phase === 'waiting'">{{ t('social_wait') }}</h1>
         <h1 v-else-if="round.canceled">{{ t('social_skipped') }}</h1>
+        <div
+            v-else-if="
+                phone &&
+                game.type === 'impostor' &&
+                game.phase === 'preparing' &&
+                game.me?.word
+            "
+            class="controller-story"
+        >
+            <PlummoAvatar :accessories="['round-glasses']" class="story-hero" />
+            <h1>{{ visibleWord ? game.me.word : t('impostor_word') }}</h1>
+            <p>{{ t(visibleWord ? 'secret_hide_hint' : 'secret_private') }}</p>
+            <Button
+                :aria-pressed="visibleWord"
+                @click="visibleWord = !visibleWord"
+                ><EyeOff v-if="visibleWord" /><Eye v-else />{{
+                    t(visibleWord ? 'secret_hide' : 'secret_open')
+                }}</Button
+            >
+        </div>
         <template v-else>
-            <h1>{{ headline }}</h1>
+            <div v-if="phone" class="vote-question">
+                <h1 class="text-summary">{{ headline }}</h1>
+                <TextReader :text="headline" />
+            </div>
+            <h1 v-else>{{ headline }}</h1>
             <p v-if="game.type === 'affinity'">{{ round.question }}</p>
-            <p v-if="phone && game.me?.word">
+            <p v-if="phone && game.me?.word && game.type !== 'impostor'">
                 {{ t('impostor_word') }} ·
                 <strong class="text-primary">{{ game.me.word }}</strong>
             </p>
@@ -91,20 +129,25 @@ const options = computed(() => {
             </p>
             <p
                 v-else-if="
-                    game.type === 'social' && !reveal && !game.me?.answered
+                    !phone &&
+                    game.type === 'social' &&
+                    !reveal &&
+                    !game.me?.answered
                 "
             >
                 {{ t('social_pick') }}
             </p>
-            <small v-if="interactive" class="font-bold">{{
-                t('send_choice')
-            }}</small>
+
             <div class="social-options">
                 <button
                     v-for="o in options"
                     :key="o.index"
+                    :data-color="o.index"
                     type="button"
                     class="social-card"
+                    :data-preview="
+                        phone && !concealed(o.index) ? o.choice : undefined
+                    "
                     :class="{
                         leader: reveal && o.winner,
                         spy: reveal && o.spy,
@@ -128,7 +171,9 @@ const options = computed(() => {
                             :motion="reveal && o.winner ? 'podium' : 'idle'"
                             class="social-avatar"
                         />
-                        <span>{{ o.choice }}</span>
+                        <span class="candidate">{{
+                            phone && o.person ? o.person.name : o.choice
+                        }}</span>
                         <strong
                             v-if="reveal && o.count !== null"
                             class="ml-auto rounded-full bg-primary px-2 text-primary-foreground"
@@ -137,20 +182,7 @@ const options = computed(() => {
                     </template>
                 </button>
             </div>
-            <button
-                v-if="interactive"
-                class="min-h-10 font-bold underline"
-                type="button"
-                :disabled="busy || connected === false"
-                @click="emit('answer', 8)"
-            >
-                {{ t('social_pass') }}
-            </button>
-            <p
-                v-else-if="
-                    reveal && game.type === 'social' && !round.winners.length
-                "
-            >
+            <p v-if="reveal && game.type === 'social' && !round.winners.length">
                 {{ t('social_neutral') }}
             </p>
             <p v-else-if="reveal && game.me?.points" role="status">

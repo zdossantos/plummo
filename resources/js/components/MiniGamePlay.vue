@@ -381,6 +381,9 @@ const showChoices = computed(
                                   game.me.answered
                                 : undefined
                         "
+                        :data-preview="
+                            phone && !concealed(index) ? choice : undefined
+                        "
                         @click="phone && choose(index)"
                     >
                         <AnswerTexture :variant="index % 8" />

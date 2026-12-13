@@ -6,6 +6,7 @@ test('applause travels from two phones to TV without replacing a draft', async (
     const { tv, phones } = await party.open(3);
     await Promise.all(
         phones.slice(0, 2).map(async (p) => {
+            await p.locator('.command-trigger').click();
             await p.locator('.message-shortcut').click();
             await p.locator('#chat-message').fill('Still private');
             await p.locator('#chat-message').blur();
@@ -37,6 +38,7 @@ test('music opener blocks after TV reload and resumes with the same lineup', asy
     await expect
         .poll(async () => (await party.state()).room.audioReady)
         .toBe(true);
+    await host.locator('[data-lobby-options]').click();
     await host.getByTestId('party-open').click();
     await host.getByTestId('party-custom').click();
     await host.getByTestId('party-format').selectOption('nuit');

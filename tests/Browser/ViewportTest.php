@@ -44,8 +44,8 @@ it('keeps the message scene inside the visual viewport when the mobile keyboard 
     test()->withVite();
     try {
         $page = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 844]])->withLocale('en-US');
-        $page->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
-        $page->click('.message-shortcut')->fill('chat-message', 'Salut');
+        $page->fill('player-name', 'Camille')->click('Enter the room');
+        $page->click('.command-trigger')->click('.message-shortcut')->fill('chat-message', 'Salut');
         $page->page()->evaluate('() => { window.keyboardViewport = { height: 360, top: 180 }; Object.defineProperties(visualViewport, { height: { configurable: true, get: () => keyboardViewport.height }, offsetTop: { configurable: true, get: () => keyboardViewport.top } }); visualViewport.dispatchEvent(new Event("resize")); }');
         $page->page()->evaluate('() => new Promise(resolve => setTimeout(resolve, 200))');
         expect($page->page()->evaluate('() => document.querySelector(".viewport-shell").getBoundingClientRect().top'))->toBe(180);
@@ -73,8 +73,8 @@ it('shows room errors over the message scene without moving its controls', funct
     test()->withVite();
     try {
         $page = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 844]])->withLocale('en-US');
-        $page->fill('player-name', 'Camille')->click('Continue')->click('Enter the room');
-        $page->click('.message-shortcut')->fill('chat-message', 'Salut');
+        $page->fill('player-name', 'Camille')->click('Enter the room');
+        $page->click('.command-trigger')->click('.message-shortcut')->fill('chat-message', 'Salut');
         $before = $page->page()->evaluate('() => document.querySelector("#chat-message").getBoundingClientRect().top');
         $page->page()->evaluate('() => { const originalFetch = window.fetch; window.fetch = (url, options) => String(url).endsWith("/chat") ? Promise.resolve(new Response(JSON.stringify({ errors: { message: ["Message temporarily unavailable"] } }), { status: 422, headers: { "Content-Type": "application/json" } })) : originalFetch(url, options); }');
         $page->click('Send message')->assertSee('Message temporarily unavailable');
@@ -95,21 +95,16 @@ it('shows game preparation together without steps or scroll', function (int $wid
     test()->withVite();
     try {
         $page = visit('/join/'.$room->code, ['viewport' => compact('width', 'height')])->withLocale('en-US');
-        $page->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        $page->assertPresent('#game-type')->assertMissing('#game-rounds')->assertMissing('#game-duration');
-        $page->assertDontSee('Continue')->assertSee('Start quiz');
-        $page->assertSee('Playing solo')->assertDontSee('0 / 0 ready')->assertVisible('[data-testid="party-open"]')->assertVisible('[data-testid="duel-open"]');
-        expect($page->page()->evaluate(<<<'JS'
-            () => {
-                const controls = ['#game-type', '[data-testid="party-open"]', '[data-testid="duel-open"]', '[data-settings]'].map(selector => document.querySelector(selector).getBoundingClientRect());
-                return controls.every((box, i) => !i || (controls[i - 1].bottom <= box.top && Math.abs(controls[0].left - box.left) < 2));
-            }
-        JS))->toBeTrue();
+        $page->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
+        $page->assertVisible('.lobby-players')->assertMissing('#game-rounds')->assertMissing('#game-duration');
+        $page->assertDontSee('Continue')->assertSee('Start game');
+        assertViewportFits($page);
+        $page->click('[data-lobby-options]')->assertVisible('[data-testid="party-open"]')->assertVisible('[data-testid="duel-open"]')->assertVisible('[data-settings]');
         assertViewportFits($page);
         $page->click('[data-choose-game]')->assertPresent('[data-slot="drawer-content"][data-state="open"]');
         assertViewportFits($page, '.setup-game-grid');
-        $page->assertPresent('[data-game-option="quiz"][aria-pressed="true"]')->assertMissing('[data-game-option="phrase"]')->assertMissing('[data-game-option="drawing"]')->click('[data-game-option="quiz"]')->assertSee('Prepare a quiz');
-        $page->click('[data-settings]')->assertPresent('#game-duration')->assertPresent('#game-rounds')->click('[data-choose-packs]')->assertPresent('[data-slot="drawer-content"][data-state="open"]');
+        $page->assertPresent('[data-game-option="quiz"][aria-pressed="true"]')->assertMissing('[data-game-option="phrase"]')->assertMissing('[data-game-option="drawing"]')->click('[data-game-option="quiz"]')->assertVisible('[data-lobby-options]');
+        $page->click('[data-lobby-options]')->click('[data-settings]')->assertPresent('#game-duration')->assertPresent('#game-rounds')->click('[data-choose-packs]')->assertPresent('[data-slot="drawer-content"][data-state="open"]');
         assertViewportFits($page);
         $page->assertNoJavaScriptErrors();
     } finally {
@@ -117,7 +112,7 @@ it('shows game preparation together without steps or scroll', function (int $wid
     }
 })->with([[320, 400], [390, 844], [844, 390], [1440, 900]]);
 
-it('keeps the wardrobe and genuine accessory drawers usable without scroll on phone and desktop', function (int $width, int $height, string $locale) {
+it('keeps the wardrobe and inline accessory choices usable without scroll on phone and desktop', function (int $width, int $height, string $locale) {
     app()->terminating(function () {
         app('cookie')->flushQueuedCookies();
         app('session.store')->flush();
@@ -127,15 +122,14 @@ it('keeps the wardrobe and genuine accessory drawers usable without scroll on ph
     try {
         $english = $locale === 'en-US';
         $page = visit('/join/'.$room->code, ['viewport' => compact('width', 'height')])->withLocale($locale);
-        $page->fill('player-name', 'Camille')->click($english ? 'Continue' : 'Continuer');
+        $page->fill('player-name', 'Camille');
         assertViewportFits($page);
         foreach ($english ? ['Head', 'Face', 'Neck', 'Hands'] : ['Tête', 'Visage', 'Cou', 'Mains'] as $slot) {
-            $page->click($slot)->assertPresent('[data-slot="drawer-content"][data-state="open"]');
+            $page->click($slot)->assertVisible('.pl-items');
             assertViewportFits($page);
-            $page->page()->locator('.drawer-accessories button')->first()->click();
-            $page->click('button[aria-label="'.($english ? 'Close' : 'Fermer').'"]');
+            $page->page()->locator('.pl-items button[aria-pressed="false"]')->first()->click();
         }
-        $page->click($english ? 'Enter the room' : 'Entrer dans le salon')->assertSee('Camille');
+        $page->click($english ? 'Enter the room' : 'Rejoindre le salon')->assertSee('Camille');
         expect($room->players()->sole()->accessories)->toHaveCount(4);
         assertViewportFits($page);
         $page->screenshot(filename: 'viewport-'.$width.'-'.$height.'-'.$locale);

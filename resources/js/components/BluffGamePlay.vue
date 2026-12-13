@@ -186,7 +186,13 @@ const answerSections = computed(() =>
             </div>
         </template>
         <template v-else>
-            <p class="bluff-directive" role="status">{{ t(status) }}</p>
+            <p
+                v-if="!phone || status !== 'bluff_vote'"
+                class="bluff-directive"
+                role="status"
+            >
+                {{ t(status) }}
+            </p>
             <TextReader
                 v-if="phone && answerSections.length"
                 :key="game.round.number"
@@ -204,6 +210,7 @@ const answerSections = computed(() =>
                 :class="{
                     'controller-answers': phone,
                     'bluff-presentation': presenting,
+                    'voting-grid': phone && game.phase === 'voting',
                 }"
             >
                 <div
@@ -243,7 +250,18 @@ const answerSections = computed(() =>
                                   game.round.entries[index]!.own
                                 : undefined
                         "
-                        :aria-label="`${String.fromCharCode(65 + index)} : ${choice}`"
+                        :aria-label="
+                            concealed(index)
+                                ? t('bonus_reveal')
+                                : `${String.fromCharCode(65 + index)} : ${choice}`
+                        "
+                        :data-preview="
+                            phone && !concealed(index)
+                                ? String.fromCharCode(65 + index) +
+                                  ' · ' +
+                                  choice
+                                : undefined
+                        "
                         @click="phone && vote(index)"
                     >
                         <AnswerTexture :variant="index" />
@@ -253,7 +271,11 @@ const answerSections = computed(() =>
                             >{{ String.fromCharCode(65 + index) }}</span
                         >
                         <strong
-                            v-if="!phone || presenting"
+                            v-if="
+                                !phone ||
+                                presenting ||
+                                (game.phase === 'voting' && !concealed(index))
+                            "
                             class="bluff-choice-text"
                             :class="{
                                 invisible: concealed(index),

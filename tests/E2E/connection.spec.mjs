@@ -7,8 +7,10 @@ test('unlikely pairs share a word only after both confirm [compact]', async ({
         tv,
         phones: [chief, guest],
     } = await party.open(2);
+    await chief.locator('[data-lobby-options]').click();
     await chief.locator('[data-choose-game]').click();
     await chief.locator('[data-game-option="connection"]').click();
+    await chief.locator('[data-lobby-options]').click();
     await chief.locator('[data-settings]').click();
     await chief.getByTestId('connection-variant').selectOption('duo');
     await chief.locator('[data-apply]').click();

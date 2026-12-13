@@ -37,21 +37,21 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
     $room = Room::latest('id')->firstOrFail();
     try {
         $phone = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')
-            ->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
+            ->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
         $phone->click('button[aria-label="Controls"]')->click('Score target')->assertSee('No point limit')->click('label:has-text("No point limit")')->fill('session-target', '50')->click('Save target')->assertSee('Target: 50 points');
         $phone->click('button[aria-label="Play"]')->assertSee('Mini-game');
-        $phone->click('[data-choose-game]')->click('[data-game-option="blind_test"]');
-        $phone->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('8 unseen clips')->fill('game-rounds', '5')->click('[data-apply]');
-        $phone->assertDisabled('button:has-text("Start blind test")')->assertSee('Press Enable sound on the big screen');
+        $phone->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="blind_test"]');
+        $phone->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('8 unseen clips')->fill('game-rounds', '5')->click('[data-apply]');
+        $phone->assertDisabled('button:has-text("Start game")')->assertSee('Press Enable sound on the big screen');
         $screen->click('button[aria-label="Enable sound"]')->assertPresent('.sound-controls button[aria-pressed="true"]');
         expect($screen->page()->evaluate('() => { window.unlockedAudio = document.querySelector("audio"); return !!window.unlockedAudio; }'))->toBeTrue();
         confirmReadyPhone($phone, $room);
-        $phone->assertEnabled('button:has-text("Start blind test")');
-        $phone->page()->locator('button:has-text("Start blind test")')->click(['noWaitAfter' => true]);
+        $phone->assertEnabled('button:has-text("Start game")');
+        $phone->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
         $phone->assertSee('Blind test · Clip 1 / 5');
         $screen->assertSee('Blind test · Clip 1 / 5')->assertDontSee('Your browser blocks automatic sound.')->assertMissing('.game-play button');
         expect($screen->page()->evaluate('() => document.querySelector("audio") === window.unlockedAudio && !window.unlockedAudio.paused && !window.unlockedAudio.muted'))->toBeTrue();
-        $phone->page()->locator('button[aria-label="Pause game"]')->click(['noWaitAfter' => true]);
+        $phone->click('.command-trigger')->page()->locator('.game-pause')->click(['noWaitAfter' => true]);
         $phone->assertSee('Game paused');
         $screen->assertSee('Game paused');
         $phone->page()->locator('button:has-text("Resume")')->click(['noWaitAfter' => true]);
@@ -62,7 +62,7 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
         expect($screen->page()->evaluate('document.querySelector("audio").loop && !document.querySelector("audio").paused'))->toBeTrue();
         expect($phone->page()->evaluate('document.querySelectorAll(".game-choice > button:first-child").length'))->toBe(8);
         expect($phone->page()->evaluate('document.querySelector("audio") === null'))->toBeTrue();
-        $phone->page()->locator('button[aria-label="Pause game"]')->click(['noWaitAfter' => true]);
+        $phone->click('.command-trigger')->page()->locator('.game-pause')->click(['noWaitAfter' => true]);
         $phone->assertSee('Game paused');
         $screen->assertSee('Game paused');
         $position = $screen->page()->evaluate('document.querySelector("audio").currentTime');
@@ -87,7 +87,7 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
         $phone->page()->locator('.game-choice > button:first-child')->nth($choice)->click(['noWaitAfter' => true]);
         $phone->assertSee('65 points for this question');
         $screen->assertSee('Mini-game leaderboard')->assertSee('Well done, Camille!');
-        $phone->assertSee('Mini-game leaderboard');
+        $phone->assertSee('Leaderboard · Game over');
         Storage::disk('local')->assertMissing($game->state['round']['payload']['audio_path']);
         $phone->page()->locator('button:has-text("Back to lobby")')->click(['noWaitAfter' => true]);
         $screen->assertVisible('[data-testid="screen-preparation"]')->assertSee('65 Points')->assertNoJavaScriptErrors();

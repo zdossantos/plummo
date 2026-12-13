@@ -36,7 +36,9 @@ const sourceText = computed(
 watch(selected, () => {
     page.value = 0;
 });
-function resetReader() {
+const emit = defineEmits<{ closed: [] }>();
+function resetReader(isOpen: boolean) {
+    if (!isOpen) emit('closed');
     page.value = 0;
     selected.value = '0';
 }

@@ -23,7 +23,7 @@ it('uses the available answer height for long text and keeps the TV question pro
     }
     test()->withVite();
     try {
-        $controller = visit('/join/'.$room->code, ['viewport' => compact('width', 'height')])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
+        $controller = visit('/join/'.$room->code, ['viewport' => compact('width', 'height')])->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
         prepareReadyGame($room, ['type' => 'quiz', 'packs' => [$pack->id], 'rounds' => 5, 'duration' => 150]);
         app(GameEngine::class)->start($room, ['type' => 'quiz', 'packs' => [$pack->id], 'rounds' => 5, 'duration' => 150]);
         $page = ($phone ? $controller : $screen)->refresh();
@@ -31,7 +31,8 @@ it('uses the available answer height for long text and keeps the TV question pro
         if ($phone) {
             $page->assertVisible('.game-choice[data-answer="0"] .choice-letter')->assertPresent('.text-reader-trigger');
             expect($page->page()->evaluate('() => Array.from(document.querySelectorAll(".controller-answers .choice-face > .text-summary")).filter(e => e.getBoundingClientRect().height > 0).length === 4'))->toBeTrue();
-            $page->click('.answer-reader')->assertSee($answer)->click('Close');
+            $page->page()->locator('.answer-reader')->press('Enter');
+            $page->assertVisible('.reader-text')->assertSee($answer)->click('Close');
         } else {
             $page->assertSee($answer);
         }
@@ -71,9 +72,9 @@ it('shows a long phrase during presentation and voting using the available space
     $tag = $pack->tags()->sole();
     $contents = $tag->contents()->get();
     try {
-        $controller = visit('/join/'.$room->code, ['viewport' => compact('width', 'height')])->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
-        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Morgan')->click('Continue')->click('Enter the room')->assertSee('Morgan');
+        $controller = visit('/join/'.$room->code, ['viewport' => compact('width', 'height')])->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
+        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
+        visit('/join/'.$room->code)->withLocale('en-US')->fill('player-name', 'Morgan')->click('Enter the room')->assertSee('Morgan');
         prepareReadyGame($room, ['type' => 'phrase', 'packs' => [$pack->id], 'rounds' => 1, 'duration' => 150]);
         $game = app(GameEngine::class)->start($room, ['type' => 'phrase', 'packs' => [$pack->id], 'rounds' => 1, 'duration' => 150]);
         $text = 'Pour retrouver leur chemin dans la forêt enchantée, les voyageurs demandent au petit personnage de dessiner une carte avec tous les arbres et les chemins qui les séparent encore de leur destination.';

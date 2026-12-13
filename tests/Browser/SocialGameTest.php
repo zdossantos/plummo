@@ -24,19 +24,19 @@ it('reveals only the group tally after two private votes and one pass', function
             $item->tags()->sync([$tag->id]);
         }
         foreach (['Camille', 'Alex', 'Morgan'] as $name) {
-            $phones[] = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', $name)->click('Continue')->click('Enter the room')->assertSee($name);
+            $phones[] = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', $name)->click('Enter the room')->assertSee($name);
         }
-        $phones[0]->click('[data-choose-game]')->click('[data-game-option="social"]')->assertSee('Start the secret vote');
+        $phones[0]->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="social"]')->assertSee('Start game');
         foreach ($phones as $phone) {
             confirmReadyPhone($phone, $room);
         }
-        $phones[0]->click('Start the secret vote');
+        $phones[0]->click('Start game');
         $screen->assertSee('Who orders dessert twice?')->assertMissing('.social-card strong');
         foreach ([$phones[0], $phones[1]] as $voter) {
             $voter->click('.social-card:has-text("Camille")')->assertSee('Vote recorded!');
         }
         $screen->assertMissing('.social-card strong');
-        $phones[2]->click('Pass');
+        $phones[2]->click('.command-trigger')->click('Pass');
         $screen->assertVisible('.social-card.leader strong')->assertNoJavaScriptErrors();
         expect($screen->page()->evaluate('() => document.querySelector(".social-card.leader strong").textContent.trim()'))->toBe('2');
         $phones[0]->assertSee('+65 points');

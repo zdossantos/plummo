@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import GameSpotlight from '@/components/GameSpotlight.vue';
+import { ChevronRight, Play } from '@lucide/vue';
 import {
     setupKey,
     stockIssue,
@@ -181,8 +181,10 @@ const draft = computed<GameSetupState>(() => ({
     bonuses: bonuses.value && connectedPlayers.value > 1,
 }));
 const previous = ref<GameSetupState | null>(null);
+const options = ref(false);
 const configuring = computed(() => !!previous.value);
 function submit() {
+    if (options.value) return;
     if (configuring.value) {
         previous.value = null;
         return;
@@ -192,6 +194,7 @@ function submit() {
     emit('start', settings);
 }
 function configure() {
+    options.value = false;
     previous.value = {
         ...draft.value,
         trials: [...selectedTrials.value],
@@ -230,7 +233,32 @@ watch(
         :aria-busy="busy"
         @submit.prevent="submit"
     >
-        <div class="setup-heading">
+        <template v-if="!options && !configuring && !recover">
+            <div class="lobby-title">
+                <h1>{{ t(gameName(gameType)) }}</h1>
+                <p>
+                    {{
+                        gameType === 'chain'
+                            ? t('chain_name')
+                            : t(
+                                  timing.rounds === 1
+                                      ? 'lobby_round'
+                                      : 'lobby_rounds',
+                                  { count: timing.rounds },
+                              )
+                    }}
+                    · {{ t(draft.bonuses ? 'lobby_with' : 'lobby_without') }}
+                </p>
+            </div>
+            <Button
+                type="button"
+                class="lobby-options"
+                data-lobby-options
+                @click="options = true"
+                ><SlidersHorizontal />{{ t('lobby_setup') }}<ChevronRight
+            /></Button>
+        </template>
+        <div v-else class="setup-heading">
             <h2 class="text-2xl">
                 {{
                     t(
@@ -244,9 +272,13 @@ watch(
             </h2>
             <GameRules :live="false" :type="gameType" :trials="activeTrials" />
         </div>
-        <div class="setup-main" :data-theme-game="gameType">
-            <GameSpotlight v-if="!configuring && !recover" :type="gameType" />
+        <div
+            class="setup-main"
+            :class="{ 'lobby-notices': !options && !configuring && !recover }"
+            :data-theme-game="gameType"
+        >
             <div
+                v-if="options || configuring || recover"
                 class="setup-fields"
                 :class="{ 'setup-summary': !configuring && !recover }"
             >
@@ -256,6 +288,7 @@ watch(
                         :connected-players="connectedPlayers"
                         :recover="recover"
                         :has-ready="hasReady"
+                        @selected="options = false"
                     />
                     <slot v-if="!recover" name="modes" />
                     <Button
@@ -388,7 +421,7 @@ watch(
             </div>
             <div class="setup-details">
                 <p v-if="configuring && hasReady">{{ t('setup_reset') }}</p>
-                <p v-if="!configuring && !recover" class="font-bold">
+                <p v-if="options" class="font-bold">
                     {{
                         gameType === 'chain'
                             ? t(gameName(gameType))
@@ -414,10 +447,7 @@ watch(
                         · {{ t('setup_repeats') }}</span
                     >
                 </p>
-                <p
-                    v-if="!configuring && !recover && valid"
-                    class="text-sm setup-estimate"
-                >
+                <p v-if="options && valid" class="text-sm setup-estimate">
                     {{
                         t('estimated_minutes', {
                             count: estimatedMinutes(draft, connectedPlayers),
@@ -425,7 +455,11 @@ watch(
                     }}
                 </p>
                 <p
-                    v-if="!recover && valid && gameType === 'drawing'"
+                    v-if="
+                        (options || configuring) &&
+                        valid &&
+                        gameType === 'drawing'
+                    "
                     class="text-sm"
                 >
                     {{
@@ -453,7 +487,13 @@ watch(
                         t(connectedPlayers < 2 ? 'bonus_group' : 'bonus_enable')
                     }}</label
                 >
-                <p v-if="gameType === 'tribunal'" class="text-sm">
+                <p
+                    v-if="
+                        (options || configuring || recover) &&
+                        gameType === 'tribunal'
+                    "
+                    class="text-sm"
+                >
                     {{
                         t('tribunal_setup_count', {
                             count: connectedPlayers * timing.rounds,
@@ -525,14 +565,18 @@ watch(
                 >{{ t('setup_apply') }}</Button
             >
         </div>
-        <slot v-if="!recover && !configuring" name="readiness" />
+        <Button v-if="options" type="button" @click="options = false">{{
+            t('back')
+        }}</Button>
+        <slot v-if="!recover && !configuring && !options" name="readiness" />
         <Button
-            v-if="!configuring"
+            v-if="!configuring && !options"
             type="submit"
             class="setup-launch"
             :disabled="busy || loading || !valid || (!recover && !canStart)"
-            >{{ t(recover ? 'recover_game' : labels.start) }}</Button
-        >
+            >{{ t(recover ? 'recover_game' : 'lobby_start')
+            }}<Play v-if="!recover"
+        /></Button>
     </form>
 </template>
 

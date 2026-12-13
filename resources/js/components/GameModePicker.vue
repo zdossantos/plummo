@@ -40,6 +40,7 @@ const { t } = useTranslations('rooms');
 const desktop = useMediaQuery('(min-width: 768px)');
 const ui = useTranslations('interface');
 
+const emit = defineEmits<{ selected: [] }>();
 const choosingGame = ref(false);
 const icons = {
     social: Users,
@@ -75,6 +76,7 @@ function choose(type: GameType) {
     )
         return;
     gameType.value = type;
+    emit('selected');
     choosingGame.value = false;
 }
 </script>

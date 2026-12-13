@@ -56,7 +56,8 @@ async function replay() {
             (lobby || results || memory?.owned?.length)
         "
     >
-        <button
+        <Button
+            variant="outline"
             type="button"
             class="memory-control"
             :aria-label="t(skip ? 'skip' : 'album')"
@@ -64,8 +65,8 @@ async function replay() {
             @click="showOrSkip"
         >
             <SkipForward v-if="skip" aria-hidden="true" />
-            <Camera v-else aria-hidden="true" />
-        </button>
+            <Camera v-else aria-hidden="true" />{{ t(skip ? 'skip' : 'album') }}
+        </Button>
         <Drawer v-model:open="open">
             <DrawerContent v-if="open" class="game-drawer memory-drawer">
                 <DrawerTitle>{{ t('album') }}</DrawerTitle>
@@ -137,15 +138,5 @@ async function replay() {
 }
 .memory-drawer > * {
     flex-shrink: 0;
-}
-.memory-control {
-    flex: none;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    color: #ffdc7f;
-    background: #392263;
 }
 </style>

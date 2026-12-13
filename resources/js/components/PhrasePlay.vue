@@ -129,6 +129,7 @@ const author = (id?: number) =>
                         v-if="phone && game.phase === 'voting'"
                         type="button"
                         class="choice-face"
+                        :data-preview="entry.text"
                         :data-testid="'phrase-entry-' + entry.id"
                         :disabled="
                             busy ||

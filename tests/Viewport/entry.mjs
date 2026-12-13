@@ -1,3 +1,7 @@
+import { showPocket } from '../../resources/js/lib/bonuses';
+import RoomWaiting from '../../resources/js/components/RoomWaiting.vue';
+import PlummoAvatar from '../../resources/js/components/PlummoAvatar.vue';
+import { Star } from '@lucide/vue';
 import { createApp, ref, h } from 'vue';
 import { Button } from '../../resources/js/components/ui/button';
 import GameSetup from '../../resources/js/components/GameSetup.vue';
@@ -41,17 +45,25 @@ window.mountLayout = (game, phone = true) => {
                                                   { class: 'text-primary' },
                                                   'MUSY36',
                                               ),
-                                              h(GameRules, {
-                                                  type: current.value.type,
-                                              }),
-                                              h(GameControls, {
-                                                  modelValue: 'play',
-                                                  session: false,
-                                                  chat: true,
-                                              }),
+                                              h(
+                                                  GameControls,
+                                                  {
+                                                      compact: true,
+                                                      modelValue: 'play',
+                                                      session: false,
+                                                      chat: true,
+                                                  },
+                                                  {
+                                                      default: () =>
+                                                          h(GameRules, {
+                                                              type: current
+                                                                  .value.type,
+                                                          }),
+                                                  },
+                                              ),
                                           ])
                                         : null,
-                                    phone
+                                    phone && showPocket(current.value)
                                         ? h(
                                               'div',
                                               { class: 'controller-inventory' },
@@ -134,13 +146,15 @@ window.mountLayout = (game, phone = true) => {
                         footer: () =>
                             phone
                                 ? h('div', { class: 'phone-bonus-footer' }, [
-                                      h('div', { class: 'phone-game-plummo' }),
+                                      h(PlummoAvatar, {
+                                          class: 'phone-game-plummo',
+                                      }),
+                                      h(
+                                          'span',
+                                          { class: 'controller-name' },
+                                          'Camille',
+                                      ),
                                       h('div', { class: 'phone-feedback' }, [
-                                          h(
-                                              'span',
-                                              { class: 'controller-name' },
-                                              'Camille',
-                                          ),
                                           phone
                                               ? h(BonusLaunch, {
                                                     game: current.value,
@@ -168,7 +182,7 @@ window.mountLayout = (game, phone = true) => {
                                       h(
                                           'strong',
                                           { class: 'controller-score' },
-                                          '1020',
+                                          [h(Star, { size: 22 }), '1020'],
                                       ),
                                   ])
                                 : null,
@@ -210,18 +224,37 @@ window.mountPreparation = (type, chief = true, failed = false) => {
             return () =>
                 h(
                     ViewportShell,
-                    { class: 'mobile-controller' },
                     {
+                        class: 'mobile-controller controller-active controller-lobby',
+                    },
+                    {
+                        footer: () =>
+                            h('div', { class: 'phone-bonus-footer' }, [
+                                h(PlummoAvatar, { class: 'phone-game-plummo' }),
+                                h(
+                                    'span',
+                                    { class: 'controller-name' },
+                                    'Camille',
+                                ),
+                                h('strong', { class: 'controller-score' }, [
+                                    h(Star),
+                                    '1020',
+                                ]),
+                            ]),
                         default: () =>
                             h('div', { class: 'phone-scene' }, [
-                                h('div', { class: 'phone-status' }, [
-                                    h('span', {}, 'Camille · 1020 Points'),
-                                    h(GameControls, {
-                                        modelValue: 'play',
-                                        session: chief,
-                                        chat: true,
-                                    }),
-                                ]),
+                                h(
+                                    'div',
+                                    { class: 'lobby-signal' },
+                                    window.translations.rooms.lobby_label +
+                                        ' · A B C D E F',
+                                ),
+                                h(GameControls, {
+                                    modelValue: 'play',
+                                    session: chief,
+                                    compact: true,
+                                    chat: true,
+                                }),
                                 chief
                                     ? h(
                                           GameSetup,
@@ -261,30 +294,19 @@ window.mountPreparation = (type, chief = true, failed = false) => {
                                               ],
                                           },
                                       )
-                                    : h(
-                                          'div',
-                                          {
-                                              class: 'game-panel justify-center',
+                                    : h(RoomWaiting, {
+                                          room: {
+                                              players,
+                                              chiefId: 1,
+                                              gameSetup: setup,
                                           },
-                                          [
-                                              h(
-                                                  'h1',
-                                                  {},
-                                                  window.translations.rooms
-                                                      .waiting_chief,
-                                              ),
-                                              h(GameRules, {
-                                                  type,
-                                                  trials: setup.trials,
-                                              }),
-                                              h(GameReadiness, {
-                                                  players,
-                                                  chiefId: 1,
-                                                  me: players[7],
-                                                  disabled: false,
-                                              }),
-                                          ],
-                                      ),
+                                          me: players[7],
+                                          game: null,
+                                          busy: false,
+                                          chief: false,
+                                          connected: true,
+                                          changed: false,
+                                      }),
                             ]),
                     },
                 );

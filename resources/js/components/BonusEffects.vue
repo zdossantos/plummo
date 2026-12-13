@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChevronRight } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { helpfulBonus } from '@/lib/bonuses';
@@ -32,14 +31,22 @@ watch(
     },
 );
 const details = ref(false);
-const latest = computed(
-    () =>
-        props.effects.findLast((effect) => !helpfulBonus(effect.kind)) ??
-        props.effects.at(-1),
+const visibleEffects = computed(() =>
+    props.effects
+        .slice()
+        .reverse()
+        .sort(
+            (a, b) =>
+                Number(helpfulBonus(a.kind)) - Number(helpfulBonus(b.kind)),
+        )
+        .slice(0, 2),
 );
-watch(latest, (effect) => {
-    if (!effect) details.value = false;
-});
+watch(
+    () => props.effects.length,
+    (count) => {
+        if (!count) details.value = false;
+    },
+);
 const labels = computed(() =>
     props.effects
         .filter(
@@ -138,31 +145,35 @@ function remaining(e: BonusEffect) {
             ></template
         >
     </div>
-    <Teleport v-if="dock && latest && !canvas" defer to=".phone-feedback">
+    <Teleport
+        v-if="dock && effects.length && !canvas"
+        defer
+        to=".phone-feedback"
+    >
         <button
             class="active-effect"
             aria-haspopup="dialog"
             :aria-expanded="details"
             type="button"
-            :class="{ helpful: helpfulBonus(latest.kind) }"
+            @mousedown.prevent
             @click="details = true"
         >
-            <BonusIcon :kind="latest.kind" />
-            <span role="status"
-                ><small
-                    >{{
-                        t(
-                            helpfulBonus(latest.kind)
-                                ? 'bonus_category_helpful'
-                                : 'bonus_category_prank',
-                        )
-                    }}<template v-if="effects.length > 1">
-                        · 1/{{ effects.length }}</template
-                    ><ChevronRight class="inline" :size="13" aria-hidden="true"
-                /></small>
-                <strong>{{ t('bonus_action_' + latest.kind) }}</strong></span
+            <span
+                v-for="effect in visibleEffects"
+                :key="effect.id"
+                class="effect-line"
+                :class="{ helpful: helpfulBonus(effect.kind) }"
             >
-            <b v-if="remaining(latest) !== null">{{ remaining(latest) }}s</b>
+                <BonusIcon :kind="effect.kind" />
+                <b>{{
+                    room.players.find((p) => p.id === effect.actorId)?.name
+                }}</b>
+                <span>{{ t('bonus_action_' + effect.kind) }}</span>
+                <time v-if="remaining(effect) !== null"
+                    >{{ remaining(effect) }}s</time
+                >
+            </span>
+            <sup v-if="effects.length > 2">+{{ effects.length - 2 }}</sup>
         </button>
         <RoomDrawer
             v-model:open="details"

@@ -16,20 +16,20 @@ it('writes privately on three phones, presents anonymously, votes and returns to
     $screen = visit('/')->withLocale('en-US')->assertSee('Everyone plays.');
     $room = Room::latest('id')->firstOrFail();
     try {
-        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Continue')->click('Enter the room')->assertSee('Prepare a quiz');
-        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Continue')->click('Enter the room')->assertSee('Alex');
-        $third = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Sam')->click('Continue')->click('Enter the room')->assertSee('Sam');
-        $first->click('[data-choose-game]')->click('[data-game-option="phrase"]')->assertSee('Prepare sentences')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('5 unseen prompts');
+        $first = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
+        $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
+        $third = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Sam')->click('Enter the room')->assertSee('Sam');
+        $first->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="phrase"]')->assertVisible('[data-lobby-options]')->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('5 unseen prompts');
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
         confirmReadyPhone($third, $room);
-        $first->page()->locator('button:has-text("Start sentences")')->click(['noWaitAfter' => true]);
+        $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
         $first->assertSee('Your secret ending');
         $second->assertSee('Your secret ending');
         $third->assertSee('Your secret ending');
         $first->fill('#phrase-suffix', 'Camille secret')->assertSee('Draft saved');
-        $first->click('[data-game-rules]')->assertSee('Goal')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertValue('#phrase-suffix', 'Camille secret');
+        $first->click('.command-trigger')->click('[data-game-rules]')->assertSee('Goal')->click('.game-drawer:has(.reader-content) [data-slot="drawer-close"]')->assertValue('#phrase-suffix', 'Camille secret');
         $screen->assertDontSee('Camille secret');
         $second->assertDontSee('Camille secret');
         // Several complete server snapshots must leave the current text intact.
@@ -62,7 +62,7 @@ it('writes privately on three phones, presents anonymously, votes and returns to
         $third->page()->locator('[data-testid="phrase-entry-'.$entries[$players[0]->id]['id'].'"]')->click(['noWaitAfter' => true]);
         $third->assertSee('The authors and their points')->assertSee('2 votes · 130 points');
         $screen->assertSee('Mini-game leaderboard')->assertSee('Well done, Camille!');
-        $first->assertSee('Mini-game leaderboard');
+        $first->assertSee('Leaderboard · Game over');
         $first->page()->locator('button:has-text("Back to lobby")')->click(['noWaitAfter' => true]);
         $screen->assertVisible('[data-testid="screen-preparation"]')->assertSee('130 Points');
         $first->assertNoJavaScriptErrors();

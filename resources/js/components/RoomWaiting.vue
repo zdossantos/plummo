@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import GameSpotlight from '@/components/GameSpotlight.vue';
+
 import GameReadiness from '@/components/GameReadiness.vue';
 import GameRules from '@/components/GameRules.vue';
+import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import GamePlummoAvatar from '@/components/GamePlummoAvatar.vue';
 import { gameName } from '@/lib/setup';
 import { useTranslations } from '@/composables/useTranslations';
@@ -42,31 +43,46 @@ const hint = computed(() => {
 </script>
 <template>
     <div class="game-panel justify-center">
-        <GameSpotlight
-            v-if="!chief && room.gameSetup && me.status === 'connected'"
-            :type="room.gameSetup.type"
-            :data-theme-game="room.gameSetup.type"
-        />
-        <h1 class="text-3xl">{{ title }}</h1>
-        <p>{{ hint }}</p>
         <template v-if="!game && !chief && me.status === 'connected'">
-            <p v-if="room.gameSetup" class="text-sm min-h-5">
-                {{
-                    [
-                        room.gameSetup.bonuses && t('bonus_enable'),
-                        room.gameSetup.allow_repeats && t('setup_repeats'),
-                    ]
-                        .filter(Boolean)
-                        .join(' · ')
-                }}
-            </p>
-            <GameRules
-                v-if="room.gameSetup"
-                :live="false"
-                :type="room.gameSetup.type"
-                :trials="room.gameSetup.trials"
-            />
-            <p role="status" class="ready-state text-sm font-bold">
+            <div class="lobby-hero hero-stars">
+                <PlummoAvatar :accessories="['crown']" />
+            </div>
+            <div class="lobby-title">
+                <h1>{{ title }}</h1>
+                <p v-if="room.gameSetup">
+                    {{
+                        room.gameSetup.type === 'chain'
+                            ? t('chain_name')
+                            : t(
+                                  room.gameSetup.rounds === 1
+                                      ? 'lobby_round'
+                                      : 'lobby_rounds',
+                                  {
+                                      count: room.gameSetup.rounds,
+                                  },
+                              )
+                    }}
+                    ·
+                    {{
+                        t(
+                            room.gameSetup.bonuses
+                                ? 'lobby_with'
+                                : 'lobby_without',
+                        )
+                    }}
+                </p>
+                <GameRules
+                    v-if="room.gameSetup"
+                    :live="false"
+                    :type="room.gameSetup.type"
+                    :trials="room.gameSetup.trials"
+                />
+            </div>
+            <p
+                v-if="changed && !me.ready"
+                role="status"
+                class="ready-state text-sm font-bold"
+            >
                 <template v-if="me.ready">✓ {{ t('ready_personal') }}</template>
                 <template v-else-if="changed">{{
                     t('setup_changed')
@@ -81,16 +97,32 @@ const hint = computed(() => {
                 @ready="emit('ready', $event)"
             />
         </template>
-        <GamePlummoAvatar
-            :connected="connected"
-            :game="game"
-            :player="me"
-            class="phone-plummo"
-        />
+        <template v-else
+            ><h1>{{ title }}</h1>
+            <p>{{ hint }}</p>
+            <GamePlummoAvatar
+                :connected="connected"
+                :game="game"
+                :player="me"
+                class="phone-plummo"
+        /></template>
     </div>
 </template>
 
 <style scoped>
+.lobby-title {
+    position: relative;
+    min-height: 44px;
+}
+.lobby-title :deep([data-game-rules]:not(:focus-visible)) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+}
+
 .ready-state {
     min-height: 1.25rem;
     color: var(--primary);

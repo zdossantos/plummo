@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import TextReader from '@/components/TextReader.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import type { GameType, MiniTrial } from '@/types/rooms';
+const emit = defineEmits<{ closed: [] }>();
 const props = withDefaults(
     defineProps<{ type: GameType; trials?: MiniTrial[]; live?: boolean }>(),
     { live: true },
@@ -54,5 +55,6 @@ const text = computed(() =>
         force
         section-labels
         data-game-rules
+        @closed="emit('closed')"
     />
 </template>

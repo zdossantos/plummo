@@ -31,7 +31,7 @@ it('keeps the same live room when the screen switches scenery and never loads th
         $loaded = '() => performance.getEntriesByType("resource").some(r => r.name.includes("/paperScene-"))';
         $screen->assertVisible('.paper-toggle')->assertVisible('.paper-stage canvas')->assertVisible('.screen-join img');
         expect($screen->page()->evaluate($loaded))->toBeTrue();
-        $phone = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 844]])->withLocale('en-US')->fill('player-name', 'Lou')->click('Continue')->click('Enter the room');
+        $phone = visit('/join/'.$room->code, ['viewport' => ['width' => 390, 'height' => 844]])->withLocale('en-US')->fill('player-name', 'Lou')->click('Enter the room');
         $screen->assertSee('Lou')->click('.paper-toggle')->assertMissing('.paper-stage')->assertSee('Lou')->assertSee($room->code)->assertNoJavaScriptErrors();
         expect($phone->page()->evaluate($loaded))->toBeFalse();
     } finally {

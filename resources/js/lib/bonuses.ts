@@ -132,3 +132,10 @@ export const helpfulBonus = (kind: string) =>
         'last_breath',
         'borrow',
     ].includes(kind);
+
+export function showPocket(game: { type: string; phase: string }) {
+    if (game.phase === 'results') return false;
+    return (
+        game.phase === 'voting' || !['tribunal', 'impostor'].includes(game.type)
+    );
+}

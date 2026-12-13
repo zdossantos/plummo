@@ -44,7 +44,7 @@ function confirmReadyPhone($page, Room $room)
         return $page->assertPresent('.setup-launch');
     }
 
-    $page->assertEnabled('[data-ready]')->click('[data-ready]')->assertSee('Withdraw readiness');
+    $page->assertEnabled('[data-ready]')->click('[data-ready]')->assertSee('Ready · Cancel');
 
     return $page;
 }

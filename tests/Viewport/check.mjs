@@ -418,8 +418,8 @@ for (const [width, height] of formats.filter(
         );
         if (width < 1000) {
             const covered = await page.evaluate(() => {
-                const rules = document
-                    .querySelector('[data-game-rules]')
+                const menu = document
+                    .querySelector('.command-trigger')
                     .getBoundingClientRect();
                 return [
                     ...document.querySelectorAll(
@@ -431,10 +431,10 @@ for (const [width, height] of formats.filter(
                         return (
                             rect.width &&
                             rect.height &&
-                            rect.left < rules.right &&
-                            rect.right > rules.left &&
-                            rect.top < rules.bottom &&
-                            rect.bottom > rules.top
+                            rect.left < menu.right &&
+                            rect.right > menu.left &&
+                            rect.top < menu.bottom &&
+                            rect.bottom > menu.top
                         );
                     })
                     .map((element) => element.textContent.trim());
@@ -442,7 +442,7 @@ for (const [width, height] of formats.filter(
             assert.deepEqual(
                 covered,
                 [],
-                `${mode} ${width}x${height}: Rules overlaps game text`,
+                `${mode} ${width}x${height}: Menu overlaps game text`,
             );
         }
         if (width < 600 && height > 450) {
@@ -457,13 +457,13 @@ for (const [width, height] of formats.filter(
                 };
                 const controls = [
                     ...document.querySelectorAll(
-                        '.bonus-object,.bonus-pending,.command-trigger,.message-shortcut,.game-pause',
+                        '.bonus-object,.bonus-pending,.command-trigger',
                     ),
                 ];
                 return {
                     bonus: rect('.bonus-object'),
                     menu: rect('.command-trigger'),
-                    pause: rect('.game-pause'),
+
                     timer: rect('.game-timer'),
                     blocked: controls
                         .filter((e) => {
@@ -482,26 +482,37 @@ for (const [width, height] of formats.filter(
                 [],
                 `${mode} ${width}x${height}: blocked HUD controls`,
             );
-            assert.ok(
-                hud.menu.left < hud.bonus.left,
-                `${mode}: commands must be left of bonuses`,
-            );
-            assert.ok(
-                Math.abs(
-                    hud.menu.top +
-                        hud.menu.bottom -
-                        hud.bonus.top -
-                        hud.bonus.bottom,
-                ) < 2,
-                `${mode}: HUD centers must align`,
-            );
-            if (hud.pause)
-                assert.ok(
-                    hud.pause.bottom <= hud.menu.top &&
-                        (!hud.timer ||
-                            Math.abs(hud.pause.top - hud.timer.top) < 1),
-                    `${mode}: pause and timer must align above dock`,
+            if (mode === 'tribunal') {
+                assert.equal(
+                    hud.bonus,
+                    null,
+                    'The speaking phase has no playable items',
                 );
+            } else {
+                assert.ok(
+                    hud.menu.bottom <= hud.bonus.top,
+                    mode + ': controls above the inventory',
+                );
+                if (hud.timer)
+                    assert.ok(
+                        hud.timer.bottom <= hud.bonus.top,
+                        mode + ': clock above inventory',
+                    );
+            }
+        }
+        if (mode === 'impostor' && width < 1000) {
+            await page.evaluate(
+                (g) => window.updateGame({ ...g, phase: 'preparing' }),
+                game,
+            );
+            const secret = page.locator('.controller-story');
+            assert.equal(await page.locator('.bonus-pocket').count(), 0);
+            assert.ok(!(await secret.innerText()).includes(game.me.word));
+            await secret.locator('button').click();
+            assert.ok((await secret.innerText()).includes(game.me.word));
+            await secret.locator('button').click();
+            assert.ok(!(await secret.innerText()).includes(game.me.word));
+            await page.evaluate((g) => window.updateGame(g), game);
         }
         if (mode === 'countReveal' && width >= 1000) {
             const residents = page.locator('.mini-house-residents');
@@ -535,7 +546,7 @@ for (const [width, height] of formats.filter(
                     .boundingBox();
                 const timer = await page.locator('.game-timer').boundingBox();
                 assert.ok(
-                    pocket.y + pocket.height <= timer.y,
+                    timer.y + timer.height <= pocket.y,
                     'Inventory covers the timer',
                 );
             }
@@ -544,7 +555,7 @@ for (const [width, height] of formats.filter(
                 await page
                     .locator('.drawing-progress [role=status]')
                     .innerText(),
-                /1.*Alex/,
+                /Alex.*1/,
             );
             assert.ok(
                 geometry.canvas.height >=
@@ -583,10 +594,10 @@ for (const [width, height] of formats.filter(
                     );
             }
             await page.locator('[data-drawing-settings]').click();
-            await page.locator('[data-drawing-color="#ffffff"]').click();
+            await page.locator('[data-drawing-color="#faf1cf"]').click();
             assert.equal(
                 await page
-                    .locator('[data-drawing-color="#ffffff"]')
+                    .locator('[data-drawing-color="#faf1cf"]')
                     .getAttribute('aria-pressed'),
                 'true',
             );
@@ -816,7 +827,8 @@ for (const [width, height] of formats.filter(
                     'Dice changed answer colors',
                 );
             }
-            await page.locator('.text-reader-trigger').last().click();
+            await page.locator('.answer-reader').focus();
+            await page.keyboard.press('Enter');
             assert.ok(
                 await page.locator('.reader-text').isVisible(),
                 'Full answer reader inaccessible',
@@ -894,9 +906,24 @@ for (const [width, height] of formats.filter(
                             .isDisabled(),
                         'Cannot vote for own bluff',
                     );
-                    await page
-                        .locator('[data-answer="0"] .choice-face')
-                        .click();
+                    const first = page.locator(
+                        '[data-answer="0"] .choice-face',
+                    );
+                    await first.hover();
+                    await page.mouse.down();
+                    await page.waitForTimeout(480);
+                    assert.ok(
+                        await page.locator('.choice-preview').isVisible(),
+                        'Hold to read a complete definition',
+                    );
+                    await page.mouse.up();
+                    assert.equal(
+                        await page.evaluate(
+                            () => window.lastBluffAction?.action === 'vote',
+                        ),
+                        false,
+                    );
+                    await first.click();
                     assert.equal(
                         await page.evaluate(
                             () => window.lastBluffAction?.values.choice,
@@ -936,7 +963,7 @@ for (const [width, height] of formats.filter(
             const field = page.locator('#drawing-guess');
             const send = page.locator('.drawing-scene button[type=submit]');
             await field.fill('arc');
-            for (const visibleHeight of [null, 340, null]) {
+            for (const visibleHeight of [null, 340, 224, null]) {
                 await page.evaluate((h) => {
                     if (h)
                         Object.defineProperty(visualViewport, 'height', {
@@ -948,12 +975,53 @@ for (const [width, height] of formats.filter(
                 }, visibleHeight);
                 await page.waitForFunction(
                     (h) =>
-                        document
-                            .querySelector('.viewport-shell')
-                            .hasAttribute('data-keyboard') === !!h,
+                        document.querySelector('.viewport-shell').style
+                            .height ===
+                        (h ?? innerHeight) + 'px',
                     visibleHeight,
                 );
                 const inputBox = await field.boundingBox();
+                const original = await send.boundingBox();
+                const clean = {
+                    ...guessing,
+                    round: { ...guessing.round, awards: {}, guesses: [] },
+                };
+                const attacked = {
+                    ...guessing,
+                    bonuses: {
+                        ...bonuses,
+                        effects: ['watch', 'bolt'].map((kind, i) => ({
+                            id: String(i),
+                            kind,
+                            actorId: 2,
+                            startedAt: 100,
+                            expiresAt: 110,
+                        })),
+                    },
+                };
+                for (const snapshot of [clean, guessing, attacked, guessing]) {
+                    await page.evaluate((g) => window.updateGame(g), snapshot);
+                    assert.deepEqual(await field.boundingBox(), inputBox);
+                    assert.deepEqual(await send.boundingBox(), original);
+                    assert.equal(await field.inputValue(), 'arc');
+                    assert.equal(
+                        await page.evaluate(() => document.activeElement.id),
+                        'drawing-guess',
+                    );
+                    if (snapshot === attacked) {
+                        assert.equal(
+                            await page.locator('.effect-line:visible').count(),
+                            2,
+                        );
+                        await page.locator('.bonus-object').first().click();
+                        assert.equal(
+                            await page.evaluate(
+                                () => document.activeElement.id,
+                            ),
+                            'drawing-guess',
+                        );
+                    }
+                }
                 const buttonBox = await send.boundingBox();
                 assert.ok(buttonBox.y >= inputBox.y + inputBox.height);
                 assert.equal(buttonBox.width, inputBox.width);
@@ -1084,7 +1152,11 @@ for (const language of ['fr', 'en']) {
                         window.mountPreparation(type, chief, true),
                     { type, chief },
                 );
-                await page.locator('[data-game-rules]').waitFor();
+                await page
+                    .locator(
+                        chief ? '[data-lobby-options]' : '[data-game-rules]',
+                    )
+                    .waitFor();
                 await page.evaluate(() => document.fonts.ready);
                 await page.waitForTimeout(100);
                 const inside = () =>
@@ -1142,6 +1214,7 @@ for (const language of ['fr', 'en']) {
                         false,
                         `Preparation ${language} ${type} ${width}x${height} details overlap actions`,
                     );
+                    await page.locator('[data-lobby-options]').click();
                     await page.locator('[data-settings]').click();
                     const blocked = [];
                     for (const label of await page
@@ -1167,6 +1240,7 @@ for (const language of ['fr', 'en']) {
                         `Preparation ${language} ${type} ${width}x${height} options blocked`,
                     );
                     await page.locator('[data-apply]').click();
+                    await page.locator('[data-lobby-options]').click();
                 }
                 await page.locator('[data-game-rules]').click();
                 await page.locator('.reader-text').waitFor();

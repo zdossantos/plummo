@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Pause, Timer } from '@lucide/vue';
+import crown from '../../../public/plummo/accessories/crown.svg?inline';
+import { Timer, Paintbrush, Gamepad2, LockKeyhole } from '@lucide/vue';
 import BonusEffects from '@/components/BonusEffects.vue';
 import { activeBonusEffects, bonusChoices, eatenQuestion } from '@/lib/bonuses';
-import PagedList from '@/components/PagedList.vue';
+
 import TextReader from '@/components/TextReader.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import GameWinners from '@/components/GameWinners.vue';
@@ -15,7 +16,7 @@ import MiniGamePlay from '@/components/MiniGamePlay.vue';
 import DrawingPlay from '@/components/DrawingPlay.vue';
 import AnswerTexture from '@/components/AnswerTexture.vue';
 import AudioClip from '@/components/AudioClip.vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
 import type { GameState, RoomState, DrawingSender } from '@/types/rooms';
@@ -170,6 +171,43 @@ const answerSections = computed(() =>
             text: choiceText(choice),
         })),
 );
+
+const preview = ref<{ text: string; below: boolean }>();
+let reading: HTMLElement | null = null;
+let hold: ReturnType<typeof setTimeout>;
+function dismiss() {
+    clearTimeout(hold);
+    preview.value = undefined;
+    window.removeEventListener('blur', dismiss);
+}
+function startReading(event: PointerEvent) {
+    if (!props.phone || !event.isPrimary || event.button !== 0) return;
+    dismiss();
+    reading = null;
+    const card = (event.target as Element).closest<HTMLElement>(
+        '[data-preview]',
+    );
+    const text = card?.dataset.preview;
+    if (!card || !text || card.matches(':disabled')) return;
+    card.setPointerCapture(event.pointerId);
+    window.addEventListener('blur', dismiss);
+    hold = setTimeout(() => {
+        if (!card.isConnected || card.dataset.preview !== text) return;
+        reading = card;
+        preview.value = { text, below: event.clientY < window.innerHeight / 2 };
+    }, 380);
+}
+function preventHeldVote(event: MouseEvent) {
+    if (event.detail && reading?.contains(event.target as Node)) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+}
+watch(
+    () => [props.game.id, props.game.round.number, props.game.phase].join(':'),
+    dismiss,
+);
+onUnmounted(dismiss);
 </script>
 <template>
     <section
@@ -180,8 +218,26 @@ const answerSections = computed(() =>
             'has-ranking-list': phone && ranking.length > 3,
             'game-jelly': hasEffect('jelly'),
         }"
+        :data-mode="game.type"
         data-testid="game-play"
+        @pointerdown="startReading"
+        @lostpointercapture="dismiss"
+        @click.capture="preventHeldVote"
+        @contextmenu="
+            ($event.target as Element).closest('[data-preview]') &&
+            $event.preventDefault()
+        "
     >
+        <Teleport v-if="preview" to="body">
+            <div class="choice-preview" :class="{ below: preview.below }">
+                <div>
+                    <strong
+                        :class="{ 'answer-upside': hasEffect('alphabet') }"
+                        >{{ preview.text }}</strong
+                    ><small>{{ t('release_choice') }}</small>
+                </div>
+            </div>
+        </Teleport>
         <BonusEffects
             v-if="phone || game.type !== 'drawing'"
             :dock="phone && game.phase !== 'results'"
@@ -192,16 +248,46 @@ const answerSections = computed(() =>
         <div
             class="game-phase-bar flex items-center justify-between gap-5 font-bold text-primary"
         >
-            <p v-if="game.type === 'chain' && game.phase === 'reveal'">
-                {{ t('chain_name') }}
+            <p v-if="phone && game.phase === 'results'">
+                {{ t('controller_ranking') }} · {{ t('controller_end') }}
             </p>
             <p
                 v-else-if="
                     phone && game.type === 'drawing' && game.phase !== 'results'
                 "
             >
-                {{ t('drawing_turn_number', { number: game.round.number }) }} ·
-                {{ artistName }}
+                <Paintbrush /><template
+                    v-if="game.me?.word && !game.round.word"
+                    >{{ t('draw_word', { word: game.me.word }) }}</template
+                ><template v-else
+                    >{{ t('drawing_artist', { name: artistName ?? '' }) }}
+                    <em>·</em> {{ game.round.tour }} /
+                    {{ game.round.total }}</template
+                >
+            </p>
+            <p v-else-if="phone && game.type === 'social' && game.me?.canVote">
+                <LockKeyhole />{{ t('tap_vote') }}
+            </p>
+            <p
+                v-else-if="
+                    phone && game.type === 'bluff' && game.phase === 'voting'
+                "
+            >
+                {{ t('hold_choice') }}
+            </p>
+            <p
+                v-else-if="
+                    phone && game.type === 'quiz' && game.phase !== 'results'
+                "
+            >
+                <span v-if="quizStatus" role="status">{{ quizStatus }}</span
+                ><template v-else
+                    ><Gamepad2 />{{ t('quiz_name') }} <em>·</em>
+                    {{ game.round.number }} / {{ game.round.total }}</template
+                >
+            </p>
+            <p v-else-if="game.type === 'chain' && game.phase === 'reveal'">
+                {{ t('chain_name') }}
             </p>
             <p v-else>
                 {{
@@ -214,44 +300,36 @@ const answerSections = computed(() =>
                     })
                 }}
             </p>
-            <button
-                v-if="
-                    chief &&
-                    phone &&
-                    !['paused', 'results'].includes(game.phase)
-                "
-                class="game-pause"
-                type="button"
-                :disabled="busy"
-                :aria-label="t('pause_game')"
-                @click="emit('control', 'pause')"
+            <Teleport
+                defer
+                to=".phone-bonus-footer"
+                :disabled="!phone || game.phase === 'results'"
             >
-                <Pause aria-hidden="true" />
-            </button>
-            <p
-                v-if="
-                    [
-                        'preparing',
-                        'speaking_first',
-                        'speaking_second',
-                        'observing',
-                        'answer',
-                        'selecting',
-                        'drawing',
-                        'writing',
-                        'presenting',
-                        'voting',
-                    ].includes(game.phase) &&
-                    (phone || game.type !== 'tribunal')
-                "
-                class="game-timer tabular-nums"
-                role="timer"
-                :class="{ urgent: phone && Number(timerValue) <= 5 }"
-            >
-                <Timer v-if="phone" aria-hidden="true" :size="17" />{{
-                    timerValue
-                }}
-            </p>
+                <p
+                    v-if="
+                        [
+                            'preparing',
+                            'speaking_first',
+                            'speaking_second',
+                            'observing',
+                            'answer',
+                            'selecting',
+                            'drawing',
+                            'writing',
+                            'presenting',
+                            'voting',
+                        ].includes(game.phase) &&
+                        (phone || game.type !== 'tribunal')
+                    "
+                    class="game-timer tabular-nums"
+                    role="timer"
+                    :class="{ urgent: phone && Number(timerValue) <= 5 }"
+                >
+                    <Timer v-if="phone" aria-hidden="true" :size="17" />{{
+                        timerValue
+                    }}<template v-if="phone"> s</template>
+                </p>
+            </Teleport>
         </div>
         <AudioClip
             v-if="!phone && game.type === 'blind_test' && game.round.audio"
@@ -314,6 +392,48 @@ const answerSections = computed(() =>
             <h1 v-if="game.type === 'chain'" class="my-auto text-2xl">
                 {{ t('chain_finished') }}
             </h1>
+            <div
+                v-else-if="phone"
+                class="controller-story final-ranking"
+                :class="{ dense: ranking.length > 4 }"
+            >
+                <div v-if="ranking[0]" class="winner-hero">
+                    <PlummoAvatar
+                        class="story-hero"
+                        :accessories="ranking[0].accessories"
+                        :color="ranking[0].color"
+                    />
+                    <img
+                        v-if="!ranking[0].accessories.includes('crown')"
+                        :src="crown"
+                        alt=""
+                    />
+                </div>
+                <h1 class="truncate">
+                    {{
+                        ranking[1]?.rank === 1 || !ranking[0]
+                            ? t('game_results')
+                            : t('game_winners', { names: ranking[0].name })
+                    }}
+                </h1>
+                <p v-if="game.me?.points">
+                    {{ t('last_gain', { count: game.me.points }) }}
+                </p>
+                <p v-if="game.targetReached">{{ t('session_results') }}</p>
+                <ol class="lobby-players">
+                    <li v-for="player in ranking" :key="player.id">
+                        <b>{{ player.rank }}</b
+                        ><PlummoAvatar
+                            still
+                            :color="player.color"
+                            :accessories="player.accessories"
+                        /><span class="truncate">{{ player.name }}</span
+                        ><strong
+                            >{{ player.score }} {{ t('short_points') }}</strong
+                        >
+                    </li>
+                </ol>
+            </div>
             <template v-else>
                 <h1 class="text-2xl">{{ t('game_results') }}</h1>
                 <p
@@ -336,28 +456,6 @@ const answerSections = computed(() =>
                 <p v-if="game.targetReached" class="text-sm">
                     {{ t('session_results') }}
                 </p>
-                <PagedList
-                    v-if="phone && ranking.length > 3"
-                    :items="ranking.slice(3)"
-                    :row-height="40"
-                >
-                    <template #default="{ item: player }">
-                        <div
-                            class="results-row flex items-center gap-2 font-bold"
-                        >
-                            <PlummoAvatar
-                                :color="player.color"
-                                :accessories="player.accessories"
-                                :label="player.name"
-                                class="w-7 shrink-0"
-                            />
-                            <span class="text-summary"
-                                >{{ player.rank }} · {{ player.name }}</span
-                            >
-                            <span>{{ player.score }} {{ t('score') }}</span>
-                        </div>
-                    </template>
-                </PagedList>
             </template>
             <Button
                 v-if="chief && phone"
@@ -468,6 +566,11 @@ const answerSections = computed(() =>
                             !game.me?.eligible ||
                             game.me.answered
                         "
+                        :data-preview="
+                            concealed(index)
+                                ? undefined
+                                : letter(index) + ' · ' + choiceText(choice)
+                        "
                         @click="choose(index)"
                     >
                         <span
@@ -551,7 +654,11 @@ const answerSections = computed(() =>
                     </div>
                 </div>
             </TransitionGroup>
-            <p v-if="phone" class="quiz-feedback" role="status">
+            <p
+                v-if="phone && game.type === 'blind_test'"
+                class="quiz-feedback"
+                role="status"
+            >
                 {{ quizStatus }}
             </p>
         </template>

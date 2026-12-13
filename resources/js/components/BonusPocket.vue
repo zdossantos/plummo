@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import RoomDrawer from '@/components/RoomDrawer.vue';
-import { Info } from '@lucide/vue';
+
 import { helpfulBonus as helpful } from '@/lib/bonuses';
 import BonusIcon from '@/components/BonusIcon.vue';
 import {
@@ -32,7 +32,26 @@ const strike = computed(() =>
 );
 const defensive = (kind: string) =>
     ['shield', 'soap', 'boomerang'].includes(kind);
+// Keep the remaining object under the same thumb when its neighbour is used.
+const rightSlot = ref<string>();
+watch(
+    () => props.bonuses.inventory.map((item) => item.id),
+    (ids) => {
+        if (ids.length === 2 && !ids.includes(rightSlot.value ?? ''))
+            rightSlot.value = ids[1];
+        if (!ids.length) rightSlot.value = undefined;
+    },
+    { immediate: true },
+);
 const info = ref(false);
+defineExpose({
+    canShowInfo: computed(
+        () => !hidden.value && props.bonuses.inventory.length > 0,
+    ),
+    showInfo: () => {
+        info.value = true;
+    },
+});
 const choosing = ref(false);
 watch(
     () => props.bonuses.pending?.id,
@@ -68,16 +87,6 @@ watch(
         <span v-if="!bonuses.inventory.length" class="empty-pocket">{{
             t('pocket_empty')
         }}</span>
-        <button
-            v-if="!hidden && bonuses.inventory.length && !bonuses.pending"
-            type="button"
-            class="bonus-info"
-            :aria-label="t('bonus_pocket')"
-            :aria-expanded="info"
-            @click="info = true"
-        >
-            <Info />
-        </button>
         <RoomDrawer
             v-model:open="info"
             :title="t('bonus_pocket')"
@@ -109,6 +118,7 @@ watch(
             v-for="item in bonuses.inventory"
             :key="item.id"
             class="bonus-slot"
+            :class="{ 'right-slot': item.id === rightSlot }"
         >
             <button
                 type="button"
@@ -133,18 +143,33 @@ watch(
                     !bonuses.canUse ||
                     item.canUse === false
                 "
+                @mousedown.prevent
                 @click="emit('launch', item.id)"
             >
-                <BonusIcon :kind="hidden ? 'mystery' : item.kind" /><small>{{
-                    hidden ? t('bonus_mystery_name') : t('bonus_' + item.kind)
-                }}</small>
-                <span v-if="!hidden" class="bonus-category">{{
-                    t(
-                        helpful(item.kind)
-                            ? 'bonus_category_helpful'
-                            : 'bonus_category_prank',
-                    )
-                }}</span>
+                <BonusIcon :kind="hidden ? 'mystery' : item.kind" /><span
+                    class="object-label"
+                    ><small v-if="!hidden"
+                        >{{
+                            t(
+                                ['shield', 'jelly'].includes(item.kind)
+                                    ? 'short_' + item.kind
+                                    : 'bonus_' + item.kind,
+                            )
+                        }}
+                        ·
+                        {{
+                            t(
+                                helpful(item.kind)
+                                    ? 'bonus_category_helpful'
+                                    : 'bonus_category_prank',
+                            )
+                        }}</small
+                    >{{
+                        hidden
+                            ? t('bonus_mystery_name')
+                            : t('bonus_use_' + item.kind)
+                    }}</span
+                >
             </button>
         </div>
         <div v-if="strike" class="bonus-strike-sign" aria-hidden="true">

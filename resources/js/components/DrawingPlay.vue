@@ -2,19 +2,19 @@
 import {
     Check,
     SendHorizontal,
-    Paintbrush,
     PaintBucket,
     Eraser,
     Undo2,
     Palette,
 } from '@lucide/vue';
+import palette from '@/assets/ink.json';
 import catalog from '../../../public/plummo/catalog.json';
 import BonusEffects from '@/components/BonusEffects.vue';
 import { activeBonusEffects } from '@/lib/bonuses';
 import { postParty } from '@/lib/party';
 import { computed, inject, ref, watch } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
-import GameSpotlight from '@/components/GameSpotlight.vue';
+
 import DrawingBoard from '@/components/DrawingBoard.vue';
 import {
     Drawer,
@@ -54,23 +54,17 @@ const settingsOpen = ref(false);
 const guess = ref('');
 const guessInput = ref<HTMLInputElement>();
 const lastGuess = ref('');
-const color = ref('#35236b');
+const black = palette[0]!;
+const selected = ref(palette[4]!);
+const color = ref(black);
 const width = ref(4);
 const tool = ref<'brush' | 'fill' | 'erase'>('brush');
-const tools = [
-    { value: 'brush', icon: Paintbrush },
-    { value: 'fill', icon: PaintBucket },
-    { value: 'erase', icon: Eraser },
-] as const;
 const pending = ref(false);
-const palette = [
-    '#35236b',
-    '#f05a78',
-    '#4a83e8',
-    '#30a080',
-    '#f5b83d',
-    '#ffffff',
-];
+function ink(value: string) {
+    color.value = value;
+    if (value !== black) selected.value = value;
+    tool.value = 'brush';
+}
 const artist = computed(() =>
     props.room.players.find((p) => p.id === props.game.round.artistId),
 );
@@ -89,6 +83,19 @@ const solved = computed(() => {
         name: props.room.players.find((p) => p.id === latest)?.name,
     };
 });
+const solvedText = computed(() =>
+    solved.value.name
+        ? t('drawing_solved_by', {
+              name: solved.value.name,
+              count: solved.value.count,
+              total: Math.max(
+                  solved.value.count,
+                  props.room.players.length - 1,
+              ),
+          })
+        : String(solved.value.count),
+);
+
 const costume = computed(() =>
     artist.value?.accessories?.filter(
         (id) =>
@@ -222,14 +229,13 @@ watch(
                 v-if="phone && game.me?.word && !game.round.word"
                 class="drawing-progress text-sm font-bold"
             >
-                <span>{{ t('drawing_secret', { word: game.me.word }) }}</span>
-                <span role="status" aria-atomic="true"
+                <span
+                    :style="{ visibility: solved.count ? 'visible' : 'hidden' }"
+                    role="status"
+                    aria-atomic="true"
                     ><Check aria-hidden="true" class="inline size-4" />{{
-                        solved.count
-                    }}
-                    <span v-if="solved.name">{{
-                        t('drawing_solved_by', { name: solved.name })
-                    }}</span></span
+                        solvedText
+                    }}</span
                 >
             </p>
             <div
@@ -329,26 +335,31 @@ watch(
             </div>
             <div v-if="editable" class="drawing-tools drawing-toolbar">
                 <button
-                    v-for="item in tools"
-                    :key="item.value"
+                    v-for="(value, i) in [black, selected]"
+                    :key="i"
                     type="button"
-                    :data-drawing-tool="item.value"
-                    :aria-pressed="tool === item.value"
-                    :aria-label="t('drawing_tool_' + item.value)"
-                    @click="tool = item.value"
+                    :aria-pressed="tool === 'brush' && color === value"
+                    :aria-label="t('drawing_color', { number: i + 1 })"
+                    @click="ink(value)"
                 >
-                    <component :is="item.icon" aria-hidden="true" />
+                    <i :style="{ background: value }" />
                 </button>
                 <button
                     type="button"
                     data-drawing-settings
                     :aria-label="t('drawing_settings')"
-                    :style="{ '--active-color': color }"
                     @click="settingsOpen = true"
                 >
-                    <Palette aria-hidden="true" /><span
-                        class="drawing-current-color"
-                    />
+                    <Palette />
+                </button>
+                <button
+                    type="button"
+                    data-drawing-tool="erase"
+                    :aria-pressed="tool === 'erase'"
+                    :aria-label="t('drawing_tool_erase')"
+                    @click="tool = 'erase'"
+                >
+                    <Eraser />
                 </button>
                 <button
                     type="button"
@@ -388,30 +399,36 @@ watch(
                             :data-drawing-color="value"
                             :style="{
                                 backgroundColor: value,
-                                color:
-                                    value === '#35236b' ? '#fff9e6' : '#20132e',
+                                color: value === black ? '#fff9e6' : '#20132e',
                             }"
-                            @click="color = value"
+                            @click="ink(value)"
                         >
                             <Check v-if="color === value" aria-hidden="true" />
                         </button>
                     </div>
-                    <label class="flex items-center gap-2"
-                        >{{ t('drawing_width')
-                        }}<input
-                            v-model.number="width"
-                            type="range"
-                            class="h-11 min-w-0 flex-1"
-                            min="2"
-                            max="12" /><span
-                            class="stroke-sample"
-                            aria-hidden="true"
-                            ><span
-                                :style="{
-                                    backgroundColor: effectiveColor,
-                                    height: width + 'px',
-                                }" /></span
-                    ></label>
+                    <div
+                        class="widths"
+                        role="group"
+                        :aria-label="t('drawing_width')"
+                    >
+                        <button
+                            v-for="w in [2, 4, 8, 12]"
+                            :key="w"
+                            type="button"
+                            :aria-label="t('drawing_width') + ' ' + w"
+                            :aria-pressed="width === w"
+                            @click="width = w"
+                        >
+                            <i :style="{ width: w * 2 + 3 + 'px' }" />
+                        </button>
+                    </div>
+                    <Button
+                        variant="outline"
+                        data-drawing-tool="fill"
+                        :aria-pressed="tool === 'fill'"
+                        @click="tool = tool === 'fill' ? 'brush' : 'fill'"
+                        ><PaintBucket />{{ t('drawing_tool_fill') }}</Button
+                    >
                     <Button
                         variant="outline"
                         :disabled="busy || pending || !game.round.canvas.length"
@@ -432,9 +449,9 @@ watch(
                 "
                 class="guess-sheet"
             >
-                <GameSpotlight type="drawing" />
+                <img class="guess-tv" src="../assets/guess-tv.svg" alt="" />
                 <div class="guess-paper">
-                    <h1 v-if="canGuess">{{ t('drawing_prompt') }}</h1>
+                    <h1 v-if="canGuess">{{ t('guess_tv') }}</h1>
                     <p v-else role="status" class="guess-won">
                         {{
                             t('drawing_found_points', {
@@ -443,15 +460,9 @@ watch(
                         }}
                     </p>
                     <div class="drawing-progress guessing-progress">
-                        <span v-if="!solved.count">{{
-                            t('drawing_watch_screen')
-                        }}</span>
-                        <span v-else role="status"
+                        <span v-if="solved.count" role="status"
                             ><Check aria-hidden="true" class="inline size-4" />
-                            {{ solved.count }}
-                            <template v-if="solved.name">{{
-                                t('drawing_solved_by', { name: solved.name })
-                            }}</template></span
+                            {{ solvedText }}</span
                         >
                     </div>
                     <form v-if="canGuess" @submit.prevent="submit">
@@ -465,7 +476,7 @@ watch(
                             required
                             autocomplete="off"
                             :aria-label="t('drawing_guess')"
-                            :placeholder="t('drawing_guess')"
+                            :placeholder="t('guess_placeholder')"
                         />
                         <Button
                             type="submit"
@@ -544,5 +555,57 @@ watch(
 .stroke-sample > span {
     width: 75%;
     border-radius: 8px;
+}
+
+.drawing-settings-drawer .drawing-palette,
+.widths {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.drawing-settings-drawer .drawing-palette button,
+.widths button {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    width: 100%;
+    height: clamp(44px, 7vh, 62px);
+    border: 2px solid #211234;
+    border-radius: 16px;
+    box-shadow: 0 3px #211234;
+}
+.widths button {
+    background: var(--paper);
+    color: #281739;
+}
+.widths button[aria-pressed='true'] {
+    background: #ffdf60;
+}
+.widths i,
+.drawing-toolbar i {
+    border-radius: 50%;
+    aspect-ratio: 1;
+    background: currentColor;
+}
+.drawing-toolbar i {
+    width: 24px;
+    border: 2px solid #211234;
+}
+.drawing-toolbar > button {
+    background: #fff6de;
+    color: #281739;
+    border-radius: 16px;
+    box-shadow: 0 4px #160e24;
+}
+.drawing-toolbar > button[aria-pressed='true'] {
+    background: #ffdf60;
+}
+.drawing-scene > .drawing-progress {
+    order: 3;
+    justify-content: center;
+}
+.drawing-scene > .drawing-progress [role='status'] {
+    background: none;
+    color: #82e6bb;
 }
 </style>

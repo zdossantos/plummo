@@ -299,6 +299,17 @@ function drawingStroke(Room $room, array $values = []): array
     return drawingAction($room, ['revision' => 0, 'id' => 1, 'offset' => 0, 'color' => '#35236b', 'width' => 4, 'points' => [[0.1, 0.2], [0.5, 0.8]], ...$values]);
 }
 
+it('accepts each controller palette color for a stroke', function () {
+    $room = openRoom();
+    [, $one] = enterRoom($room);
+    enterRoom($room, 'Alex');
+    startDrawing($room, $one);
+    chooseDrawing($room, $one);
+    foreach (json_decode(file_get_contents(resource_path('js/assets/ink.json')), true) as $index => $color) {
+        $this->withCookie('plummo_player_'.$room->code, $one)->postJson('/rooms/'.$room->code.'/drawing/stroke', drawingStroke($room, ['id' => $index + 1, 'color' => $color]))->assertOk()->assertJsonPath('game.round.canvas.'.$index.'.color', $color);
+    }
+});
+
 it('authorizes drawing commands only for the current artist and keeps words private', function () {
     $room = openRoom();
     [, $one] = enterRoom($room);
