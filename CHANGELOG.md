@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.2](https://github.com/zdossantos/plummo/compare/plummo-v0.15.1...plummo-v0.15.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **audio:** start bonus sounds after outgoing panel cues stop ([#130](https://github.com/zdossantos/plummo/issues/130)) ([db0ce18](https://github.com/zdossantos/plummo/commit/db0ce18ef7c371655944da26da0cb627bb9d8c2e))
+
 ## [0.15.1](https://github.com/zdossantos/plummo/compare/plummo-v0.15.0...plummo-v0.15.1) (2026-12-13)
 
 
