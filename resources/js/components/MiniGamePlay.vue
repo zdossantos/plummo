@@ -112,19 +112,7 @@ const showChoices = computed(
         :class="{ 'mini-phone': phone }"
         data-testid="mini-play"
     >
-        <h1 class="mini-question">
-            {{ title
-            }}<small
-                v-if="
-                    phone &&
-                    showChoices &&
-                    game.phase === 'answer' &&
-                    game.round.trial === 'hide'
-                "
-                class="block text-sm"
-                >{{ t('mini_number_hint') }}</small
-            >
-        </h1>
+        <h1 v-if="!phone" class="mini-question">{{ title }}</h1>
         <ConnectionBoard
             v-if="connection && game.phase !== 'waiting'"
             :game="game"
@@ -307,7 +295,7 @@ const showChoices = computed(
             />
         </template>
         <template v-else>
-            <blockquote v-if="game.round.text" class="mini-secret">
+            <blockquote v-if="!phone && game.round.text" class="mini-secret">
                 {{ game.round.text }}
             </blockquote>
             <MiniGameScene
@@ -381,25 +369,32 @@ const showChoices = computed(
                                   game.me.answered
                                 : undefined
                         "
-                        :data-preview="
-                            phone && !concealed(index) ? choice : undefined
-                        "
                         @click="phone && choose(index)"
                     >
                         <AnswerTexture :variant="index % 8" />
                         <span
                             v-if="
+                                !(phone && game.round.trial === 'author') &&
                                 !['hide', 'count', 'cups'].includes(
                                     game.round.trial,
                                 )
                             "
                             class="choice-letter"
+                            :class="{
+                                'answer-upside': phone && hasEffect('alphabet'),
+                            }"
                             >{{ String.fromCharCode(65 + index) }}</span
                         >
                         <span v-if="concealed(index)" class="answer-curtain"
                             ><small>{{ t('bonus_reveal') }}</small></span
                         >
                         <span
+                            v-if="
+                                !phone ||
+                                ['author', 'hide', 'count', 'cups'].includes(
+                                    game.round.trial,
+                                )
+                            "
                             class="text-summary"
                             :class="{
                                 'answer-upside': hasEffect('alphabet'),
@@ -422,7 +417,11 @@ const showChoices = computed(
                     </div>
                 </div>
             </TransitionGroup>
-            <p v-if="revealed && !connection" class="mini-result" role="status">
+            <p
+                v-if="!phone && revealed && !connection"
+                class="mini-result"
+                role="status"
+            >
                 {{
                     game.round.correct !== null
                         ? t('mini_correct', {

@@ -27,9 +27,9 @@ it('selects all available challenges instead of packs and plays the cups from a 
         }
         $phone->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('1 challenges selected')->fill('game-rounds', '5')->click('[data-apply]')->assertMissing('[data-ready]')->click('Start game')->assertSee('Watch the big screen!');
         $screen->assertPresent('[data-mini-scene="cups"]')->assertMissing('.page-controls');
-        $phone->assertMissing('[data-mini-scene]')->assertSee('Which cup is hiding the Plummo?')->assertEnabled('[data-mini-choice="0"]')->click('[data-mini-choice="0"]');
-        $phone->assertSee('The correct answer:')->assertNoJavaScriptErrors();
-        $screen->assertNoJavaScriptErrors();
+        $phone->assertMissing('[data-mini-scene]')->assertDontSee('Which cup is hiding the Plummo?')->assertEnabled('[data-mini-choice="0"]')->click('[data-mini-choice="0"]');
+        $phone->assertSee('points for this question')->assertDontSee('The correct answer:')->assertNoJavaScriptErrors();
+        $screen->assertSee('The correct answer:')->assertNoJavaScriptErrors();
     } finally {
         $room->delete();
     }
@@ -58,7 +58,11 @@ it('keeps each mini game readable on TV and phone without scroll or revealing ph
             $page->assertPresent('[data-mini-scene="'.$trial.'"]');
         }
         expect($page->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight'))->toBeTrue();
-        expect($page->page()->evaluate('() => { const e = document.querySelector(".mini-question"); return e.scrollHeight <= e.clientHeight + 1 && e.getBoundingClientRect().bottom < innerHeight; }'))->toBeTrue();
+        if ($phone) {
+            $page->assertMissing('.mini-question');
+        } else {
+            expect($page->page()->evaluate('() => { const e = document.querySelector(".mini-question"); return e.scrollHeight <= e.clientHeight + 1 && e.getBoundingClientRect().bottom < innerHeight; }'))->toBeTrue();
+        }
         $page->screenshot(filename: 'mini-'.$trial.'-'.($phone ? 'phone' : 'tv'));
         if ($trial !== 'author' && $trial !== 'hide') {
             $state['phase'] = 'answer';

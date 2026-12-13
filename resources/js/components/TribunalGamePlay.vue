@@ -149,7 +149,9 @@ const voters = (index: number) =>
             :accessories="['microphone']"
             class="story-hero"
         />
-        <h1 class="tribunal-question">{{ game.round.question }}</h1>
+        <h1 v-if="!phone" class="tribunal-question">
+            {{ game.round.question }}
+        </h1>
         <div
             v-if="!phone || revealed || game.me?.canVote"
             class="tribunal-stage"
@@ -311,7 +313,7 @@ const voters = (index: number) =>
         </div>
         <div v-if="phone && game.me?.canVote" class="tribunal-ballots">
             <Button
-                v-for="{ choice, index } in order"
+                v-for="{ index } in order"
                 :key="index"
                 variant="outline"
                 class="tribunal-ballot"
@@ -329,8 +331,7 @@ const voters = (index: number) =>
                 <span
                     class="tribunal-ballot-text"
                     :class="{ invisible: concealed(index) }"
-                    ><strong>{{ choice }}</strong
-                    ><span>{{ advocates[index]?.name }}</span></span
+                    ><strong>{{ advocates[index]?.name }}</strong></span
                 >
                 <span
                     v-if="concealed(index)"

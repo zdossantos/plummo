@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
 import AnswerTexture from '@/components/AnswerTexture.vue';
-import TextReader from '@/components/TextReader.vue';
+
 import RoundTextField from '@/components/RoundTextField.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { Button } from '@/components/ui/button';
@@ -99,14 +99,6 @@ const status = computed(() =>
                 ? 'answer_saved'
                 : 'bluff_vote',
 );
-const answerSections = computed(() =>
-    order.value
-        .filter(({ index }) => !concealed(index))
-        .map(({ choice, index }) => ({
-            label: String.fromCharCode(65 + index),
-            text: choice,
-        })),
-);
 </script>
 <template>
     <div
@@ -114,9 +106,8 @@ const answerSections = computed(() =>
         :class="{ 'bluff-phone': phone }"
         data-testid="bluff-play"
     >
-        <div class="bluff-question">
-            <h1 :class="{ 'text-summary': phone }">{{ question }}</h1>
-            <TextReader v-if="phone" :text="question" />
+        <div v-if="!phone" class="bluff-question">
+            <h1>{{ question }}</h1>
         </div>
         <template v-if="game.phase === 'writing'">
             <form
@@ -193,16 +184,6 @@ const answerSections = computed(() =>
             >
                 {{ t(status) }}
             </p>
-            <TextReader
-                v-if="phone && answerSections.length"
-                :key="game.round.number"
-                class="answer-reader"
-                text=""
-                force
-                :sections="answerSections"
-                :trigger-label="t('read_answers')"
-                :upside="has('alphabet')"
-            />
             <TransitionGroup
                 tag="div"
                 name="answer"
@@ -250,18 +231,6 @@ const answerSections = computed(() =>
                                   game.round.entries[index]!.own
                                 : undefined
                         "
-                        :aria-label="
-                            concealed(index)
-                                ? t('bonus_reveal')
-                                : `${String.fromCharCode(65 + index)} : ${choice}`
-                        "
-                        :data-preview="
-                            phone && !concealed(index)
-                                ? String.fromCharCode(65 + index) +
-                                  ' · ' +
-                                  choice
-                                : undefined
-                        "
                         @click="phone && vote(index)"
                     >
                         <AnswerTexture :variant="index" />
@@ -271,11 +240,7 @@ const answerSections = computed(() =>
                             >{{ String.fromCharCode(65 + index) }}</span
                         >
                         <strong
-                            v-if="
-                                !phone ||
-                                presenting ||
-                                (game.phase === 'voting' && !concealed(index))
-                            "
+                            v-if="!phone"
                             class="bluff-choice-text"
                             :class="{
                                 invisible: concealed(index),

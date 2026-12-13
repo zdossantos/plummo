@@ -606,6 +606,24 @@ for (const [width, height] of formats.filter(
                 .click();
         }
         if (mode === 'quiz' || mode === 'blind') {
+            if (width < 1000) {
+                assert.equal(
+                    await page
+                        .locator(
+                            '.game-question,.answer-reader,.choice-face .text-summary,[data-preview]',
+                        )
+                        .count(),
+                    0,
+                );
+                assert.equal(
+                    (
+                        await page
+                            .locator('[data-answer="0"] .choice-face')
+                            .innerText()
+                    ).trim(),
+                    'A',
+                );
+            }
             const geometry = () =>
                 page.locator('.game-choice').evaluateAll((cards) =>
                     cards.map((card) => {
@@ -827,15 +845,55 @@ for (const [width, height] of formats.filter(
                     'Dice changed answer colors',
                 );
             }
-            await page.locator('.answer-reader').focus();
-            await page.keyboard.press('Enter');
-            assert.ok(
-                await page.locator('.reader-text').isVisible(),
-                'Full answer reader inaccessible',
+            const object = page.locator('[data-bonus="shield"]');
+            assert.equal(
+                (await object.locator('.object-label').textContent()).trim(),
+                translations.rooms.bonus_shield,
             );
-            await page
-                .locator('.game-drawer [data-slot="drawer-close"]')
-                .click();
+            await object.hover();
+            await page.mouse.down();
+            await page.waitForTimeout(480);
+            assert.ok(await page.locator('.bonus-preview').isVisible());
+            assert.ok(
+                (await page.locator('.bonus-preview').innerText()).includes(
+                    translations.rooms.bonus_hint_shield,
+                ),
+            );
+            await page.mouse.up();
+            assert.equal(await page.locator('.bonus-preview').count(), 0);
+            assert.equal(
+                await page.evaluate(() => window.lastLaunch),
+                undefined,
+            );
+            await object.click();
+            assert.equal(await page.evaluate(() => window.lastLaunch), '1');
+            await page.evaluate(() => delete window.lastLaunch);
+            if (width === 320) {
+                await page.evaluate((g) => window.updateGame(g), {
+                    ...game,
+                    bonuses: {
+                        ...bonuses,
+                        effects: [{ ...dice, kind: 'mystery' }],
+                    },
+                });
+                await page.locator('.bonus-mystery').first().hover();
+                await page.mouse.down();
+                await page.waitForTimeout(500);
+                const description = await page
+                    .locator('.bonus-preview')
+                    .innerText();
+                assert.ok(
+                    description.includes(translations.rooms.bonus_hint_mystery),
+                );
+                assert.ok(
+                    !description.includes(translations.rooms.bonus_shield),
+                );
+                await page.mouse.up();
+                assert.equal(
+                    await page.evaluate(() => window.lastLaunch),
+                    undefined,
+                );
+            }
         }
 
         if (mode.startsWith('bluff')) {
@@ -909,20 +967,7 @@ for (const [width, height] of formats.filter(
                     const first = page.locator(
                         '[data-answer="0"] .choice-face',
                     );
-                    await first.hover();
-                    await page.mouse.down();
-                    await page.waitForTimeout(480);
-                    assert.ok(
-                        await page.locator('.choice-preview').isVisible(),
-                        'Hold to read a complete definition',
-                    );
-                    await page.mouse.up();
-                    assert.equal(
-                        await page.evaluate(
-                            () => window.lastBluffAction?.action === 'vote',
-                        ),
-                        false,
-                    );
+                    assert.equal((await first.innerText()).trim(), 'A');
                     await first.click();
                     assert.equal(
                         await page.evaluate(
@@ -1374,5 +1419,5 @@ await browser.close();
 fs.writeFileSync(cache + '/results.json', JSON.stringify(results, null, 2));
 assert.deepEqual(errors, [], 'Vue rendering or console errors');
 console.log(
-    `${results.length} viewport checks passed across ${process.env.PLUMMO_VIEWPORT_FORMAT ? 1 : formats.length} screen formats, including drawing tools, answer readers and stable dice colors.`,
+    `${results.length} viewport checks passed across ${process.env.PLUMMO_VIEWPORT_FORMAT ? 1 : formats.length} screen formats, including drawing tools, letter choices and bonus descriptions and stable dice colors.`,
 );

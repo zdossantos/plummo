@@ -195,6 +195,10 @@ test('A shared wrong quiz answer gets a specific reaction once on TV', async ({
         if (r.url().endsWith('/FR465.mp3')) requests.push(r.url());
     });
     await expect(tv.getByText(/^Question [0-9]+$/).first()).toBeVisible();
+    const tvAnswer = await tv
+        .locator('.game-choice')
+        .filter({ has: tv.locator('.text-summary', { hasText: /^B$/ }) })
+        .getAttribute('data-answer');
     await Promise.all(
         phones.map(async (phone) => {
             const answer = phone.waitForResponse(
@@ -203,10 +207,7 @@ test('A shared wrong quiz answer gets a specific reaction once on TV', async ({
                     r.request().method() === 'POST',
             );
             await phone
-                .locator('.choice-face')
-                .filter({
-                    has: phone.locator('.text-summary', { hasText: /^B$/ }),
-                })
+                .locator('[data-answer="' + tvAnswer + '"] .choice-face')
                 .click();
             expect((await answer).ok()).toBe(true);
         }),

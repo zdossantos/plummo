@@ -4,7 +4,6 @@ import { Timer, Paintbrush, Gamepad2, LockKeyhole } from '@lucide/vue';
 import BonusEffects from '@/components/BonusEffects.vue';
 import { activeBonusEffects, bonusChoices, eatenQuestion } from '@/lib/bonuses';
 
-import TextReader from '@/components/TextReader.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import GameWinners from '@/components/GameWinners.vue';
 import PhrasePlay from '@/components/PhrasePlay.vue';
@@ -16,7 +15,7 @@ import MiniGamePlay from '@/components/MiniGamePlay.vue';
 import DrawingPlay from '@/components/DrawingPlay.vue';
 import AnswerTexture from '@/components/AnswerTexture.vue';
 import AudioClip from '@/components/AudioClip.vue';
-import { computed, ref, watch, onUnmounted } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
 import type { GameState, RoomState, DrawingSender } from '@/types/rooms';
@@ -163,51 +162,6 @@ const quizStatus = computed(() => {
         return t('quiz_success', { correct, count: me.points ?? 0 });
     return t('quiz_wrong', { choice: letter(me.choice), correct });
 });
-const answerSections = computed(() =>
-    choices.value
-        .filter(({ index }) => !concealed(index))
-        .map(({ choice, index }) => ({
-            label: letter(index),
-            text: choiceText(choice),
-        })),
-);
-
-const preview = ref<{ text: string; below: boolean }>();
-let reading: HTMLElement | null = null;
-let hold: ReturnType<typeof setTimeout>;
-function dismiss() {
-    clearTimeout(hold);
-    preview.value = undefined;
-    window.removeEventListener('blur', dismiss);
-}
-function startReading(event: PointerEvent) {
-    if (!props.phone || !event.isPrimary || event.button !== 0) return;
-    dismiss();
-    reading = null;
-    const card = (event.target as Element).closest<HTMLElement>(
-        '[data-preview]',
-    );
-    const text = card?.dataset.preview;
-    if (!card || !text || card.matches(':disabled')) return;
-    card.setPointerCapture(event.pointerId);
-    window.addEventListener('blur', dismiss);
-    hold = setTimeout(() => {
-        if (!card.isConnected || card.dataset.preview !== text) return;
-        reading = card;
-        preview.value = { text, below: event.clientY < window.innerHeight / 2 };
-    }, 380);
-}
-function preventHeldVote(event: MouseEvent) {
-    if (event.detail && reading?.contains(event.target as Node)) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-}
-watch(
-    () => [props.game.id, props.game.round.number, props.game.phase].join(':'),
-    dismiss,
-);
-onUnmounted(dismiss);
 </script>
 <template>
     <section
@@ -220,24 +174,7 @@ onUnmounted(dismiss);
         }"
         :data-mode="game.type"
         data-testid="game-play"
-        @pointerdown="startReading"
-        @lostpointercapture="dismiss"
-        @click.capture="preventHeldVote"
-        @contextmenu="
-            ($event.target as Element).closest('[data-preview]') &&
-            $event.preventDefault()
-        "
     >
-        <Teleport v-if="preview" to="body">
-            <div class="choice-preview" :class="{ below: preview.below }">
-                <div>
-                    <strong
-                        :class="{ 'answer-upside': hasEffect('alphabet') }"
-                        >{{ preview.text }}</strong
-                    ><small>{{ t('release_choice') }}</small>
-                </div>
-            </div>
-        </Teleport>
         <BonusEffects
             v-if="phone || game.type !== 'drawing'"
             :dock="phone && game.phase !== 'results'"
@@ -273,7 +210,7 @@ onUnmounted(dismiss);
                     phone && game.type === 'bluff' && game.phase === 'voting'
                 "
             >
-                {{ t('hold_choice') }}
+                {{ t('tap_vote') }}
             </p>
             <p
                 v-else-if="
@@ -503,32 +440,14 @@ onUnmounted(dismiss);
         <template
             v-else-if="game.type === 'quiz' || game.type === 'blind_test'"
         >
-            <div class="game-question">
+            <div v-if="!phone" class="game-question">
                 <h1 class="text-summary text-xl lg:text-3xl">
                     {{ question }}
                 </h1>
-                <TextReader v-if="phone" :text="question" />
             </div>
             <p v-if="phone && !game.me?.eligible && !revealed" class="text-sm">
                 {{ t('next_round_wait') }}
             </p>
-            <TextReader
-                v-if="
-                    phone &&
-                    answerSections.length &&
-                    (choices.length > 4 ||
-                        answerSections.some(
-                            (section) => section.text.length > 18,
-                        ))
-                "
-                :key="game.round.number"
-                class="answer-reader"
-                text=""
-                force
-                :sections="answerSections"
-                :trigger-label="t('read_answers')"
-                :upside="hasEffect('alphabet')"
-            />
             <TransitionGroup
                 tag="div"
                 class="game-choices"
@@ -566,11 +485,6 @@ onUnmounted(dismiss);
                             !game.me?.eligible ||
                             game.me.answered
                         "
-                        :data-preview="
-                            concealed(index)
-                                ? undefined
-                                : letter(index) + ' · ' + choiceText(choice)
-                        "
                         @click="choose(index)"
                     >
                         <span
@@ -599,15 +513,6 @@ onUnmounted(dismiss);
                                 'answer-upside': hasEffect('alphabet'),
                             }"
                             >{{ letter(index) }}</span
-                        ><span
-                            class="text-summary"
-                            :class="{
-                                'answer-upside': hasEffect('alphabet'),
-                                'answer-concealed': concealed(index),
-                            }"
-                            >{{
-                                concealed(index) ? '' : choiceText(choice)
-                            }}</span
                         >
                     </button>
                     <p

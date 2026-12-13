@@ -9,6 +9,7 @@ use App\Models\Tag;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Pest\Browser\Execution;
+use Pest\Browser\Playwright\Playwright;
 
 pest()->browser()->timeout(15000);
 
@@ -283,7 +284,7 @@ it('keeps collective overlays usable and accepts only one of two simultaneous la
     }
 })->with(['bolt', 'dice', 'squatter', 'curtain', 'bubbles', 'mystery', 'alphabet']);
 
-it('temporarily hides artists on opponents phones and restores all eight answers', function () {
+it('temporarily hides artists on TV while phones only show eight letters', function () {
     app()->terminating(function () {
         app('cookie')->flushQueuedCookies();
         app('session.store')->flush();
@@ -307,32 +308,32 @@ it('temporarily hides artists on opponents phones and restores all eight answers
         confirmReadyPhone($second, $room);
         $first->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
         $first->assertSee('Blind test · Clip 1 / 5');
-        $second->assertPresent('.game-choices .text-summary');
+        $second->assertPresent('.game-choices .choice-letter')->assertMissing('.game-choices .text-summary');
         $game = Game::where('room_id', $room->id)->sole();
         $player = $room->players()->where('name', 'Camille')->sole();
         $state = $game->state;
         $state['bonuses']['inventory'][$player->id] = [['id' => 'hide-artists', 'kind' => 'artist']];
         $game->update(['state' => $state]);
         $first->refresh()->assertPresent('.bonus-object')->click('.bonus-object');
-        Execution::instance()->waitForExpectation(function () use ($second) {
-            $answers = $second->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
+        Execution::instance()->waitForExpectation(function () use ($screen) {
+            $answers = $screen->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
             expect($answers)->toHaveCount(8);
             foreach ($answers as $answer) {
                 expect($answer)->not->toContain(' — ');
             }
         });
-        $ownAnswers = $first->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
-        foreach ($ownAnswers as $answer) {
-            expect($answer)->toContain(' — ');
+        foreach ([$first, $second] as $phone) {
+            $phone->assertMissing('.game-choices .text-summary');
+            expect($phone->page()->evaluate('() => document.querySelectorAll(".game-choices .choice-letter").length'))->toBe(8);
         }
         expect($second->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'))->toBeTrue();
-        Execution::instance()->waitForExpectation(function () use ($second) {
-            $restored = $second->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
+        Playwright::usingTimeout(15000, fn () => Execution::instance()->waitForExpectation(function () use ($screen) {
+            $restored = $screen->page()->evaluate('() => [...document.querySelectorAll(".game-choices .text-summary")].map(node => node.textContent)');
             expect($restored)->toHaveCount(8);
             foreach ($restored as $answer) {
                 expect($answer)->toContain(' — ');
             }
-        });
+        }));
         $second->assertNoJavaScriptErrors();
         $screen->assertMissing('.bonus-pocket')->assertMissing('.page-controls');
     } finally {

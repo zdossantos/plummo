@@ -2,7 +2,7 @@
 import { Eye, EyeOff } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { computed, ref, watch } from 'vue';
-import TextReader from '@/components/TextReader.vue';
+
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import { bonusChoices } from '@/lib/bonuses';
@@ -114,12 +114,10 @@ const options = computed(() => {
             >
         </div>
         <template v-else>
-            <div v-if="phone" class="vote-question">
-                <h1 class="text-summary">{{ headline }}</h1>
-                <TextReader :text="headline" />
-            </div>
-            <h1 v-else>{{ headline }}</h1>
-            <p v-if="game.type === 'affinity'">{{ round.question }}</p>
+            <h1 v-if="!phone || game.type !== 'social'">{{ headline }}</h1>
+            <p v-if="!phone && game.type === 'affinity'">
+                {{ round.question }}
+            </p>
             <p v-if="phone && game.me?.word && game.type !== 'impostor'">
                 {{ t('impostor_word') }} ·
                 <strong class="text-primary">{{ game.me.word }}</strong>
@@ -145,9 +143,6 @@ const options = computed(() => {
                     :data-color="o.index"
                     type="button"
                     class="social-card"
-                    :data-preview="
-                        phone && !concealed(o.index) ? o.choice : undefined
-                    "
                     :class="{
                         leader: reveal && o.winner,
                         spy: reveal && o.spy,
@@ -172,7 +167,12 @@ const options = computed(() => {
                             class="social-avatar"
                         />
                         <span class="candidate">{{
-                            phone && o.person ? o.person.name : o.choice
+                            game.type === 'affinity'
+                                ? String.fromCharCode(65 + o.index) +
+                                  (phone ? '' : ' · ' + o.choice)
+                                : phone && o.person
+                                  ? o.person.name
+                                  : o.choice
                         }}</span>
                         <strong
                             v-if="reveal && o.count !== null"

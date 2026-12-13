@@ -39,7 +39,7 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
         $phone = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')
             ->fill('player-name', 'Camille')->click('Enter the room')->assertVisible('[data-lobby-options]');
         $phone->click('button[aria-label="Controls"]')->click('Score target')->assertSee('No point limit')->click('label:has-text("No point limit")')->fill('session-target', '50')->click('Save target')->assertSee('Target: 50 points');
-        $phone->click('button[aria-label="Play"]')->assertSee('Mini-game');
+        $phone->click('button[aria-label="Play"]')->assertVisible('[data-lobby-options]');
         $phone->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="blind_test"]');
         $phone->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('8 unseen clips')->fill('game-rounds', '5')->click('[data-apply]');
         $phone->assertDisabled('button:has-text("Start game")')->assertSee('Press Enable sound on the big screen');
@@ -58,7 +58,7 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
         $screen->assertSee('Resuming in…');
         Playwright::usingTimeout(10000, fn () => $screen->assertSee('Which song is playing?'));
         $screen->assertDontSee('Your browser blocks automatic sound.');
-        Playwright::usingTimeout(10000, fn () => $phone->assertSee('Which song is playing?'));
+        Playwright::usingTimeout(10000, fn () => $phone->assertVisible('[data-answer="0"] .choice-letter')->assertDontSee('Which song is playing?'));
         expect($screen->page()->evaluate('document.querySelector("audio").loop && !document.querySelector("audio").paused'))->toBeTrue();
         expect($phone->page()->evaluate('document.querySelectorAll(".game-choice > button:first-child").length'))->toBe(8);
         expect($phone->page()->evaluate('document.querySelector("audio") === null'))->toBeTrue();
@@ -83,7 +83,7 @@ it('plays looping audio on the screen and pauses it while phones select eight ch
         $screen->assertDontSee('Connection interrupted. Trying again…');
         $game = Game::where('room_id', $room->id)->sole();
         $choice = $game->state['round']['payload']['correct'];
-        $phone->assertSee('Which song is playing?');
+        $phone->assertVisible('[data-answer="0"] .choice-letter')->assertDontSee('Which song is playing?');
         $phone->page()->locator('.game-choice > button:first-child')->nth($choice)->click(['noWaitAfter' => true]);
         $phone->assertSee('65 points for this question');
         $screen->assertSee('Mini-game leaderboard')->assertSee('Well done, Camille!');

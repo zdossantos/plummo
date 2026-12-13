@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import RoomDrawer from '@/components/RoomDrawer.vue';
 
 import { helpfulBonus as helpful } from '@/lib/bonuses';
@@ -43,6 +43,40 @@ watch(
     },
     { immediate: true },
 );
+const preview = ref<string>();
+let timer: ReturnType<typeof setTimeout>;
+let held = false;
+let pointer: number | undefined;
+function dismiss() {
+    clearTimeout(timer);
+    preview.value = undefined;
+    pointer = undefined;
+    window.removeEventListener('blur', dismiss);
+}
+function start(event: PointerEvent, kind: string) {
+    if (!event.isPrimary || event.button !== 0) return;
+    dismiss();
+    held = false;
+    pointer = event.pointerId;
+    (event.currentTarget as HTMLElement).setPointerCapture(pointer);
+    window.addEventListener('blur', dismiss);
+    timer = setTimeout(() => {
+        held = true;
+        preview.value = hidden.value ? 'mystery' : kind;
+    }, 380);
+}
+function release(event: PointerEvent) {
+    if (pointer === event.pointerId) dismiss();
+}
+function launch(event: MouseEvent, id: string) {
+    // Browsers dispatch click after pointerup, including after a long press.
+    if (!held || event.detail === 0) emit('launch', id);
+}
+watch(
+    [hidden, () => props.bonuses.inventory.map((i) => i.id).join(':')],
+    dismiss,
+);
+onUnmounted(dismiss);
 const info = ref(false);
 defineExpose({
     canShowInfo: computed(
@@ -129,7 +163,7 @@ watch(
                     'bonus-helpful': !hidden && helpful(item.kind),
                     'bonus-prank': !hidden && !helpful(item.kind),
                 }"
-                :data-bonus="item.kind"
+                :data-bonus="hidden ? 'mystery' : item.kind"
                 :aria-label="
                     t('bonus_launch', {
                         name: hidden
@@ -144,34 +178,41 @@ watch(
                     item.canUse === false
                 "
                 @mousedown.prevent
-                @click="emit('launch', item.id)"
+                @pointerdown="start($event, item.kind)"
+                @pointerup="release"
+                @pointercancel="release"
+                @lostpointercapture="release"
+                @contextmenu.prevent
+                @click="launch($event, item.id)"
             >
                 <BonusIcon :kind="hidden ? 'mystery' : item.kind" /><span
                     class="object-label"
-                    ><small v-if="!hidden"
-                        >{{
-                            t(
-                                ['shield', 'jelly'].includes(item.kind)
-                                    ? 'short_' + item.kind
-                                    : 'bonus_' + item.kind,
-                            )
-                        }}
-                        ·
-                        {{
-                            t(
-                                helpful(item.kind)
-                                    ? 'bonus_category_helpful'
-                                    : 'bonus_category_prank',
-                            )
-                        }}</small
                     >{{
                         hidden
                             ? t('bonus_mystery_name')
-                            : t('bonus_use_' + item.kind)
+                            : t('bonus_' + item.kind)
                     }}</span
                 >
             </button>
         </div>
+        <Teleport v-if="preview" to="body">
+            <div class="bonus-preview" role="status">
+                <div>
+                    <strong
+                        >{{ t('bonus_' + preview) }} ·
+                        {{
+                            t(
+                                helpful(preview)
+                                    ? 'bonus_category_helpful'
+                                    : 'bonus_category_prank',
+                            )
+                        }}</strong
+                    >
+                    <p>{{ t('bonus_hint_' + preview) }}</p>
+                    <small>{{ t('release_choice') }}</small>
+                </div>
+            </div>
+        </Teleport>
         <div v-if="strike" class="bonus-strike-sign" aria-hidden="true">
             <BonusIcon kind="strike" />
         </div>

@@ -27,14 +27,12 @@ it('uses the available answer height for long text and keeps the TV question pro
         prepareReadyGame($room, ['type' => 'quiz', 'packs' => [$pack->id], 'rounds' => 5, 'duration' => 150]);
         app(GameEngine::class)->start($room, ['type' => 'quiz', 'packs' => [$pack->id], 'rounds' => 5, 'duration' => 150]);
         $page = ($phone ? $controller : $screen)->refresh();
-        $page->assertSee($question)->assertMissing('.page-controls');
+        $page->assertMissing('.page-controls');
         if ($phone) {
-            $page->assertVisible('.game-choice[data-answer="0"] .choice-letter')->assertPresent('.text-reader-trigger');
-            expect($page->page()->evaluate('() => Array.from(document.querySelectorAll(".controller-answers .choice-face > .text-summary")).filter(e => e.getBoundingClientRect().height > 0).length === 4'))->toBeTrue();
-            $page->page()->locator('.answer-reader')->press('Enter');
-            $page->assertVisible('.reader-text')->assertSee($answer)->click('Close');
+            $page->assertDontSee($question)->assertDontSee($answer)->assertMissing('.game-question')->assertMissing('.text-reader-trigger');
+            expect($page->page()->evaluate('() => [...document.querySelectorAll(".controller-answers .choice-letter")].map(e=>e.innerText)'))->toBe(['A', 'B', 'C', 'D']);
         } else {
-            $page->assertSee($answer);
+            $page->assertSee($question)->assertSee($answer);
         }
         $page->page()->evaluate('() => document.fonts.ready');
         if (! $phone) {
@@ -42,11 +40,8 @@ it('uses the available answer height for long text and keeps the TV question pro
         }
         expect($page->page()->evaluate('() => { const cards = [...document.querySelectorAll(".game-choice")]; return cards.length === 4 && new Set(cards.map(e => getComputedStyle(e).getPropertyValue("--choice-color").trim())).size === 4 && cards.every(e => { const r=e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.bottom <= innerHeight; }); }'))->toBeTrue();
         expect($page->page()->evaluate('() => document.documentElement.scrollHeight <= innerHeight'))->toBeTrue();
-        $questionFits = $page->page()->evaluate('() => { const e = document.querySelector(".game-question h1"); return e.scrollHeight <= e.clientHeight + 1; }');
-        if ($phone && ! $questionFits) {
-            $page->click('.game-question .text-reader-trigger')->assertSee($question)->click('Close');
-        } else {
-            expect($questionFits)->toBeTrue();
+        if (! $phone) {
+            expect($page->page()->evaluate('() => { const e = document.querySelector(".game-question h1"); return e.scrollHeight <= e.clientHeight + 1; }'))->toBeTrue();
         }
         if ($width >= 1280) {
             expect($page->page()->evaluate('() => parseFloat(getComputedStyle(document.querySelector(".game-question h1")).fontSize) > parseFloat(getComputedStyle(document.querySelector(".choice-face")).fontSize)'))->toBeTrue();
@@ -84,16 +79,20 @@ it('shows a long phrase during presentation and voting using the available space
         $state['round']['entries'] = $room->players()->get()->map(fn ($player) => ['id' => (string) $player->id, 'author' => $player->id, 'text' => $text])->all();
         app(GameEngine::class)->save($game, ['state' => $state]);
         $page = ($phone ? $controller : $screen)->refresh();
-        $page->assertSee($text);
-        $page->page()->evaluate('() => document.fonts.ready');
-        expect($page->page()->evaluate('() => { const e = document.querySelector("blockquote .text-summary"); return e.scrollHeight <= e.clientHeight + 1; }'))->toBeTrue();
+        if ($phone) {
+            $page->assertDontSee($text)->assertMissing('blockquote');
+        } else {
+            $page->assertSee($text);
+            $page->page()->evaluate('() => document.fonts.ready');
+            expect($page->page()->evaluate('() => { const e = document.querySelector("blockquote .text-summary"); return e.scrollHeight <= e.clientHeight + 1; }'))->toBeTrue();
+        }
         $state['phase'] = 'voting';
         app(GameEngine::class)->save($game, ['state' => $state]);
         $page->refresh()->assertSee('Vote for your favourite sentence');
         $page->page()->evaluate('() => document.fonts.ready');
         if ($phone) {
-            expect($page->page()->evaluate('() => Array.from(document.querySelectorAll(".game-choice")).every(card => { const text = card.querySelector(".choice-face > .text-summary"); return text && (text.scrollHeight <= text.clientHeight + 1 || card.querySelector(".text-reader-trigger")); })'))->toBeTrue();
-            expect($page->page()->evaluate('() => Array.from(document.querySelectorAll(".choice-face > .text-summary")).every(e => getComputedStyle(e).webkitLineClamp === "none")'))->toBeTrue();
+            $page->assertDontSee($text)->assertMissing('.text-reader-trigger');
+            expect($page->page()->evaluate('() => [...document.querySelectorAll(".game-choice .choice-letter")].map(e=>e.innerText)'))->toBe(['A', 'B', 'C']);
         } else {
             $metrics = $page->page()->evaluate('() => Array.from(document.querySelectorAll(".choice-face > .text-summary")).map(e => ({height: e.clientHeight, content: e.scrollHeight, width: e.clientWidth, font: getComputedStyle(e).font, card: e.parentElement.clientHeight, scene: document.querySelector(".phrase-scene").clientHeight}))');
             expect(array_filter($metrics, fn ($item) => $item['content'] > $item['height'] + 1))->toBeEmpty(json_encode($metrics));

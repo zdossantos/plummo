@@ -139,17 +139,24 @@ async function playGame({ party, tv, phones }, type, trial) {
             await expect(
                 tv.getByTestId(type === 'social' ? 'social-play' : 'mini-play'),
             ).toBeVisible();
+        const tvAnswer =
+            type !== 'quiz'
+                ? null
+                : await tv
+                      .locator('.game-choice')
+                      .filter({
+                          has: tv.locator('.text-summary', { hasText: /^A$/ }),
+                      })
+                      .getAttribute('data-answer');
         const results = await Promise.all(
             phones.map(async (phone, i) => {
                 const button =
                     type === 'social'
                         ? phone.locator('.social-card').first()
                         : type === 'quiz'
-                          ? phone.locator('.choice-face').filter({
-                                has: phone.locator('.text-summary', {
-                                    hasText: /^A$/,
-                                }),
-                            })
+                          ? phone.locator(
+                                '[data-answer="' + tvAnswer + '"] .choice-face',
+                            )
                           : phone.locator(
                                 '[data-mini-choice="' +
                                     (i % state.game.round.choices.length) +

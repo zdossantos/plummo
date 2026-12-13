@@ -69,6 +69,9 @@ window.mountLayout = (game, phone = true) => {
                                               { class: 'controller-inventory' },
                                               [
                                                   h(BonusPocket, {
+                                                      onLaunch: (id) =>
+                                                          (window.lastLaunch =
+                                                              id),
                                                       bonuses:
                                                           current.value.bonuses,
                                                       connected: true,

@@ -108,14 +108,16 @@ const send = (pick: number) =>
                             result || t('duel.none')
                         }}</b
                     >
-                    <p v-if="duel.solution !== undefined && !duel.go">
+                    <p v-if="!me && duel.solution !== undefined && !duel.go">
                         {{
                             t('duel.correct', {
                                 answer: duel.options?.[duel.solution] ?? '',
                             })
                         }}
                     </p>
-                    <p v-if="duel.sequence">{{ duel.sequence.join(' · ') }}</p>
+                    <p v-if="!me && duel.sequence">
+                        {{ duel.sequence.join(' · ') }}
+                    </p>
                 </template>
                 <template
                     v-else-if="duel.kind === 'bluff' && me?.id === duel.pair[0]"
@@ -125,7 +127,9 @@ const send = (pick: number) =>
                     }}</b>
                 </template>
                 <template v-else-if="duel.stage === 'predict'">
-                    <b v-if="duel.sequence">{{ duel.sequence.join(' · ') }}</b>
+                    <b v-if="!me && duel.sequence">{{
+                        duel.sequence.join(' · ')
+                    }}</b>
                     <p v-if="me && duel.eligible && !fighting">
                         {{ t(duel.agentRole ? 'duel.secret' : 'duel.bet') }}
                     </p>
@@ -135,6 +139,7 @@ const send = (pick: number) =>
                     <b v-if="duel.go" :class="{ go }">{{
                         t(go ? 'duel.go' : feint ? 'duel.fake' : 'duel.wait')
                     }}</b>
+                    <b v-else-if="me">{{ rooms.t('mini_watch_screen') }}</b>
                     <b v-else-if="duel.kind === 'math'">{{ duel.prompt }}</b>
                     <b v-else-if="duel.kind === 'memory'">{{
                         t('duel.position', { number: duel.prompt ?? '' })
@@ -180,9 +185,11 @@ const send = (pick: number) =>
                         :disabled="busy || !seconds"
                         :data-duel-choice="i"
                         @click="send(i)"
-                        >{{ duel.go ? t('duel.tap') : label }}</Button
+                        >{{ duel.go ? t('duel.tap') : i + 1 }}</Button
                     >
-                    <span v-else-if="!duel.go">{{ label }}</span>
+                    <span v-else-if="!me && !duel.go"
+                        >{{ i + 1 }} · {{ label }}</span
+                    >
                 </template>
             </div>
         </template>
