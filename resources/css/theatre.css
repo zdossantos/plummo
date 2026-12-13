@@ -560,3 +560,181 @@
         font-size: clamp(14px, 1.3vw, 26px);
     }
 }
+
+/* The desk faces are drawn in the same canvas as the TV set. Keep actual
+   names, answers and accessible score labels in the player dock. */
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper:has([data-desk]) .viewport-footer,
+    .paper:has([data-desk]) .player-cast {
+        height: 21dvh;
+    }
+    .paper:has([data-desk]) .player-cast {
+        width: 92vw;
+        gap: 1.5vw;
+        align-items: end;
+    }
+    .paper .player-character[data-desk] {
+        --desk: 1;
+        max-width: min(16vw, 26dvh);
+        height: 20dvh;
+        display: grid;
+        grid-template-rows: 11dvh 4dvh 4dvh;
+        grid-template-columns: 100%;
+        justify-content: center;
+        align-items: center;
+    }
+    .paper [data-desk] > .relative {
+        grid-row: 1;
+        align-self: end;
+    }
+    .paper [data-desk] > .relative svg {
+        height: 11dvh;
+        filter: drop-shadow(0 3px 2px #35183966);
+    }
+    .paper [data-desk] :is(.player-score, .player-name) {
+        background: none;
+        line-height: 1.1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        margin-inline: 7%;
+    }
+    .paper [data-desk] .player-name {
+        color: #fff7d9;
+        font-size: min(1.45vw, 2.7dvh);
+        align-self: end;
+    }
+    .paper [data-desk] .player-score {
+        font:
+            bold 2.1dvh Fredoka,
+            sans-serif;
+        align-self: start;
+        color: #ffdd79;
+    }
+    .paper [data-desk] > p.text-\[10px\] {
+        position: absolute;
+        top: 15%;
+        background: #341936;
+        border-radius: 8px;
+    }
+    .paper [data-desk][data-flap]::after {
+        content: attr(data-flap);
+        position: absolute;
+        top: 17%;
+        right: 3%;
+        width: 4.7dvh;
+        line-height: 4.7dvh;
+        background: #fff0c7;
+        border-radius: 30%;
+        color: #351837;
+        border: 2px solid #50274e;
+        box-shadow: 0 3px #50274e;
+        font-weight: 900;
+        font-size: 3dvh;
+    }
+    .paper:has(
+            .paper-stage:is(
+                [data-set='quiz'],
+                [data-set='blind_test'],
+                [data-set='drawing'],
+                [data-set='tribunal']
+            )
+        )
+        .tv-stage {
+        width: 81%;
+        margin-inline: auto;
+    }
+    .paper:has(.paper-stage[data-set='quiz']) .game-question h1,
+    .paper:has(.paper-stage[data-set='blind_test']) .game-question h1 {
+        font-size: min(3.9dvh, 2.35vw);
+    }
+    .paper-stage:is(
+            [data-set='quiz'],
+            [data-set='blind_test'],
+            [data-set='duel'],
+            [data-set='drawing'],
+            [data-set='tribunal']
+        ):not([data-turning])::after {
+        background: radial-gradient(
+            ellipse at center,
+            #24103155,
+            transparent 70%
+        );
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .paper [data-desk] .player-score,
+        .paper [data-desk][data-flap]::after {
+            animation: flip-card 0.42s ease-out;
+        }
+    }
+}
+@keyframes flip-card {
+    from {
+        transform: perspective(200px) rotateX(-90deg);
+    }
+}
+.paper .game-phase-bar > p {
+    background: #271334eb;
+    border-radius: 3em;
+    padding-inline: 0.62em;
+}
+.paper .game-phase-bar > .game-timer {
+    padding: 0;
+}
+.paper:has(.paper-stage:is([data-set='tribunal'], [data-set='drawing']))
+    .tv-stage {
+    background: #241332b8;
+    border-radius: 3dvh;
+}
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper .player-cast:has([data-rival]) .player-character:not([data-rival]) {
+        order: 1;
+    }
+    .paper .player-cast:has([data-rival]) [data-rival] ~ [data-rival] {
+        order: 2;
+    }
+    .paper [data-rival] {
+        translate: var(--rail, 0) 0;
+    }
+    .paper [data-testid='duel'] .faceoff figure {
+        filter: drop-shadow(0 5px 3px #24103777);
+    }
+    .paper:has([data-desk]) .game-choices .game-choice .choice-face {
+        padding: 0 4.8dvh;
+    }
+
+    .paper
+        .game-choices:has(> :nth-child(5))
+        .game-choice
+        .choice-face
+        .text-summary {
+        font-size: 2.9dvh;
+        line-height: 1.28;
+    }
+    .paper:has([data-flap]) .game-choices .game-choice .choice-plummos {
+        display: none;
+    }
+    .paper:has([data-desk]) .game-choices .game-choice .choice-letter {
+        top: 50%;
+        translate: 0 -50%;
+    }
+}
+.paper .paper-stage[data-suspense]:not([data-turning])::after {
+    background: radial-gradient(
+        ellipse at 50% 47%,
+        transparent 42%,
+        #58182f85 92%
+    );
+}
+.paper:has(.paper-stage[data-suspense]) .game-timer {
+    color: #ffdf92;
+    border-color: #ff8753;
+    box-shadow: 0 0 2dvh #ff6b39;
+    background: #651a39;
+}
+.paper:has(.paper-stage[data-turning])
+    [data-desk]
+    :is(.player-score, .player-name) {
+    background: #331937;
+    border-radius: 1em;
+}

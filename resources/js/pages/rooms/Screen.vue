@@ -82,6 +82,7 @@ const inviting = computed(
             <PaperTheatre
                 v-if="requested && room && !closed"
                 :room="room"
+                :seconds="seconds"
                 :game="game"
                 :connected="connected"
                 @ready="theatre = true"

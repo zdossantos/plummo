@@ -142,6 +142,23 @@ export async function theatre(page, css, js, cache, games) {
             },
         });
         await page.locator('[data-testid=interlude]').waitFor();
+        await page.evaluate((r) => window.snapshot(r), {
+            ...r,
+            party: {
+                ...party,
+                phase: 'break',
+                duel: {
+                    stage: 'predict',
+                    kind: 'reflex',
+                    reason: 'challenge',
+                    twist: 'classic',
+                    pair: [1, 3],
+                },
+            },
+        });
+        await page.locator('[data-testid=duel]').waitFor();
+        assert.equal(await page.locator('[data-rival]').count(), 2);
+        await capture(lang + '-duel');
         const variants = [
             games.blind,
             games.drawing,
@@ -172,6 +189,28 @@ export async function theatre(page, css, js, cache, games) {
                 'quiet',
                 game.type,
             );
+            if (['blind_test', 'drawing', 'tribunal'].includes(game.type)) {
+                assert.equal(
+                    await page.locator('.paper-stage').getAttribute('data-set'),
+                    game.type,
+                );
+                if (game.type === 'blind_test') {
+                    const labels = page.locator(
+                        '.game-choice .choice-face .text-summary',
+                    );
+                    assert.equal(await labels.count(), 8);
+                    assert.ok(
+                        await labels.evaluateAll((nodes) =>
+                            nodes.every(
+                                (el) =>
+                                    el.scrollHeight <= el.clientHeight + 1 &&
+                                    el.scrollWidth <= el.clientWidth + 1,
+                            ),
+                        ),
+                    );
+                }
+                await capture(lang + '-' + game.type);
+            }
             assert.equal(
                 await page.locator('.game-play').count(),
                 1,
@@ -180,7 +219,21 @@ export async function theatre(page, css, js, cache, games) {
         }
         await update(quiz);
         await page.locator('.game-question').waitFor();
+        assert.equal(await page.locator('[data-desk]').count(), 8);
+        assert.equal(await page.locator('[data-desk][data-flap]').count(), 0);
         await capture(lang + '-quiz');
+        await page.evaluate(() => window.countdown(4));
+        const suspense = page.locator('.paper-stage[data-suspense]');
+        assert.equal(await suspense.count(), 1);
+        await update({
+            ...quiz,
+            bonuses: {
+                ...quiz.bonuses,
+                effects: [{ id: 1, kind: 'watch', expiresAt: null }],
+            },
+        });
+        assert.equal(await suspense.count(), 0);
+        await page.evaluate(() => window.countdown(30));
         const reveal = {
             ...quiz,
             phase: 'reveal',
@@ -195,6 +248,11 @@ export async function theatre(page, css, js, cache, games) {
             await page.locator('.paper-stage').getAttribute('data-cue'),
             'perfect',
         );
+        assert.equal(
+            await page.locator('[data-desk][data-flap="B"]').count(),
+            8,
+        );
+        await capture(lang + '-reveal');
         await update(reveal, false);
         await update(reveal);
         assert.equal(
@@ -253,6 +311,10 @@ export async function theatre(page, css, js, cache, games) {
                 scores,
             });
             await turning.waitFor({ timeout: 800 });
+            if (process.env.VIEWPORT_SCREENSHOTS) {
+                await page.waitForTimeout(830);
+                await capture('fr-studio');
+            }
             await turning.waitFor({ state: 'detached' });
             const place = page.locator('.podium-slot-1');
             assert.equal(

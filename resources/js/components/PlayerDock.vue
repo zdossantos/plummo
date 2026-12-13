@@ -16,6 +16,30 @@ const props = defineProps<{
     connected: boolean;
 }>();
 const { t } = useTranslations('rooms');
+const desks = computed(
+    () =>
+        props.game &&
+        ['quiz', 'blind_test'].includes(props.game.type) &&
+        ['answer', 'reveal'].includes(props.game.phase),
+);
+function response(id: number) {
+    const g = props.game;
+    if (
+        !g ||
+        g.phase !== 'reveal' ||
+        (g.type !== 'quiz' && g.type !== 'blind_test')
+    )
+        return;
+    const index = g.round.answers?.[id];
+    if (
+        index === undefined ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= g.round.choices.length
+    )
+        return;
+    return String.fromCharCode(65 + index);
+}
 const cheer = computed(() =>
     !props.game || ['results', 'reveal'].includes(props.game.phase)
         ? ovation(
@@ -79,6 +103,13 @@ onUnmounted(() => clearTimeout(timer));
             v-for="player in room.players"
             :key="player.id"
             :data-dock-player="player.id"
+            :data-desk="
+                desks || room.party?.duel?.pair.includes(player.id) || undefined
+            "
+            :data-flap="response(player.id)"
+            :data-rival="
+                room.party?.duel?.pair.includes(player.id) || undefined
+            "
             :style="{
                 '--plume': catalog.colors.find((c) => c.id === player.color)
                     ?.light,
@@ -123,7 +154,7 @@ onUnmounted(() => clearTimeout(timer));
             >
                 {{ t(player.ready ? 'ready_yes' : 'ready_waiting') }}
             </p>
-            <p v-else class="player-score">
+            <p v-else :key="player.score" class="player-score">
                 {{ player.score }} {{ t('score') }}
             </p>
             <p v-if="player.status === 'disconnected'" class="text-[10px]">

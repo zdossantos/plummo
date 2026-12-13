@@ -1,3 +1,4 @@
+import { footlights } from './studioSet';
 import * as T from 'three';
 import { turntable, turnSeconds } from './turntable';
 import type { Cue, Mode } from './theatre';
@@ -133,6 +134,7 @@ export function createScene(
     grain.magFilter = grain.minFilter = T.LinearFilter;
     grain.needsUpdate = true;
     const stage = turntable(grain);
+    const lights = footlights(scene, grain);
     const card = new T.MeshBasicMaterial({ vertexColors: true, map: grain });
     const gilded = new T.MeshLambertMaterial({
         color: '#ffbe36',
@@ -270,6 +272,7 @@ export function createScene(
     }
     function layout(next: Mode, cue: Cue, force = false) {
         const root = canvas.closest('.display-screen')!;
+        lights.layout(root, width, height);
         const podium = next === 'podium';
         const selector = podium
             ? '.tv-stage .podium-place[data-rank]'
@@ -371,7 +374,16 @@ export function createScene(
     const split = matchMedia(
         '(min-width:1200px) and (min-height:670px) and (min-aspect-ratio:3/2)',
     );
-    function draw(cue: Cue, t: number, elapsed: number, low: boolean) {
+    function draw(
+        cue: Cue,
+        t: number,
+        elapsed: number,
+        low: boolean,
+        set: string | undefined,
+        reveal: boolean,
+        seconds: number,
+        track: number,
+    ) {
         if (cue === 'podium' && t) elapsed -= turnSeconds;
         stars.count = 0;
         petals.count = 0;
@@ -509,12 +521,27 @@ export function createScene(
         if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
         stars.instanceMatrix.needsUpdate = true;
         const play = mode === 'quiz' || mode === 'quiet';
+        const arrival = cue === 'enter' && t ? pulse : 0;
+        const sweep =
+            cue === 'podium' && t
+                ? Math.sin(Math.PI * T.MathUtils.clamp(elapsed / 2, 0, 1))
+                : 0;
+        const suspense =
+            (set === 'quiz' || set === 'blind_test') &&
+            !reveal &&
+            t &&
+            seconds <= 5
+                ? (6 - seconds) / 6
+                : 0;
         const u = stage.draw(
             renderer,
             width / height,
             t,
             play && split.matches,
             !play && !podium,
+            burst.x / width,
+            arrival * 0.51 + suspense * 0.75 + sweep * 0.44,
+            sweep * 0.55,
         );
         const turning = u < 1;
         if (!turning && departing.length) {
@@ -524,6 +551,19 @@ export function createScene(
         if (turning !== backdrop.hasAttribute('data-turning'))
             backdrop.toggleAttribute('data-turning', turning);
         if (turning) return true;
+        const winner = places.find((p) => p.rank === 1);
+        lights.draw(
+            width,
+            height,
+            t,
+            set,
+            reveal,
+            seconds,
+            track,
+            winner ? winner.x / height : undefined,
+            elapsed,
+            cue === 'podium',
+        );
         renderer.autoClear = false;
         renderer.clearDepth();
         renderer.render(scene, camera);
@@ -558,6 +598,7 @@ export function createScene(
         dispose() {
             release(places);
             release(departing);
+            lights.dispose();
             stage.dispose();
             petals.dispose();
             petals.geometry.dispose();

@@ -1,3 +1,4 @@
+import { auditorium } from './studioSet';
 import * as T from 'three';
 
 export const turnSeconds = 1.75;
@@ -384,6 +385,7 @@ export function turntable(grain: T.Texture) {
         camera = new T.PerspectiveCamera(30, 1, 0.05, 30);
     const wheel = new T.Group();
     world.add(wheel);
+    const studio = auditorium(world, grain);
     const material = new T.MeshBasicMaterial({
         map: grain,
         vertexColors: true,
@@ -457,6 +459,9 @@ export function turntable(grain: T.Texture) {
             t: number,
             split: boolean,
             invitation: boolean,
+            focus: number,
+            zoom: number,
+            orbit: number,
         ) {
             const u =
                 !start || !t
@@ -467,14 +472,18 @@ export function turntable(grain: T.Texture) {
             wheel.rotation.y = T.MathUtils.lerp(from, to, u * u * (3 - 2 * u));
             // Leave room for the live question or invitation during the wide shot.
             const side = split ? 1 - T.MathUtils.smoothstep(u, 0.57, 1) : 0;
-            camera.fov = 30 + 5 * swing + 17 * side;
-            const offset = 0.324 * side - (invitation ? 0.115 * swing : 0);
+            studio.draw(t, swing);
+            camera.fov = 30 + 13 * swing + 10 * side - zoom * 3;
+            const offset =
+                focus * zoom * 0.1 +
+                0.324 * side -
+                (invitation ? 0.115 * swing : 0);
             camera.setViewOffset(aspect, 1, aspect * offset, 0, aspect, 1);
             const drift = Math.sin(t * 0.51) * 0.105 * (1 - swing);
             camera.position.set(
-                drift + 0.46 * swing,
-                1.08 + 4.08 * swing,
-                4 + 1.74 * swing,
+                drift + 0.46 * swing + orbit * 0.46,
+                1.08 + 3.42 * swing - orbit * 0.22,
+                4 + 2.64 * swing,
             );
             camera.lookAt(0, 0.39 + 0.11 * swing, 1.6 - 1.55 * swing);
             for (const set of sets)
@@ -486,6 +495,7 @@ export function turntable(grain: T.Texture) {
             return u;
         },
         dispose() {
+            studio.dispose();
             sets.forEach((set) => set.geometry.dispose());
             mobiles.forEach((m) => m.geometry.dispose());
             spindle.geometry.dispose();

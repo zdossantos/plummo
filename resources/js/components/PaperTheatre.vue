@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     computed,
+    inject,
     nextTick,
     onMounted,
     onBeforeUnmount,
@@ -13,13 +14,35 @@ import {
     useResizeObserver,
 } from '@vueuse/core';
 import type { RoomState, GameState } from '@/types/rooms';
+import { soundSettings } from '@/lib/soundscape';
 import { cue, mode, type Cue } from '@/lib/theatre';
 
 const props = defineProps<{
     room: RoomState;
     game: GameState | null;
     connected: boolean;
+    seconds: number;
 }>();
+// A hidden clock must not be disclosed by the lamps or a camera cue.
+const countdown = computed(() => {
+    const game = props.game;
+    if (
+        !game ||
+        game.phase !== 'answer' ||
+        (game.type !== 'quiz' && game.type !== 'blind_test') ||
+        game.bonuses?.effects?.some((e) => e.kind === 'watch')
+    )
+        return Infinity;
+    return game.bonuses?.clock?.frozenValue ?? props.seconds;
+});
+const sound = inject(soundSettings, undefined);
+const set = computed(() =>
+    props.room.party?.duel
+        ? 'duel'
+        : props.game?.phase !== 'results'
+          ? props.game?.type
+          : undefined,
+);
 const emit = defineEmits<{ ready: []; failed: [] }>();
 const canvas = ref<HTMLCanvasElement>();
 const visible = useDocumentVisibility();
@@ -56,6 +79,10 @@ function paint(now: number) {
             reduced.value === 'reduce' ? 0 : now / 1000,
             reduced.value === 'reduce' ? 2 : (now - start) / 1000,
             low,
+            set.value,
+            props.game?.phase === 'reveal',
+            countdown.value,
+            sound?.media.value?.currentTime ?? 0,
         );
     } catch {
         fail();
@@ -70,7 +97,12 @@ function resize() {
     paint(performance.now());
 }
 function animate(now: number) {
-    if (!turning && sceneMode.value === 'quiet') return;
+    if (
+        !turning &&
+        sceneMode.value === 'quiet' &&
+        !['blind_test', 'duel', 'drawing', 'tribunal'].includes(set.value ?? '')
+    )
+        return;
     const delta = now - last;
     if (delta >= 1000 / 30 - 1) {
         if (delta > (low ? 80 : 48) && delta < 1000) slow++;
@@ -141,6 +173,9 @@ onMounted(async () => {
     }
 });
 useResizeObserver(canvas, resize);
+watch(countdown, () => {
+    if (reduced.value === 'reduce' && live.value) paint(performance.now());
+});
 watch([live, reduced], () => resume());
 watch(
     () => ({ room: props.room, game: props.game, live: live.value }),
@@ -183,8 +218,14 @@ watch(
                 signal === 'podium' ? 3800 : 2000,
             );
         }
+        const propChanged =
+            next.game?.type !== old.game?.type ||
+            next.game?.phase !== old.game?.phase ||
+            next.room.party?.duel?.stage !== old.room.party?.duel?.stage;
         if (
-            (switchSet || (mode(old) === 'quiet' && mode(next) !== 'quiet')) &&
+            (propChanged ||
+                switchSet ||
+                (mode(old) === 'quiet' && mode(next) !== 'quiet')) &&
             live.value &&
             reduced.value !== 'reduce'
         ) {
@@ -193,6 +234,7 @@ watch(
             frame = requestAnimationFrame(animate);
         }
         if (
+            propChanged ||
             switchSet ||
             signal ||
             mode(next) !== mode(old) ||
@@ -210,6 +252,8 @@ watch(
     <div
         class="paper-stage"
         aria-hidden="true"
+        :data-suspense="countdown <= 5 || undefined"
+        :data-set="set"
         :data-scene="sceneMode"
         :data-cue="action"
     >
