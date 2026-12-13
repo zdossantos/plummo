@@ -237,6 +237,10 @@
         max-width: min(19vw, 33dvh);
         gap: 0.8dvh;
     }
+    .paper[data-lobby] .player-character .chat-bubble {
+        bottom: calc(100% + 2dvh);
+        text-shadow: none;
+    }
     .paper[data-lobby] .player-character > .relative {
         --stage: 1;
         order: -1;
@@ -648,13 +652,15 @@
     border-radius: 3dvh;
 }
 @media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
-    .paper .player-cast:has([data-rival]) .player-character:not([data-rival]) {
+    .paper
+        .player-cast:has([data-duelist])
+        .player-character:not([data-duelist]) {
         order: 1;
     }
-    .paper .player-cast:has([data-rival]) [data-rival] ~ [data-rival] {
+    .paper .player-cast:has([data-duelist]) [data-duelist] ~ [data-duelist] {
         order: 2;
     }
-    .paper [data-rival] {
+    .paper [data-duelist] {
         translate: var(--rail, 0) 0;
     }
     .paper [data-testid='duel'] .faceoff figure {

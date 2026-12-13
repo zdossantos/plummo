@@ -184,7 +184,7 @@ export async function theatre(page, css, js, cache, games) {
             },
         });
         await page.locator('[data-testid=duel]').waitFor();
-        assert.equal(await page.locator('[data-rival]').count(), 2);
+        assert.equal(await page.locator('[data-duelist]').count(), 2);
         await capture(lang + '-duel');
         const variants = [
             games.blind,
@@ -496,6 +496,10 @@ export async function theatre(page, css, js, cache, games) {
                     ) === 0,
             );
             await capture('fr-live');
+            const hold = await page.addStyleTag({
+                content:
+                    '.studio-shutters > div:last-child, .studio-shutters.opening > div { animation-play-state: paused !important }',
+            });
             await update({
                 ...games.blind,
                 id: 21,
@@ -518,12 +522,6 @@ export async function theatre(page, css, js, cache, games) {
                 panel.getAnimations()[0].finish(),
             );
             await page.locator('.game-question').waitFor();
-            await shutters.evaluate(async (el) => {
-                const animations = el.getAnimations({ subtree: true });
-                for (const animation of animations) animation.pause();
-                await Promise.all(animations.map((a) => a.ready));
-                for (const animation of animations) animation.currentTime = 0;
-            });
             const [left, right] = await shutters
                 .locator('div')
                 .evaluateAll((panels) =>
@@ -533,10 +531,7 @@ export async function theatre(page, css, js, cache, games) {
                 left.x <= 0 && left.right >= right.x && right.right >= width,
             );
             await capture('fr-panels-closed');
-            await shutters.evaluate((el) => {
-                for (const animation of el.getAnimations({ subtree: true }))
-                    animation.play();
-            });
+            await hold.evaluate((el) => el.remove());
             await shutters.waitFor({ state: 'detached' });
             await update({
                 ...games.blind,

@@ -107,7 +107,7 @@ onUnmounted(() => clearTimeout(timer));
                 desks || room.party?.duel?.pair.includes(player.id) || undefined
             "
             :data-flap="response(player.id)"
-            :data-rival="
+            :data-duelist="
                 room.party?.duel?.pair.includes(player.id) || undefined
             "
             :style="{
