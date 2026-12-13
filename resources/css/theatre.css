@@ -1,3 +1,7 @@
+.drawing-artist,
+.court-judge {
+    display: none;
+}
 .paper-toggle {
     border: 2px solid currentColor;
     border-radius: 1em;
@@ -704,9 +708,80 @@
         width: fit-content;
         margin-inline: auto;
     }
+    .paper .tv-stage:has(.drawing-stage) {
+        width: 96%;
+    }
+    .paper .tv-stage:has(.drawing-stage) .game-phase-bar {
+        position: absolute;
+        inset: 0 3% auto;
+    }
     .paper .drawing-stage.with-guesses {
-        padding-block: 3.6dvh 4dvh;
-        gap: 8dvh;
+        position: absolute;
+        inset: 3% 0 6%;
+        display: grid;
+        grid-template-columns: 24% minmax(0, 1fr) 24%;
+        grid-template-rows: minmax(0, 1fr);
+        gap: 4dvh;
+    }
+    .paper .drawing-stage.with-guesses.wide-canvas {
+        left: 50%;
+        width: 94vw;
+        translate: -50% 0;
+        grid-template-columns: 20% minmax(0, 1fr) 20%;
+        gap: 4.8dvh;
+    }
+    .paper .drawing-stage .bonus-canvas {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .paper .drawing-artist {
+        display: block;
+        grid-column: 1;
+        grid-row: 1;
+        width: min(80%, 30dvh);
+        justify-self: center;
+        align-self: end;
+        margin-bottom: 6dvh;
+        filter: drop-shadow(0 0.8dvh 0.4dvh #35133844);
+    }
+    .paper .drawing-artist svg {
+        width: 100%;
+    }
+    .paper .drawing-guesses {
+        grid-column: 3;
+        grid-row: 1;
+        margin: 10dvh 1dvh 0;
+    }
+    .paper .drawing-scene:has(.drawing-stage) h1 {
+        position: absolute;
+        top: 19%;
+        left: 0;
+        width: 24%;
+        text-align: center;
+        font-size: min(3.3dvh, 2vw);
+        text-wrap: balance;
+    }
+    .paper .drawing-scene:has(.wide-canvas) h1 {
+        left: calc(50% - 47vw);
+        width: 18.8vw;
+    }
+    .paper .drawing-scene:has(.drawing-stage) > p {
+        top: 11%;
+        left: 1%;
+        position: absolute;
+        background: #331937;
+        padding: 0.3em;
+    }
+    .paper .court-judge {
+        display: block;
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        bottom: 49%;
+        width: 16dvh;
+    }
+    .paper .court-judge svg {
+        width: 100%;
     }
     .paper .drawing-surface {
         border-radius: 0;
@@ -755,26 +830,28 @@
     }
     .paper .tribunal-play .tribunal-cast {
         padding: 4cqh 4% 8cqh;
-        gap: 20%;
+        gap: 26%;
     }
     .paper .tribunal-play .tribunal-advocate {
-        width: 32%;
+        width: 29%;
     }
     .paper .tribunal-play .tribunal-question {
-        padding-inline: 5%;
+        padding: 0.7dvh 2dvh;
+        border-radius: 1.4dvh;
+        background: #162b3ad9;
+        margin-inline: 4%;
+        box-shadow: 0 0.36dvh #e8ad51;
+        font-size: min(4.4dvh, 3vw);
         text-wrap: balance;
     }
-    .paper .drawing-scene:has(.drawing-stage) h1 {
-        margin-left: calc(37.5% - 3dvh);
-        transform: translateX(-50%);
-        max-width: 65%;
-    }
     .paper .tribunal-play .tribunal-center {
-        top: 52%;
+        inset: -2% -7% auto auto;
+        width: 9dvh;
     }
     .paper .tribunal-play .tribunal-center .game-timer {
         width: 9dvh;
         height: 9dvh;
+        background: #331937;
         font-size: 4dvh;
     }
     .paper .tribunal-play .tribunal-camp {

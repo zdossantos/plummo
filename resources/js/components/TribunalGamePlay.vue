@@ -125,6 +125,18 @@ const voters = (index: number) =>
         :class="{ 'tribunal-phone': phone }"
         data-testid="tribunal-play"
     >
+        <div
+            v-if="!phone && !game.round.exhibit"
+            class="court-judge"
+            aria-hidden="true"
+        >
+            <PlummoAvatar
+                color="violet"
+                :accessories="['round-glasses', 'bow-tie']"
+                :motion="revealed ? 'boing' : 'idle'"
+                :motion-key="game.phase"
+            />
+        </div>
         <h1 class="tribunal-question">{{ game.round.question }}</h1>
         <div
             class="tribunal-stage"

@@ -65,10 +65,8 @@ const palette = [
     '#f5b83d',
     '#ffffff',
 ];
-const artist = computed(
-    () =>
-        props.room.players.find((p) => p.id === props.game.round.artistId)
-            ?.name ?? '',
+const artist = computed(() =>
+    props.room.players.find((p) => p.id === props.game.round.artistId),
 );
 const editable = computed(
     () => !!props.phone && props.game.me?.canDraw && props.connected !== false,
@@ -124,7 +122,7 @@ watch(
                         phone && game.me?.words.length
                             ? 'drawing_choose'
                             : 'drawing_choosing',
-                        { name: artist },
+                        { name: artist?.name ?? '' },
                     )
                 }}
             </h1>
@@ -168,7 +166,7 @@ watch(
                 {{
                     t(game.round.word ? 'drawing_revealed' : 'drawing_artist', {
                         word: game.round.word ?? '',
-                        name: artist,
+                        name: artist?.name ?? '',
                     })
                 }}
             </h1>
@@ -187,8 +185,24 @@ watch(
             <div
                 v-if="!phone || !!game.me?.word"
                 class="drawing-stage"
-                :class="{ 'with-guesses': !phone }"
+                :class="{
+                    'with-guesses': !phone,
+                    'wide-canvas': (game.round.canvasHeight ?? 600) < 900,
+                }"
             >
+                <div
+                    v-if="!phone && artist"
+                    class="drawing-artist"
+                    aria-hidden="true"
+                >
+                    <PlummoAvatar
+                        :label="artist.name"
+                        :color="artist.color"
+                        :accessories="artist.accessories"
+                        :motion="game.round.canvas.length ? 'answer' : 'idle'"
+                        :motion-key="String(game.round.number)"
+                    />
+                </div>
                 <div
                     class="bonus-canvas"
                     :class="{

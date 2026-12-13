@@ -383,7 +383,7 @@ export function turntable(grain: T.Texture, shadow: T.Material) {
     const world = new T.Scene(),
         camera = new T.PerspectiveCamera(30, 1, 0.05, 30);
     world.add(camera);
-    camera.position.set(0, 1.08, 4);
+    camera.position.set(0, 1.34, 3.92);
     camera.lookAt(0, 0.39, 1.6);
     const key = new T.DirectionalLight('#fff1cf', 2.2);
     key.position.set(-4, 7, 3);
@@ -419,16 +419,17 @@ export function turntable(grain: T.Texture, shadow: T.Material) {
             r: number,
             height: number,
         ) {
-            const tan = 0.69 / 2.4,
+            const tan = -Math.tan(camera.rotation.x),
                 cos = 1 / Math.sqrt(1 + tan * tan);
             const focal = height / (2 * Math.tan(Math.PI / 12));
             const deck = current === 0 ? lobbyHeight : 0;
-            const depth = (1.08 - deck) / (cos * (tan - bottom / focal));
+            const depth =
+                (camera.position.y - deck) / (cos * (tan - bottom / focal));
             const scale = depth / focal;
             body.position.set(
                 x * scale,
                 deck + 0.002,
-                4 - depth * cos * (1 + (tan * bottom) / focal),
+                camera.position.z - depth * cos * (1 + (tan * bottom) / focal),
             );
             body.scale.set(r * scale, 0.001, r * scale);
             shade.position.copy(body.position);

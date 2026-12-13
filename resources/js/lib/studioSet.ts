@@ -57,7 +57,7 @@ function workshop(parent: T.Object3D, grain: T.Texture) {
             mesh.setColorAt(mesh.count++, color.set(tint));
         };
     }
-    const box = batch(new T.BoxGeometry(), 96);
+    const box = batch(new T.BoxGeometry(), 128);
     const drum = batch(new T.CylinderGeometry(0.5, 0.5, 1, 16), 96);
     const bulb = batch(new T.SphereGeometry(0.5, 8, 6), 128, glow);
     const beamShape = new T.CylinderGeometry(0.015, 0.5, 1, 24, 1, true);
@@ -123,6 +123,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
     // The camera plane through z=0 maps one unit to one viewport height.
     type Panel = { x: number; y: number; w: number; h: number };
     let panels: Panel[] = [];
+    let artist: Panel | undefined;
     const walnut = '#602842',
         honey = '#df824f',
         plum = '#412048';
@@ -206,113 +207,181 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         box(x, top + 0.033, -0.027, 0.058, 0.086, 0.04, wood);
         enamel(x, top + 0.019, 0.017, 0.14, 0.037, 0.036, brass);
         drum(x, top + 0.023, 0.037, 0.022, 0.021, 0.022, walnut, half);
-        box(x, bottom - 0.03, -0.01, w + 0.19, 0.037, 0.12, walnut);
-        box(x, bottom - 0.021, 0.051, w + 0.2, 0.019, 0.016, brass);
-        // Glazed paint pots on the extended ledge.
-        for (const s of [-1, 1]) {
-            const px = x + s * (edge + 0.062);
-            const glaze = s < 0 ? mint : cherry;
-            drum(px, bottom + 0.028, 0, 0.072, 0.076, 0.072, glaze);
-            for (const v of [-0.005, 0.064])
-                drum(px, bottom + v, 0, 0.079, 0.011, 0.079, brass);
-            drum(px, bottom + 0.071, 0, 0.065, 0.005, 0.065, ink);
-            for (const i of [-1, 0, 1]) {
-                const a = i * 0.26 + s * 0.1;
-                const len = 0.102 + (i + 1) * 0.018;
-                const dx = Math.sin(a),
-                    dy = Math.cos(a);
-                const py = bottom + 0.055;
-                drum(
-                    px + (dx * len) / 2,
-                    py + (dy * len) / 2,
-                    0,
-                    0.012,
-                    len,
-                    0.012,
-                    honey,
-                    0,
-                    0,
-                    -a,
-                );
-                drum(
-                    px + dx * len,
-                    py + dy * len,
-                    0,
-                    0.019,
-                    0.043,
-                    0.019,
-                    brass,
-                    0,
-                    0,
-                    -a,
-                );
-                jewel(
-                    px + dx * (len + 0.034),
-                    py + dy * (len + 0.034),
-                    0,
-                    0.024,
-                    0.05,
-                    0.024,
-                    [mint, cream, cherry][i + 1],
-                    0,
-                    0,
-                    -a,
-                );
-            }
+        box(x, bottom - 0.027, -0.012, w + 0.094, 0.03, 0.095, walnut);
+        box(x, bottom - 0.021, 0.039, w + 0.1, 0.017, 0.014, brass);
+        // Paint wells sit along the easel ledge, clear of the drawing area.
+        for (const [i, tint] of [
+            cherry,
+            brass,
+            mint,
+            '#5394ee',
+            plum,
+        ].entries()) {
+            const px = x + (i - 2) * 0.054;
+            drum(px, bottom - 0.018, 0.032, 0.046, 0.023, 0.042, walnut, 0.38);
+            drum(px, bottom - 0.006, 0.036, 0.041, 0.009, 0.039, tint, 0.38);
         }
     }
 
+    function painter({ x, y, w, h }: Panel) {
+        const feet = y - h / 2;
+        drum(x, feet - 0.02, -0.023, w * 1.12, 0.061, w * 0.64, wood, 0.28);
+        drum(x, feet + 0.005, -0.017, w * 1.16, 0.025, w * 0.66, brass, 0.28);
+        drum(x, feet + 0.017, -0.015, w * 1.06, 0.01, w * 0.59, mint, 0.28);
+        // Brush rests in the raised wing. Its tip points toward the canvas.
+        pivot.position.set(x + w * 0.39, y - h * 0.11, 0);
+        pivot.rotation.set(0, 0, -0.55);
+        pivot.updateMatrix();
+        drum(0, 0.039, 0, 0.022, 0.205, 0.022, honey);
+        drum(0, 0.133, 0, 0.031, 0.051, 0.031, brass);
+        jewel(0, 0.176, 0, 0.041, 0.081, 0.038, cream);
+        jewel(0, 0.198, 0, 0.034, 0.045, 0.033, cherry);
+        pivot.matrix.identity();
+    }
+
+    // Tilt the room around the back of the dais. Return to the label plane
+    // for the two freestanding counsel tables and the judge's bench.
     function court(focus: number) {
-        const span =
-            Math.max(0.56, ...panels.map((p) => Math.abs(p.x) + p.w / 2)) +
-            0.11;
-        box(0, 0.044, -0.23, span * 2.35, 0.72, 0.07, plum);
-        for (const s of [-1, 1]) {
-            for (let i = 0; i < 5; i++) {
-                const x = s * (i + 0.5) * span * 0.22;
-                box(x, 0.02, -0.18, span * 0.21, 0.65, 0.045, walnut);
-                box(x, 0.016, -0.15, span * 0.18, 0.59, 0.032, wood);
-            }
-            const x = s * span;
-            drum(x, 0.026, -0.074, 0.089, 0.61, 0.089, '#ffcb8c');
-            for (let i = -3; i <= 3; i++)
-                drum(
-                    x + 0.043 * Math.sin(i * 0.47),
-                    0.026,
-                    -0.074 + 0.043 * Math.cos(i * 0.47),
-                    0.012,
-                    0.58,
-                    0.012,
-                    cream,
-                );
-            for (const k of [-1, 1]) {
-                drum(x, 0.026 + k * 0.298, -0.074, 0.115, 0.024, 0.115, brass);
-                box(x, 0.026 + k * 0.327, -0.074, 0.138, 0.04, 0.14, honey);
-            }
+        const span = camera.aspect / 2;
+        const oak = '#934632',
+            dark = '#482032',
+            velvet = '#83223e';
+        function place(x: number, y: number, z: number, tilt = 0, turn = 0) {
+            pivot.position.set(x, y, z);
+            pivot.rotation.set(tilt, turn, 0);
+            pivot.updateMatrix();
         }
-        for (const k of [-1, 1]) {
+        place(0, -0.235, -0.34, 0.34);
+        box(0, 0.52, -0.04, span * 2.7, 1.14, 0.08, '#164455');
+        box(0, -0.05, 0.51, span * 2.7, 0.1, 1.16, oak);
+        for (let i = -6; i <= 6; i++)
             box(
-                0,
-                0.026 + k * 0.344,
-                -0.091,
-                span * 2 + 0.19,
-                0.044,
-                0.16,
+                i * span * 0.2,
+                0.002,
+                0.47,
+                span * 0.194,
+                0.006,
+                1.08,
+                i % 2 ? '#be7251' : '#d18b5d',
+            );
+        box(0, 0.01, 0.46, 0.54, 0.01, 1, velvet);
+        for (const s of [-1, 1]) {
+            box(s * 0.25, 0.017, 0.46, 0.009, 0.006, 1, brass);
+            // Recessed windows, side walls and columns in perspective.
+            const x = s * span * 0.81;
+            box(x, 0.49, 0.005, 0.35, 0.82, 0.055, dark);
+            box(x, 0.51, 0.04, 0.3, 0.72, 0.026, '#79b9bf');
+            for (const k of [-1, 0, 1]) {
+                box(x + k * 0.072, 0.51, 0.066, 0.013, 0.73, 0.02, cream);
+                box(x, 0.51 + k * 0.157, 0.066, 0.31, 0.016, 0.02, cream);
+            }
+            box(x, 0.159, 0.09, 0.38, 0.032, 0.14, honey);
+            box(
+                s * span * 1.17,
+                0.43,
+                0.35,
+                0.17,
+                0.89,
+                0.87,
                 walnut,
+                0,
+                -s * 0.44,
+            );
+            for (const k of [0, 1]) {
+                const post = s * span * (k ? 1.06 : 0.52);
+                const depth = k ? 0.35 : 0.11;
+                drum(post, 0.397, depth, 0.106, 0.76, 0.106, '#edb573');
+                for (let f = -3; f <= 3; f++)
+                    drum(
+                        post + 0.053 * Math.sin(f * 0.45),
+                        0.4,
+                        depth + 0.053 * Math.cos(f * 0.45),
+                        0.013,
+                        0.72,
+                        0.013,
+                        cream,
+                    );
+                for (const y of [0.054, 0.74]) {
+                    drum(post, y, depth, 0.133, 0.035, 0.133, brass);
+                    box(
+                        post,
+                        y + (y > 0.4 ? 0.04 : -0.04),
+                        depth,
+                        0.158,
+                        0.055,
+                        0.15,
+                        oak,
+                    );
+                }
+            }
+            // Pleated banners flanking the high-backed seat.
+            for (let i = 0; i < 5; i++)
+                drum(
+                    s * (0.29 + i * 0.028),
+                    0.53,
+                    0.036,
+                    0.047,
+                    0.68,
+                    0.052,
+                    i % 2 ? velvet : cherry,
+                );
+            box(s * 0.35, 0.19, 0.04, 0.17, 0.018, 0.062, brass);
+            // Low balustrades, leaving the central aisle open.
+            for (let i = 0; i < 8; i++) {
+                const px = s * (0.297 + i * span * 0.105);
+                drum(px, 0.074, 0.72, 0.022, 0.14, 0.022, oak);
+                jewel(px, 0.078, 0.72, 0.038, 0.045, 0.038, honey);
+            }
+            box(
+                s * (0.28 + span * 0.43),
+                0.151,
+                0.72,
+                span * 0.88,
+                0.034,
+                0.064,
+                oak,
             );
             box(
-                0,
-                0.026 + k * 0.323,
-                -0.006,
-                span * 2 + 0.17,
-                0.01,
-                0.018,
+                s * (0.28 + span * 0.43),
+                0.172,
+                0.72,
+                span * 0.88,
+                0.009,
+                0.068,
                 brass,
             );
         }
+        box(0, 0.12, 0.11, span * 2.4, 0.24, 0.084, walnut);
+        box(0, 0.239, 0.11, span * 2.4, 0.023, 0.12, honey);
+        for (let i = 0; i < 3; i++)
+            box(
+                0,
+                0.026 + i * 0.046,
+                0.25,
+                0.68 - i * 0.07,
+                0.05,
+                0.46 - i * 0.084,
+                oak,
+            );
+        place(0, 0.018, -0.09, 0.24);
+        enamel(0, 0.09, -0.118, 0.25, 0.32, 0.062, brass);
+        enamel(0, 0.09, -0.08, 0.226, 0.3, 0.05, velvet);
+        box(0, -0.085, 0, 0.368, 0.176, 0.136, dark);
+        box(0, -0.088, 0.07, 0.344, 0.14, 0.014, oak);
+        box(0, -0.171, 0.016, 0.39, 0.025, 0.165, honey);
+        box(0, 0, 0.003, 0.411, 0.026, 0.18, oak);
+        box(0, 0.014, 0.003, 0.414, 0.008, 0.18, brass);
+        // Judge's gavel and sound block.
+        drum(0.133, 0.027, 0.039, 0.096, 0.018, 0.083, walnut);
+        drum(0.128, 0.065, 0.044, 0.014, 0.143, 0.014, honey, 0, 0, 1.15);
+        drum(0.175, 0.044, 0.052, 0.044, 0.074, 0.044, dark, 0, 0, -0.42);
+        drum(0.175, 0.044, 0.052, 0.046, 0.017, 0.046, brass, 0, 0, -0.42);
+        place(0, -0.065, 0.016);
+        pivot.scale.setScalar(0.68);
+        pivot.updateMatrix();
         // Suspended scales tip toward the speaker, then the winning side.
         const tilt = focus === 0 ? 0.14 : focus === 1 ? -0.14 : 0;
-        const cy = 0.112;
+        const cy = 0.024;
         drum(0, cy - 0.127, -0.065, 0.104, 0.018, 0.062, brass);
         drum(0, cy - 0.115, -0.065, 0.071, 0.016, 0.047, honey);
         drum(0, cy - 0.042, -0.067, 0.022, 0.19, 0.022, brass);
@@ -337,10 +406,12 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             jewel(x, y - 0.08, -0.05, 0.099, 0.034, 0.08, brass);
             drum(x, y - 0.074, -0.05, 0.106, 0.007, 0.08, cream);
         }
-        box(0, -0.196, -0.08, 0.32, 0.14, 0.14, walnut);
-        box(0, -0.13, -0.055, 0.29, 0.019, 0.17, honey);
-        box(0, -0.14, 0.032, 0.286, 0.007, 0.009, brass);
-        for (const [i, { x, y, w, h }] of panels.entries()) {
+        pivot.scale.setScalar(1);
+        for (const [i, panel] of panels.entries()) {
+            const { w, h } = panel;
+            place(panel.x, panel.y, 0, 0.31, i === 0 ? 0.19 : -0.19);
+            const x = 0,
+                y = 0;
             const lit = i === focus;
             const base = y - h / 2;
             box(x, base - 0.054, -0.032, w * 0.86, 0.116, 0.088, walnut);
@@ -399,6 +470,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
                 );
             }
         }
+        pivot.matrix.identity();
     }
     let screenHeight = 1;
     let desks: {
@@ -411,19 +483,22 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
     let entrance = 0,
         previous: string | undefined;
     function layout(root: Element, width: number, height: number) {
+        function measure(el: Element): Panel {
+            const b = el.getBoundingClientRect();
+            return {
+                x: (b.left + b.width / 2 - width / 2) / height,
+                y: (height / 2 - b.top - b.height / 2) / height,
+                w: b.width / height,
+                h: b.height / height,
+            };
+        }
+        const player = root.querySelector('.drawing-artist');
+        artist = player ? measure(player) : undefined;
         panels = Array.from(
             root.querySelectorAll(
                 '.drawing-scene .drawing-surface, .tribunal-lectern',
             ),
-            (el) => {
-                const b = el.getBoundingClientRect();
-                return {
-                    x: (b.left + b.width / 2 - width / 2) / height,
-                    y: (height / 2 - b.top - b.height / 2) / height,
-                    w: b.width / height,
-                    h: b.height / height,
-                };
-            },
+            measure,
         );
         screenHeight = height;
         desks = [];
@@ -465,7 +540,10 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         const open = t ? T.MathUtils.smoothstep(t - entrance, 0, 0.68) : 1;
         front.scale.setScalar(scale);
         shop.begin();
-        if (set === 'drawing' && panels[0]?.w) easel(panels[0]);
+        if (set === 'drawing' && panels.length) {
+            if (panels[0].w) easel(panels[0]);
+            if (artist?.w) painter(artist);
+        }
         if (set === 'tribunal' && panels.length === 2) court(focus);
         if (!set && winner === undefined) {
             // Brass footlights along the lip of the stage.

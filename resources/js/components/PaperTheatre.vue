@@ -174,7 +174,9 @@ function observePanels() {
     panels.disconnect();
     canvas.value
         ?.closest('.display-screen')
-        ?.querySelectorAll('.drawing-scene .drawing-surface, .tribunal-lectern')
+        ?.querySelectorAll(
+            '.drawing-scene .drawing-surface, .tribunal-lectern, .drawing-artist',
+        )
         .forEach((el) => panels.observe(el));
 }
 function stop() {

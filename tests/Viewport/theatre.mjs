@@ -161,7 +161,13 @@ export async function theatre(page, css, js, cache, games) {
         await capture(lang + '-duel');
         const variants = [
             games.blind,
-            games.drawing,
+            {
+                ...games.drawing,
+                round: {
+                    ...games.drawing.round,
+                    canvasHeight: lang === 'fr' ? 1000 : 600,
+                },
+            },
             games.phraseVoting,
             games.mini,
             games.tribunalVoting,
@@ -210,6 +216,25 @@ export async function theatre(page, css, js, cache, games) {
                     );
                 }
                 if (game.type === 'drawing') {
+                    const artist = page.locator('.drawing-artist svg');
+                    assert.equal(await artist.count(), 1);
+                    assert.equal(
+                        await artist.getAttribute('aria-label'),
+                        'Lou',
+                    );
+                    await page.waitForFunction(
+                        () =>
+                            document
+                                .querySelector('.drawing-surface')
+                                .getBoundingClientRect().height >
+                            innerHeight * 0.45,
+                    );
+                    const board = await page
+                        .locator('.drawing-surface')
+                        .boundingBox();
+                    const actor = await artist.boundingBox();
+                    assert.ok(actor.x + actor.width < board.x);
+
                     await update({
                         ...game,
                         me: null,
@@ -234,6 +259,7 @@ export async function theatre(page, css, js, cache, games) {
                         .waitFor();
                 }
                 if (game.type === 'tribunal') {
+                    assert.ok(await page.locator('.court-judge').isVisible());
                     assert.equal(
                         await page.locator('.tribunal-lectern:visible').count(),
                         2,
