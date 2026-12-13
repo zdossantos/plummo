@@ -75,14 +75,41 @@ export async function theatre(page, css, js, cache, games) {
         );
         const qr = page.locator('.screen-join img');
         await page.evaluate(() => document.fonts.ready);
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+        await page.waitForSelector('.paper canvas', { timeout: 15000 });
         const before = await qr.boundingBox();
+        await capture(lang + '-3d');
+        await toggle.click();
+        assert.equal(await page.locator('.paper-stage').count(), 0);
+        assert.equal((await qr.boundingBox()).width, before.width);
         await capture(lang + '-2d');
         await toggle.click();
         await page.waitForSelector('.paper canvas', { timeout: 15000 });
-        assert.equal((await qr.boundingBox()).width, before.width);
-        await capture(lang + '-3d');
+        const sound = page.locator('.sound-controls button');
+        assert.equal(await sound.getAttribute('aria-pressed'), 'false');
+        if (lang === 'fr') {
+            await page.evaluate(() => {
+                const start = AudioBufferSourceNode.prototype.start;
+                window.stageSounds = [];
+                AudioBufferSourceNode.prototype.start = function (...args) {
+                    if (args.length === 3) window.stageSounds.push(args[1]);
+                    return start.apply(this, args);
+                };
+            });
+            await sound.click();
+            await page
+                .locator('.sound-controls button[aria-pressed=true]')
+                .waitFor();
+        }
         for (const n of [1, 4, 8]) {
             await page.evaluate((r) => window.snapshot(r), lobby(n));
+            if (lang === 'fr' && n === 1) {
+                await page.waitForFunction(() => window.stageSounds.length > 0);
+                assert.equal(
+                    await page.evaluate(() => window.stageSounds.length),
+                    1,
+                );
+            }
             assert.equal(await page.locator('[data-dock-player]').count(), n);
             assert.equal(
                 await page.locator('[data-dock-player][data-ready]').count(),

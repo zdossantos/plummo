@@ -27,7 +27,7 @@ const props = defineProps<{
     joinUrl: string;
     manualUrl: string;
 }>();
-const requested = ref(false);
+const requested = ref(true);
 const theatre = ref(false);
 const unavailable = ref(false);
 function toggle(value: boolean, failed = false) {

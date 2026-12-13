@@ -21,7 +21,11 @@ await page.route('https://offline.local/**', async (r) => {
     try {
         await r.fulfill({
             body: fs.readFileSync(path),
-            contentType: path.endsWith('.svg') ? 'image/svg+xml' : 'font/ttf',
+            contentType: path.endsWith('.mp3')
+                ? 'audio/mpeg'
+                : path.endsWith('.svg')
+                  ? 'image/svg+xml'
+                  : 'font/ttf',
         });
     } catch {
         await r.abort();
