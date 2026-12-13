@@ -76,7 +76,32 @@ export async function theatre(page, css, js, cache, games) {
         const qr = page.locator('.screen-join img');
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
-        await page.waitForSelector('.paper-stage canvas', { timeout: 15000 });
+        const stage = page.locator('.paper-stage canvas');
+        await page.waitForSelector('.paper .paper-stage canvas', {
+            timeout: 15000,
+        });
+        assert.deepEqual(await stage.evaluate((c) => [c.width, c.height]), [
+            width,
+            (width * 9) / 16,
+        ]);
+        const lights = page.locator('.lobby-light');
+        assert.equal(await lights.count(), 2);
+        const positions = () =>
+            lights.evaluateAll((els) =>
+                els.map((el) => getComputedStyle(el).transform),
+            );
+        assert.equal(
+            await lights.first().evaluate((el) => el.getAnimations().length),
+            0,
+        );
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.waitForTimeout(1100);
+        const first = await positions();
+        await page.evaluate((room) => window.snapshot(room), lobby(0));
+        await page.waitForTimeout(180);
+        const second = await positions();
+        assert.ok(second.every((position, i) => position !== first[i]));
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         const before = await qr.boundingBox();
         await capture(lang + '-3d');
         await toggle.click();

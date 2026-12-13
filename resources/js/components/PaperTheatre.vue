@@ -54,6 +54,7 @@ const canvas = ref<HTMLCanvasElement>();
 const visible = useDocumentVisibility();
 const reduced = usePreferredReducedMotion();
 const sceneMode = computed(() => mode(props));
+const lobby = computed(() => sceneMode.value === 'forest');
 const live = computed(
     () =>
         visible.value === 'visible' &&
@@ -70,18 +71,25 @@ let disposed = false,
     last = 0,
     start = 0,
     frame = 0;
+// Only advance the lobby props during a cue, never on a presence refresh.
+let lobbyTime = 0;
 let until = 0;
 let timer: ReturnType<typeof setTimeout>;
 function clear() {
+    if (action.value && lobby.value)
+        lobbyTime += (performance.now() - start) / 1000;
     clearTimeout(timer);
     action.value = null;
 }
 function paint(now: number) {
     if (!scene || disposed || visible.value !== 'visible') return;
     try {
+        const time = lobby.value
+            ? lobbyTime + (action.value ? (now - start) / 1000 : 0)
+            : now / 1000;
         scene.draw(
             action.value,
-            reduced.value === 'reduce' ? 0 : now / 1000,
+            reduced.value === 'reduce' ? 0 : time,
             reduced.value === 'reduce' ? 2 : (now - start) / 1000,
             low,
             set.value,
@@ -165,8 +173,13 @@ function section() {
     }
 }
 function wake(duration = 900, painting = false) {
-    if (!live.value || reduced.value === 'reduce') return;
     cancelAnimationFrame(frame);
+    if (
+        !live.value ||
+        reduced.value === 'reduce' ||
+        (lobby.value && !action.value)
+    )
+        return;
     if (
         sceneMode.value === 'quiet' &&
         !action.value &&
@@ -228,7 +241,7 @@ onMounted(async () => {
         if (!canvas.value) return;
         context = canvas.value.getContext('webgl2', {
             alpha: true,
-            antialias: false,
+            antialias: true,
         });
         if (!context) return fail();
         const { createScene } = await import('@/lib/paperScene');
@@ -313,7 +326,8 @@ watch(
             mode(next) !== mode(old) ||
             stageFocus(next.game) !== stageFocus(old.game) ||
             (set.value !== 'drawing' &&
-                (next.room.players !== old.room.players ||
+                ((next.room.players !== old.room.players &&
+                    (next.room.players.length || old.room.players.length)) ||
                     next.game?.scores !== old.game?.scores))
         ) {
             scene.layout(mode(next), signal);
@@ -333,8 +347,13 @@ watch(
         :data-suspense="countdown <= 5 || undefined"
         :data-set="set"
         :data-scene="sceneMode"
+        :data-live="live || undefined"
         :data-cue="action"
     >
         <canvas ref="canvas" @webglcontextlost.prevent="fail" />
+        <template v-if="lobby">
+            <i class="lobby-light" />
+            <i class="lobby-light" />
+        </template>
     </div>
 </template>

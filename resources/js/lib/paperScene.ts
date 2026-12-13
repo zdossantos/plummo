@@ -244,7 +244,22 @@ export function createScene(
             ? ['#ffbc3d', '#81d6c6', '#ff96af'][rank - 1]
             : getComputedStyle(el).getPropertyValue('--plume').trim();
     }
+    let economy = false;
+    function fit(next: Mode) {
+        const lobby = next === 'forest';
+        const maxHeight = economy ? 450 : lobby ? 1080 : 648;
+        const scale = Math.min(
+            lobby ? window.devicePixelRatio : 1,
+            (maxHeight * 16) / (9 * width),
+            maxHeight / height,
+        );
+        const w = Math.round(width * scale);
+        const h = Math.round(height * scale);
+        if (canvas.width !== w || canvas.height !== h)
+            renderer.setSize(w, h, false);
+    }
     function layout(next: Mode, cue: Cue, force = false) {
+        fit(next);
         const root = canvas.closest('.display-screen')!;
         stage.layout(root, width, height);
         const podium = next === 'podium';
@@ -512,9 +527,13 @@ export function createScene(
             t,
             {
                 set:
-                    width >= 1000 && height >= 600 && width / height >= 1.5
-                        ? set
-                        : undefined,
+                    mode === 'forest'
+                        ? 'forest'
+                        : width >= 1000 &&
+                            height >= 600 &&
+                            width / height >= 1.5
+                          ? set
+                          : undefined,
                 seconds,
                 track,
                 focus,
@@ -539,16 +558,7 @@ export function createScene(
         resize(w: number, h: number, low: boolean) {
             width = w;
             height = h;
-            const scale = Math.min(
-                1,
-                (low ? 800 : 1152) / w,
-                (low ? 450 : 648) / h,
-            );
-            renderer.setSize(
-                Math.round(w * scale),
-                Math.round(h * scale),
-                false,
-            );
+            economy = low;
             Object.assign(camera, {
                 left: -w / 2,
                 right: w / 2,

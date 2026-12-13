@@ -1381,7 +1381,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             verdictAt = undefined;
             balance = 0;
         }
-        if (!set && !winners.length) {
+        if ((!set || set === 'forest') && !winners.length) {
             if (!sign && seats.length)
                 wings(
                     arriving && t
@@ -1427,27 +1427,39 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             (isQuiz || music || set === 'drawing' || set === 'tribunal')
         )
             watchFace(clock, light);
-        for (const s of [-1, 1]) {
-            const pan = s * (0.38 + 0.23 * Math.sin(t * 1.35 + s)),
-                x = s * side * 0.84;
-            const length = 0.61;
-            beam(
-                x - length * Math.sin(pan),
-                0.52 - length * Math.cos(pan),
-                -0.52,
-                0.46,
-                length * 2,
-                0.4,
-                light,
-                0,
-                0,
-                -pan,
-            );
-            if (celebrating || reveal || urgent) {
-                const angle = -s * 0.62;
-                beam(s * 0.37, 0.51, 0.06, 0.35, 1.3, 0.32, light, 0, 0, angle);
+        if (set !== 'forest')
+            for (const s of [-1, 1]) {
+                const pan = s * (0.38 + 0.23 * Math.sin(t * 1.35 + s)),
+                    x = s * side * 0.84;
+                const length = 0.61;
+                beam(
+                    x - length * Math.sin(pan),
+                    0.52 - length * Math.cos(pan),
+                    -0.52,
+                    0.46,
+                    length * 2,
+                    0.4,
+                    light,
+                    0,
+                    0,
+                    -pan,
+                );
+                if (celebrating || reveal || urgent) {
+                    const angle = -s * 0.62;
+                    beam(
+                        s * 0.37,
+                        0.51,
+                        0.06,
+                        0.35,
+                        1.3,
+                        0.32,
+                        light,
+                        0,
+                        0,
+                        angle,
+                    );
+                }
             }
-        }
         if (desks.length && set === 'duel')
             for (const v of [-0.424, -0.462])
                 box(0, v, -0.08, side * 2, 0.008, 0.01, brass);

@@ -58,6 +58,43 @@
     height: 100%;
     display: block;
 }
+/* Sweep the lobby lights on the compositor while the 3D set rests. */
+.paper-stage[data-scene='forest'] {
+    overflow: hidden;
+}
+.lobby-light {
+    position: absolute;
+    top: 5%;
+    left: 17%;
+    height: min(83%, 720px);
+    width: min(22%, 340px);
+    translate: -50% 0;
+    transform-origin: 50% 0;
+    transform: rotate(-24deg);
+    clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+    background: linear-gradient(#fff7d830, #fff5ce45 60%, transparent);
+}
+.lobby-light:last-child {
+    left: 83%;
+    scale: -1 1;
+    animation-delay: -3s;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .paper-stage[data-live] .lobby-light {
+        animation-name: lobby-sweep;
+        animation-duration: 4.5s;
+        animation-iteration-count: infinite;
+        animation-direction: alternate;
+    }
+}
+@keyframes lobby-sweep {
+    from {
+        transform: rotate(-10deg);
+    }
+    to {
+        transform: rotate(-36deg);
+    }
+}
 .paper .room-header,
 .paper .player-character {
     text-shadow: 0 2px 4px #271335;
