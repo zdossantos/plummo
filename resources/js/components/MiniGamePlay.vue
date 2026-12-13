@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
 import { Eye } from '@lucide/vue';
+import GameSpotlight from '@/components/GameSpotlight.vue';
 import ConnectionBoard from '@/components/ConnectionBoard.vue';
 import MiniGameScene from '@/components/MiniGameScene.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
@@ -302,6 +303,10 @@ const showChoices = computed(
                     }}
                 </p>
             </div>
+            <GameSpotlight
+                v-if="phone && connection && canWrite"
+                type="connection"
+            />
         </template>
         <template v-else>
             <blockquote v-if="game.round.text" class="mini-secret">

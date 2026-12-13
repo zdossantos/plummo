@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
     Check,
+    Pencil,
+    SendHorizontal,
     Paintbrush,
     PaintBucket,
     Eraser,
@@ -13,6 +15,7 @@ import { activeBonusEffects } from '@/lib/bonuses';
 import { postParty } from '@/lib/party';
 import { computed, inject, ref, watch } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
+import GameSpotlight from '@/components/GameSpotlight.vue';
 import DrawingBoard from '@/components/DrawingBoard.vue';
 import {
     Drawer,
@@ -425,79 +428,82 @@ watch(
                     >
                 </DrawerContent></Drawer
             >
-            <div
+            <section
                 v-if="
                     phone &&
                     !game.me?.word &&
                     !game.round.word &&
                     (canGuess || game.me?.found)
                 "
-                class="drawing-progress guessing-progress text-sm font-bold"
+                class="guess-sheet"
             >
-                <span v-if="!solved.count">{{
-                    t('drawing_watch_screen')
-                }}</span>
-                <span v-if="solved.count" role="status">
-                    <Check aria-hidden="true" class="inline size-4" />{{
-                        solved.count
-                    }}
-                    <template v-if="solved.name">{{
-                        t('drawing_solved_by', { name: solved.name })
-                    }}</template>
-                </span>
-            </div>
-            <form
-                v-if="canGuess"
-                class="mt-2 flex gap-2"
-                @submit.prevent="submit"
-            >
-                <label class="min-w-0 flex-1"
-                    ><span class="sr-only">{{ t('drawing_guess') }}</span
-                    ><input
-                        id="drawing-guess"
-                        ref="guessInput"
-                        v-model="guess"
-                        type="text"
-                        enterkeyhint="send"
-                        maxlength="150"
-                        required
-                        autocomplete="off"
-                        class="w-full rounded-xl border bg-background p-3"
-                        :placeholder="t('drawing_guess')"
-                /></label>
-                <Button
-                    type="submit"
-                    :disabled="busy || connected === false || !guess.trim()"
-                    >{{ t('drawing_submit') }}</Button
-                >
-            </form>
-            <div
-                v-if="canGuess && lastGuess"
-                class="flex min-w-0 items-center gap-2 text-sm font-bold"
-            >
-                <p role="status" class="min-w-0 flex-1">
-                    <span class="block truncate">{{
-                        t('drawing_guess_sent', { guess: lastGuess })
-                    }}</span>
-                    <span v-if="game.me?.near" class="text-primary">{{
-                        t('drawing_near')
-                    }}</span>
-                </p>
-                <Button
-                    v-if="!guess"
-                    type="button"
-                    variant="outline"
-                    @click="editGuess"
-                    >{{ t('drawing_edit_guess') }}</Button
-                >
-            </div>
-            <p
-                v-if="phone && game.me?.found && !game.round.word"
-                role="status"
-                class="text-sm font-bold"
-            >
-                {{ t('drawing_found_points', { count: game.me.points }) }}
-            </p>
+                <GameSpotlight type="drawing" />
+                <div class="guess-paper">
+                    <h1 v-if="canGuess">{{ t('drawing_prompt') }}</h1>
+                    <p v-else role="status" class="guess-won">
+                        {{
+                            t('drawing_found_points', {
+                                count: game.me?.points ?? 0,
+                            })
+                        }}
+                    </p>
+                    <div class="drawing-progress guessing-progress">
+                        <span v-if="!solved.count">{{
+                            t('drawing_watch_screen')
+                        }}</span>
+                        <span v-else role="status"
+                            ><Check aria-hidden="true" class="inline size-4" />
+                            {{ solved.count }}
+                            <template v-if="solved.name">{{
+                                t('drawing_solved_by', { name: solved.name })
+                            }}</template></span
+                        >
+                    </div>
+                    <form v-if="canGuess" @submit.prevent="submit">
+                        <input
+                            id="drawing-guess"
+                            ref="guessInput"
+                            v-model="guess"
+                            type="text"
+                            enterkeyhint="send"
+                            maxlength="150"
+                            required
+                            autocomplete="off"
+                            :aria-label="t('drawing_guess')"
+                            :placeholder="t('drawing_guess')"
+                        />
+                        <Button
+                            type="submit"
+                            :disabled="
+                                busy || connected === false || !guess.trim()
+                            "
+                            >{{ t('drawing_submit')
+                            }}<SendHorizontal aria-hidden="true"
+                        /></Button>
+                        <div class="guess-feedback">
+                            <p role="status" class="min-w-0">
+                                <strong v-if="lastGuess && game.me?.near">{{
+                                    t('drawing_near')
+                                }}</strong>
+                                <span v-if="lastGuess" class="block truncate">{{
+                                    t('drawing_guess_sent', {
+                                        guess: lastGuess,
+                                    })
+                                }}</span>
+                            </p>
+                            <button
+                                v-if="lastGuess && !guess"
+                                type="button"
+                                @click="editGuess"
+                            >
+                                <Pencil :size="15" aria-hidden="true" />{{
+                                    t('drawing_edit_guess')
+                                }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
             <p
                 v-if="
                     phone &&
@@ -536,12 +542,6 @@ watch(
 .drawing-progress > span:first-child {
     white-space: normal;
     overflow-wrap: anywhere;
-}
-.guessing-progress {
-    min-height: 40px;
-}
-.guessing-progress > span:first-child {
-    max-width: 100%;
 }
 .drawing-progress [role='status'] {
     white-space: normal;

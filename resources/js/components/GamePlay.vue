@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pause } from '@lucide/vue';
+import { Pause, Timer } from '@lucide/vue';
 import BonusEffects from '@/components/BonusEffects.vue';
 import { activeBonusEffects, bonusChoices, eatenQuestion } from '@/lib/bonuses';
 import PagedList from '@/components/PagedList.vue';
@@ -246,8 +246,11 @@ const answerSections = computed(() =>
                 "
                 class="game-timer tabular-nums"
                 role="timer"
+                :class="{ urgent: phone && Number(timerValue) <= 5 }"
             >
-                {{ timerValue }}
+                <Timer v-if="phone" aria-hidden="true" :size="17" />{{
+                    timerValue
+                }}
             </p>
         </div>
         <AudioClip

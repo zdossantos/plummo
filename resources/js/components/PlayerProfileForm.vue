@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
 import { Link } from '@inertiajs/vue3';
 import { nextTick, ref, watch, useTemplateRef } from 'vue';
+import GameSpotlight from '@/components/GameSpotlight.vue';
 import PlummoPicker from '@/components/PlummoPicker.vue';
 import type { Player, Catalog } from '@/types/rooms';
 type Profile = Pick<Player, 'name' | 'color' | 'accessories'>;
@@ -52,6 +53,7 @@ function submit() {
             v-show="!customizing"
             class="flex flex-1 flex-col justify-center gap-3"
         >
+            <GameSpotlight v-if="!editing" type="social" />
             <label for="player-name" class="font-bold">{{ t('name') }}</label>
             <input
                 id="player-name"

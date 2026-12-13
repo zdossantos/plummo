@@ -560,6 +560,7 @@ Points: writing the truth earns 65 points and exempts you from voting; voting fo
     'bluff_authors' => 'Bluff authors',
     'bluff_voters' => 'Players who chose this answer',
     'drawing_found_points' => 'Found it! {count} points',
+    'drawing_prompt' => 'What’s the word?',
     'drawing_watch_screen' => 'Watch the drawing on the big screen.',
     'drawing_guess_sent' => 'Sent · “{guess}”',
     'drawing_solvers' => 'Correct · {names}',

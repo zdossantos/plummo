@@ -2,6 +2,7 @@
 @import './plummo-motion.css';
 @import './bonus-catalogue.css';
 @import 'tailwindcss';
+@import './controller.css';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../views';
 @custom-variant dark (&:where(.dark, .dark *));
@@ -3568,7 +3569,7 @@
     .controller-active .controller-inventory {
         position: absolute;
         right: 12px;
-        top: 8px;
+        top: 0;
         z-index: 5;
     }
     .controller-active .phone-status {
@@ -3739,7 +3740,8 @@
         background: var(--primary);
         color: var(--ink);
     }
-
+}
+@media (max-width: 599px), (max-height: 450px) {
     .controller-active .bonus-pocket {
         gap: 4px;
         padding: 0;

@@ -205,6 +205,7 @@ watch(chief, (value) => {
 <template>
     <Head :title="t('join_title')" />
     <ViewportShell
+        class="mobile-controller"
         :class="{
             'controller-active':
                 !!me && (!!game || !!party) && !editing && view === 'play',
@@ -595,7 +596,8 @@ watch(chief, (value) => {
                     phone
                 />
                 <span class="controller-score"
-                    >{{ me.name }} · {{ me.score }} {{ t('score') }}</span
+                    ><span class="truncate">{{ me.name }}</span
+                    ><strong>{{ me.score }} {{ t('score') }}</strong></span
                 >
                 <GamePlummoAvatar
                     :connected="connected"

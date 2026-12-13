@@ -560,6 +560,7 @@ Points : trouver la vérité dès l’écriture rapporte 65 points et dispense d
     'bluff_authors' => 'Auteurs du bluff',
     'bluff_voters' => 'Joueurs ayant choisi cette réponse',
     'drawing_found_points' => 'Trouvé ! {count} points',
+    'drawing_prompt' => 'Quel est le mot ?',
     'drawing_watch_screen' => 'Regarde le dessin sur le grand écran.',
     'drawing_guess_sent' => 'Envoyé · « {guess} »',
     'drawing_solvers' => 'Bonne réponse · {names}',

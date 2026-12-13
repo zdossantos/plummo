@@ -529,6 +529,17 @@ for (const [width, height] of formats.filter(
             );
         }
         if (mode === 'drawing' && width < 1000) {
+            if (width >= 600 && height <= 450) {
+                const pocket = await page
+                    .locator('.bonus-pocket')
+                    .boundingBox();
+                const timer = await page.locator('.game-timer').boundingBox();
+                assert.ok(
+                    pocket.y + pocket.height <= timer.y,
+                    'Inventory covers the timer',
+                );
+            }
+
             assert.match(
                 await page
                     .locator('.drawing-progress [role=status]')
@@ -913,6 +924,36 @@ for (const [width, height] of formats.filter(
                     (el) => el.scrollWidth <= el.clientWidth,
                 ),
             );
+            const field = page.locator('#drawing-guess');
+            const send = page.locator('.drawing-scene button[type=submit]');
+            await field.fill('arc');
+            for (const visibleHeight of [null, 340, null]) {
+                await page.evaluate((h) => {
+                    if (h)
+                        Object.defineProperty(visualViewport, 'height', {
+                            configurable: true,
+                            get: () => h,
+                        });
+                    else delete visualViewport.height;
+                    visualViewport.dispatchEvent(new Event('resize'));
+                }, visibleHeight);
+                await page.waitForFunction(
+                    (h) =>
+                        document
+                            .querySelector('.viewport-shell')
+                            .hasAttribute('data-keyboard') === !!h,
+                    visibleHeight,
+                );
+                const inputBox = await field.boundingBox();
+                const buttonBox = await send.boundingBox();
+                assert.ok(buttonBox.y >= inputBox.y + inputBox.height);
+                assert.equal(buttonBox.width, inputBox.width);
+                assert.equal(buttonBox.x, inputBox.x);
+                assert.ok(
+                    buttonBox.y + buttonBox.height <= (visibleHeight ?? height),
+                );
+                await send.click({ trial: true });
+            }
             const writing = {
                 ...games.mini,
                 id: 12,

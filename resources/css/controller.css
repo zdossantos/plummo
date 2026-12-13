@@ -1,0 +1,327 @@
+/* The phone has its own backdrop. Keep the TV stage and admin shell untouched. */
+.viewport-shell.mobile-controller {
+    background: radial-gradient(
+        ellipse at 50% 30%,
+        #614587,
+        #34214f 62%,
+        #241634
+    );
+    &::before {
+        background: radial-gradient(circle, #f3def634 1px, transparent 1.5px)
+            center / 18px 18px;
+        mask-image: linear-gradient(
+            110deg,
+            black,
+            transparent 40%,
+            transparent 65%,
+            black
+        );
+    }
+    &::after {
+        display: none;
+    }
+    .setup-heading > h2::before {
+        display: none;
+    }
+    .setup-heading > h2 {
+        padding-inline: 0;
+        color: var(--primary);
+    }
+    .game-phase-bar > p:first-child {
+        color: var(--paper);
+        font:
+            600 clamp(16px, 4.6vw, 21px)/1.1 Fredoka,
+            sans-serif;
+        overflow-wrap: anywhere;
+    }
+    .game-phase-bar .game-timer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        width: auto;
+        min-width: 65px;
+        padding: 0 9px;
+        border-radius: 24px;
+        background: var(--primary);
+        color: var(--ink);
+        &.urgent {
+            background: #ffa592;
+        }
+    }
+    .game-question h1.text-summary,
+    .mini-play .mini-question {
+        text-align: center;
+    }
+    .controller-answers .game-choice {
+        border-radius: 22px;
+        box-shadow:
+            0 5px 0 var(--edge),
+            inset 0 4px #ffffff52;
+    }
+    .controller-answers .game-choice:active {
+        box-shadow: 0 1px 0 var(--edge);
+    }
+    .controller-answers .game-choice .choice-face {
+        gap: 6px;
+    }
+    .controller-answers .game-choice .choice-letter {
+        box-shadow: 0 2px var(--ink);
+    }
+    .phone-bonus-footer {
+        gap: 6px;
+    }
+    .phone-game-plummo {
+        order: -1;
+        margin-left: 0;
+        flex: none;
+    }
+    .controller-score {
+        display: flex;
+        justify-content: space-between;
+        flex: 1;
+        min-width: 0;
+    }
+    .controller-score strong {
+        flex: none;
+        color: var(--primary);
+        margin-left: 8px;
+        font-variant-numeric: tabular-nums;
+    }
+    .game-panel:has(#player-name) .spotlight {
+        height: clamp(70px, 19vh, 190px);
+    }
+    &:is([data-compact], [data-keyboard])
+        .game-panel:has(#player-name)
+        .spotlight {
+        display: none;
+    }
+    .phone-scene :is(#player-name, #mini-text, #drawing-guess):focus {
+        outline: 3px solid #aa83ec;
+        outline-offset: 1px;
+    }
+}
+@media (max-width: 599px) {
+    .mobile-controller.controller-active
+        .controller-dock:has(.controller-inventory) {
+        position: relative;
+        &::before {
+            content: '';
+            position: absolute;
+            inset: -5px -7px;
+            z-index: -1;
+            background: #1b102dcc;
+            border: 1px solid #e6d6ff40;
+            border-radius: 20px;
+        }
+        :is(
+            .command-trigger,
+            [data-game-rules],
+            .message-shortcut,
+            .bonus-info
+        ) {
+            color: var(--paper);
+            background: #493564;
+            box-shadow: none;
+            border: 1px solid #eadbff42;
+        }
+        .command-trigger {
+            background: #68489a;
+        }
+    }
+}
+/* A bound sketchpad with a reserved line for the previous attempt. */
+.mobile-controller .guess-sheet {
+    width: min(100%, 440px);
+    margin: auto;
+    .spotlight {
+        display: block;
+        height: clamp(60px, calc(46vh - 185px), 200px);
+        margin-bottom: 6px;
+    }
+}
+.guess-paper {
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    border: 3px solid var(--edge);
+    border-radius: 24px;
+    box-shadow:
+        0 4px #caa9ef,
+        0 8px var(--edge);
+    padding: 20px 14px 8px;
+    margin: 10px 0;
+    &::before {
+        content: '';
+        position: absolute;
+        top: -11px;
+        left: 10%;
+        width: 80%;
+        height: 20px;
+        background: radial-gradient(
+                ellipse 4px 10px,
+                #a98bea 55%,
+                var(--ink) 65% 95%,
+                transparent 100%
+            )
+            left / 12.5% 100%;
+    }
+    h1,
+    .guess-won {
+        font:
+            600 clamp(24px, 6.8vw, 32px)/1.1 Fredoka,
+            sans-serif;
+        text-align: center;
+    }
+    .guessing-progress {
+        justify-content: center;
+        text-align: center;
+        min-height: 42px;
+        font-size: 14px;
+        line-height: 1.2;
+        font-weight: 600;
+        > span:first-child {
+            max-width: 100%;
+        }
+    }
+    form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+    #drawing-guess,
+    button[type='submit'] {
+        width: 100%;
+        height: clamp(46px, 6.5vh, 58px);
+        border: 2px solid var(--ink);
+        border-radius: 15px;
+    }
+    #drawing-guess {
+        background: white;
+        color: var(--ink);
+        padding: 0 14px;
+        box-shadow: inset 0 3px #24163418;
+    }
+    button[type='submit'] {
+        font-size: 19px;
+        background: var(--primary);
+        color: var(--ink);
+        box-shadow: 0 4px var(--ink);
+    }
+    button[type='submit']:disabled {
+        opacity: 1;
+        background: #e6dcf3;
+        color: #605075;
+        box-shadow: 0 3px #695584;
+        border-color: #695584;
+    }
+}
+.mobile-controller .guess-feedback {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 56px;
+    font-size: 14px;
+    line-height: 1.2;
+    font-weight: 600;
+    strong {
+        color: #963d27;
+    }
+    button {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        border: 0;
+        box-shadow: none;
+        margin: 0;
+        padding-inline: 4px;
+        background: transparent;
+        color: #63399c;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+.mobile-controller[data-keyboard] .guess-sheet .spotlight {
+    display: none;
+}
+.mobile-controller[data-compact] .guess-sheet {
+    margin: 0 auto;
+    .spotlight,
+    h1,
+    .guess-paper::before {
+        display: none;
+    }
+    .guess-paper {
+        padding: 4px 12px;
+        margin: 0 0 8px;
+    }
+    .guessing-progress {
+        min-height: 32px;
+    }
+    form {
+        gap: 7px;
+    }
+    #drawing-guess,
+    button[type='submit'] {
+        height: 44px;
+    }
+    .guess-feedback {
+        min-height: 44px;
+    }
+}
+
+@media (min-height: 561px) and (max-height: 615px) {
+    .mobile-controller .game-panel:has(> .ready-state) {
+        > .spotlight {
+            display: block;
+            height: 62px;
+        }
+        > .phone-plummo {
+            display: none;
+        }
+    }
+}
+.mobile-controller .mini-play:has(#mini-text[type='text']) {
+    .mini-question {
+        color: var(--primary);
+        font-size: clamp(20px, 5vw, 25px);
+    }
+    .connection-rule strong {
+        color: var(--mint);
+    }
+    .mini-writing {
+        background: var(--paper);
+        border: 2px solid var(--ink);
+        border-radius: 20px;
+        color: var(--ink);
+        padding: 9px 10px 6px;
+        box-shadow: 0 4px var(--ink);
+    }
+    input {
+        background: white;
+        color: var(--ink);
+    }
+    button[type='submit']:disabled {
+        opacity: 1;
+        background: #e6dcf3;
+        color: #605075;
+    }
+    button[type='button'] {
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+        text-decoration: underline;
+    }
+    .spotlight {
+        display: block;
+        flex: 1;
+        min-height: 0;
+        max-height: 200px;
+        margin-block: auto;
+    }
+}
+.mobile-controller:is([data-keyboard], [data-compact]) .mini-play .spotlight {
+    display: none;
+}

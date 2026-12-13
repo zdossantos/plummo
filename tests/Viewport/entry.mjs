@@ -20,7 +20,9 @@ window.mountLayout = (game, phone = true) => {
                 h(
                     ViewportShell,
                     {
-                        class: phone ? 'controller-active' : 'display-screen',
+                        class: phone
+                            ? 'mobile-controller controller-active'
+                            : 'display-screen',
                         displayOnly: !phone,
                     },
                     {
@@ -195,7 +197,7 @@ window.mountPreparation = (type, chief = true, failed = false) => {
             return () =>
                 h(
                     ViewportShell,
-                    {},
+                    { class: 'mobile-controller' },
                     {
                         default: () =>
                             h('div', { class: 'phone-scene' }, [
