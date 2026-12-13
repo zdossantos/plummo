@@ -64,8 +64,7 @@ let disposed = false,
     last = 0,
     start = 0,
     frame = 0;
-let turning = false,
-    gameSet = 1;
+let until = 0;
 let timer: ReturnType<typeof setTimeout>;
 function clear() {
     clearTimeout(timer);
@@ -74,7 +73,7 @@ function clear() {
 function paint(now: number) {
     if (!scene || disposed || visible.value !== 'visible') return;
     try {
-        turning = scene.draw(
+        scene.draw(
             action.value,
             reduced.value === 'reduce' ? 0 : now / 1000,
             reduced.value === 'reduce' ? 2 : (now - start) / 1000,
@@ -84,9 +83,6 @@ function paint(now: number) {
             countdown.value,
             sound?.media.value?.currentTime ?? 0,
             stageFocus(props.game),
-            props.game?.type === 'drawing'
-                ? props.game.round.canvas.at(-1)
-                : undefined,
         );
     } catch {
         fail();
@@ -102,9 +98,13 @@ function resize() {
 }
 function animate(now: number) {
     if (
-        !turning &&
-        sceneMode.value === 'quiet' &&
-        !['blind_test', 'duel', 'drawing', 'tribunal'].includes(set.value ?? '')
+        now > until &&
+        !action.value &&
+        !(
+            set.value === 'blind_test' &&
+            sound?.media.value &&
+            !sound.media.value.paused
+        )
     )
         return;
     const delta = now - last;
@@ -125,24 +125,60 @@ function animate(now: number) {
 function section() {
     const party = props.room.party;
     if (sceneMode.value === 'podium' || party?.phase === 'break') return 2;
-    if (party && party.mode !== 'free') return party.step % 2 ? 3 : 1;
-    return props.game || party ? gameSet : 0;
+    switch (set.value) {
+        case 'drawing':
+        case 'chain':
+        case 'blind_test':
+        case 'connection':
+            return 3;
+        case 'bluff':
+        case 'impostor':
+        case 'confession':
+            return 2;
+        default:
+            return props.game || party ? 1 : 0;
+    }
+}
+function wake(duration = 900) {
+    if (!live.value || reduced.value === 'reduce') return;
+    cancelAnimationFrame(frame);
+    if (
+        sceneMode.value === 'quiet' &&
+        !action.value &&
+        set.value !== 'duel' &&
+        set.value !== 'blind_test'
+    )
+        return;
+    const now = performance.now();
+    until = now + duration;
+    if (last < now - 100) last = now;
+    frame = requestAnimationFrame(animate);
 }
 let active = 0;
-function resume(opening = false) {
+function resume() {
     if (!scene || disposed) return;
     cancelAnimationFrame(frame);
     clear();
     active = section();
-    const reveal =
-        opening && !active && live.value && reduced.value !== 'reduce';
-    scene.change(active, reveal ? performance.now() / 1000 : 0, reveal);
-    last = performance.now();
+    scene.change(active);
+    observePanels();
     resize();
-    if (live.value && reduced.value !== 'reduce')
-        frame = requestAnimationFrame(animate);
+    wake();
+}
+const panels = new ResizeObserver(() => {
+    if (!scene) return;
+    scene.layout(sceneMode.value, null);
+    paint(performance.now());
+});
+function observePanels() {
+    panels.disconnect();
+    canvas.value
+        ?.closest('.display-screen')
+        ?.querySelectorAll('.drawing-scene .drawing-surface, .tribunal-lectern')
+        .forEach((el) => panels.observe(el));
 }
 function stop() {
+    panels.disconnect();
     disposed = true;
     cancelAnimationFrame(frame);
     clear();
@@ -171,18 +207,20 @@ onMounted(async () => {
         scene = createScene(canvas.value, context);
         emit('ready');
         await nextTick();
-        resume(true);
+        resume();
     } catch {
         fail();
     }
 });
 useResizeObserver(canvas, resize);
-watch(countdown, () => {
-    if (reduced.value === 'reduce' && live.value) paint(performance.now());
-});
 watch([live, reduced], () => resume());
 watch(
-    () => ({ room: props.room, game: props.game, live: live.value }),
+    () => ({
+        room: props.room,
+        game: props.game,
+        live: live.value,
+        clock: countdown.value,
+    }),
     (next, old) => {
         if (!scene) return;
         const previous = action.value;
@@ -197,57 +235,51 @@ watch(
         )
             clear();
         const signal = next.live && old.live ? cue(old, next) : null;
-        if (next.game && old.game && next.game.id !== old.game.id)
-            gameSet = gameSet === 1 ? 3 : 1;
         const target = section();
         const switchSet = target !== active;
         if (switchSet) {
             active = target;
-            scene.change(
-                target,
-                next.live && old.live && reduced.value !== 'reduce'
-                    ? performance.now() / 1000
-                    : 0,
-            );
+            scene.change(target);
         }
         if (signal) {
             clear();
             start = performance.now();
             action.value = signal;
-            timer = setTimeout(
-                () => {
-                    clear();
-                    paint(performance.now());
-                },
-                signal === 'podium' ? 3800 : 2000,
-            );
+            timer = setTimeout(() => {
+                clear();
+                paint(performance.now());
+            }, 2000);
         }
         const propChanged =
             next.game?.type !== old.game?.type ||
             next.game?.phase !== old.game?.phase ||
             next.room.party?.duel?.stage !== old.room.party?.duel?.stage;
         if (
-            (propChanged ||
-                switchSet ||
-                (mode(old) === 'quiet' && mode(next) !== 'quiet')) &&
-            live.value &&
-            reduced.value !== 'reduce'
-        ) {
-            cancelAnimationFrame(frame);
-            last = performance.now();
-            frame = requestAnimationFrame(animate);
-        }
+            propChanged ||
+            switchSet ||
+            next.game?.round.number !== old.game?.round.number ||
+            (next.game?.type === 'drawing' &&
+                old.game?.type === 'drawing' &&
+                next.game.round.revision !== old.game.round.revision)
+        )
+            observePanels();
+        if (signal || propChanged || switchSet) wake();
         if (
             propChanged ||
             switchSet ||
             signal ||
             mode(next) !== mode(old) ||
-            next.room.players !== old.room.players ||
-            next.game?.scores !== old.game?.scores
+            stageFocus(next.game) !== stageFocus(old.game) ||
+            (set.value !== 'drawing' &&
+                (next.room.players !== old.room.players ||
+                    next.game?.scores !== old.game?.scores))
         ) {
             scene.layout(mode(next), signal);
             paint(performance.now());
-        } else if (previous !== action.value) paint(performance.now());
+        } else if (previous !== action.value || next.clock !== old.clock) {
+            paint(performance.now());
+            if (set.value === 'quiz') wake(420);
+        }
     },
     { flush: 'post' },
 );

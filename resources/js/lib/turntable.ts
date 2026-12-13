@@ -1,12 +1,6 @@
-import {
-    footlights,
-    auditorium,
-    instruments,
-    type InstrumentState,
-} from './studioSet';
+import { footlights, instruments, type InstrumentState } from './studioSet';
 import * as T from 'three';
 
-export const turnSeconds = 1.75;
 const lobbyHeight = 0.153;
 const quarter = Math.PI / 2;
 const gold = '#ffcb65',
@@ -56,8 +50,8 @@ const crescent = new T.Shape()
     .bezierCurveTo(-0.25, -0.64, 0.55, 0.49, -0.43, 0.93)
     .getPoints(12);
 
-// Bake the static paper cuts into one indexed mesh per quarter. Distances
-// are in stage units, with the spindle at (0,0,0) and the audience at +Z.
+// Bake the static paper cuts into one indexed mesh per backdrop. Distances
+// are in stage units, with the camera at +Z.
 function scenery(index: number) {
     const [night, dawn, far, near, accent, floor] = palettes[index];
     const base = index === 0 ? lobbyHeight : 0;
@@ -349,7 +343,7 @@ function scenery(index: number) {
         cut(circle, 1.355 * s, 1.45, 1.412, 0.048, 0.048, ivory);
     function geometry() {
         const geometry = new T.BufferGeometry();
-        geometry.setIndex(indices.splice(0));
+        geometry.setIndex(indices);
         for (const [name, data, size] of [
             ['position', xyz, 3],
             ['color', rgb, 3],
@@ -357,11 +351,11 @@ function scenery(index: number) {
         ] as const)
             geometry.setAttribute(
                 name,
-                new T.Float32BufferAttribute(data.splice(0), size),
+                new T.Float32BufferAttribute(data, size),
             );
         return geometry;
     }
-    const set = geometry();
+
     // Hanging paper mobiles cast a silhouette against the sky.
     for (const [x, y, z, size] of [
         [0.62, 0.802, 1.37, 0.142],
@@ -382,61 +376,39 @@ function scenery(index: number) {
             0.044,
         );
     }
-    return { set, mobiles: geometry().translate(0, -1.445, -1.39) };
+    return geometry();
 }
 
 export function turntable(grain: T.Texture, shadow: T.Material) {
     const world = new T.Scene(),
         camera = new T.PerspectiveCamera(30, 1, 0.05, 30);
-    const wheel = new T.Group();
-    world.add(wheel, camera);
+    world.add(camera);
+    camera.position.set(0, 1.08, 4);
+    camera.lookAt(0, 0.39, 1.6);
+    const key = new T.DirectionalLight('#fff1cf', 2.2);
+    key.position.set(-4, 7, 3);
+    world.add(key, new T.HemisphereLight('#ffeace', '#ba6993', 1.55));
     const lights = footlights(camera, grain);
-    const studio = auditorium(world, grain);
+    const rig = instruments(world, grain, shadow);
     const material = new T.MeshBasicMaterial({
         map: grain,
         vertexColors: true,
         side: T.DoubleSide,
     });
-    const mobiles: T.Mesh[] = [];
+
     const sets = palettes.map((_, i) => {
-        const parts = scenery(i);
-        const set = new T.Mesh(parts.set, material);
-        const mobile = new T.Mesh(parts.mobiles, material);
-        mobile.position.set(0, 1.445, 1.39);
-        set.add(mobile);
-        mobiles.push(mobile);
-        set.rotation.y = i * quarter;
-        wheel.add(set);
+        const set = new T.Mesh(scenery(i), material);
+        set.visible = i === 0;
+        world.add(set);
         return set;
     });
-    // Only the two game quarters need equipment. Keep the last setup mounted
-    // while the following one enters, then hide it on subsequent rotations.
-    const rigs = new Map<number, ReturnType<typeof instruments>>();
-    let departing = 0;
-    const spindle = new T.Mesh(
-        new T.CylinderGeometry(0.032, 0.032, 0.25, 16),
-        new T.MeshBasicMaterial({ color: gold }),
-    );
-    spindle.position.y = 1.645;
-    const knob = new T.Mesh(
-        new T.OctahedronGeometry(0.105),
-        new T.MeshBasicMaterial({ color: ivory }),
-    );
-    knob.position.y = 1.82;
-    wheel.add(spindle, knob);
     let current = 0;
-    let from = 0,
-        to = 0,
-        start = 0;
     return {
         layout: lights.layout,
-        change(index: number, now: number, opening = false) {
-            departing = current;
+        change(index: number) {
+            sets[current].visible = false;
             current = index;
-            from = opening ? quarter : wheel.rotation.y;
-            const delta = -index * quarter - from;
-            to = from + Math.atan2(Math.sin(delta), Math.cos(delta));
-            start = Math.abs(to - from) > 0.001 ? now : 0;
+            sets[current].visible = true;
         },
         // Intersect the resting camera ray through the SVG feet with the deck.
         mount(
@@ -469,79 +441,32 @@ export function turntable(grain: T.Texture, shadow: T.Material) {
             renderer: T.WebGLRenderer,
             aspect: number,
             t: number,
-            split: boolean,
-            invitation: boolean,
-            focus: number,
-            zoom: number,
-            orbit: number,
             state: InstrumentState,
             winner: number | undefined,
             elapsed: number,
             celebrating: boolean,
         ) {
-            const u =
-                !start || !t
-                    ? 1
-                    : T.MathUtils.clamp((t - start) / turnSeconds, 0, 1);
-            if (u === 1) start = 0;
-            const swing = Math.sin(u * Math.PI) ** 2;
-            wheel.rotation.y = T.MathUtils.lerp(from, to, u * u * (3 - 2 * u));
-            // Leave room for the live question or invitation during the wide shot.
-            const side = split ? 1 - T.MathUtils.smoothstep(u, 0.57, 1) : 0;
-            studio.draw(t, swing);
-            if (
-                (current === 1 || current === 3) &&
-                state.set &&
-                !rigs.has(current)
-            )
-                rigs.set(current, instruments(sets[current], grain, shadow));
-            for (const [index, rig] of rigs) {
-                if (index === current) rig.draw(state, aspect, t, zoom);
-                else if (index !== departing || u === 1) rig.hide();
+            if (camera.aspect !== aspect) {
+                camera.aspect = aspect;
+                camera.updateProjectionMatrix();
             }
-            camera.fov = 30 + 13 * swing + 10 * side - zoom * 3;
-            const offset =
-                focus * zoom * 0.1 +
-                0.324 * side -
-                (invitation ? 0.115 * swing : 0);
-            camera.setViewOffset(aspect, 1, aspect * offset, 0, aspect, 1);
-            const drift = Math.sin(t * 0.51) * 0.105 * (1 - swing);
-            camera.position.set(
-                drift + 0.46 * swing + orbit * 0.46,
-                1.08 + 3.42 * swing - orbit * 0.22,
-                4 + 2.64 * swing,
+            rig.draw(state, aspect, t);
+            lights.draw(
+                t,
+                state.set,
+                state.reveal,
+                state.seconds,
+                state.focus,
+                winner,
+                elapsed,
+                celebrating,
             );
-            camera.lookAt(0, 0.39 + 0.11 * swing, 1.6 - 1.55 * swing);
-            for (const set of sets)
-                set.visible = u < 1 || Math.cos(set.rotation.y + to) > 0.9;
-            for (const mobile of mobiles) {
-                mobile.rotation.x = 0.095 * Math.sin(t * 1.52) + swing * 0.22;
-            }
-            lights.front.visible = u === 1;
-            if (u === 1)
-                lights.draw(
-                    t,
-                    state.set,
-                    state.reveal,
-                    state.seconds,
-                    state.focus,
-                    winner,
-                    elapsed,
-                    celebrating,
-                );
             renderer.render(world, camera);
-            return u;
         },
         dispose() {
-            for (const rig of rigs.values()) rig.dispose();
+            rig.dispose();
             lights.dispose();
-            studio.dispose();
             sets.forEach((set) => set.geometry.dispose());
-            mobiles.forEach((m) => m.geometry.dispose());
-            spindle.geometry.dispose();
-            spindle.material.dispose();
-            knob.geometry.dispose();
-            knob.material.dispose();
             material.dispose();
         },
     };

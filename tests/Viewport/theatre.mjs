@@ -209,7 +209,65 @@ export async function theatre(page, css, js, cache, games) {
                         ),
                     );
                 }
+                if (game.type === 'drawing') {
+                    await update({
+                        ...game,
+                        me: null,
+                        bonuses: undefined,
+                        round: {
+                            ...game.round,
+                            canvas: [
+                                {
+                                    id: 1,
+                                    color: '#3455aa',
+                                    width: 20,
+                                    points: [
+                                        [0.1, 0.2],
+                                        [0.6, 0.7],
+                                    ],
+                                },
+                            ],
+                        },
+                    });
+                    await page
+                        .locator('.drawing-surface polyline[stroke="#3455aa"]')
+                        .waitFor();
+                }
+                if (game.type === 'tribunal') {
+                    assert.equal(
+                        await page.locator('.tribunal-lectern:visible').count(),
+                        2,
+                    );
+                    assert.equal(
+                        await page.locator('.tribunal-scenery:visible').count(),
+                        0,
+                    );
+                }
                 await capture(lang + '-' + game.type);
+                if (game.type === 'tribunal') {
+                    await update({
+                        ...game,
+                        me: null,
+                        bonuses: undefined,
+                        phase: 'reveal',
+                        round: {
+                            ...game.round,
+                            counts: [2, 0],
+                            votes: { 3: 0, 4: 0 },
+                        },
+                    });
+                    const avatars = page.locator(
+                        '.tribunal-character > svg:not(.tribunal-mic)',
+                    );
+                    assert.equal(await avatars.count(), 2);
+                    for (const avatar of await avatars.all()) {
+                        assert.ok(
+                            (await avatar.boundingBox())?.height > 40,
+                            'Advocates remain visible during verdict',
+                        );
+                    }
+                    await capture(lang + '-verdict');
+                }
             }
             assert.equal(
                 await page.locator('.game-play').count(),
@@ -310,12 +368,12 @@ export async function theatre(page, css, js, cache, games) {
                 phase: 'results',
                 scores,
             });
-            await turning.waitFor({ timeout: 800 });
+            await page.waitForTimeout(100);
+            assert.equal(await turning.count(), 0);
             if (process.env.VIEWPORT_SCREENSHOTS) {
                 await page.waitForTimeout(830);
                 await capture('fr-studio');
             }
-            await turning.waitFor({ state: 'detached' });
             const place = page.locator('.podium-slot-1');
             assert.equal(
                 await place.evaluate(
@@ -338,9 +396,9 @@ export async function theatre(page, css, js, cache, games) {
                 me: null,
                 bonuses: undefined,
             });
-            await turning.waitFor({ timeout: 800 });
+            await page.waitForTimeout(100);
+            assert.equal(await turning.count(), 0);
             assert.ok(await page.locator('.game-question').isVisible());
-            await turning.waitFor({ state: 'detached' });
             await update({
                 ...games.blind,
                 id: 21,
@@ -354,9 +412,9 @@ export async function theatre(page, css, js, cache, games) {
                 me: null,
                 bonuses: undefined,
             });
-            await turning.waitFor({ timeout: 800 });
+            await page.waitForTimeout(100);
+            assert.equal(await turning.count(), 0);
             await page.emulateMedia({ reducedMotion: 'reduce' });
-            await turning.waitFor({ state: 'detached' });
         }
         await page.evaluate(
             (r) =>

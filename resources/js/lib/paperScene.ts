@@ -1,6 +1,5 @@
-import type { Stroke } from '@/types/rooms';
 import * as T from 'three';
-import { turntable, turnSeconds } from './turntable';
+import { turntable } from './turntable';
 import type { Cue, Mode } from './theatre';
 
 // A turned music box, built bottom to top. Coordinates are fractions of
@@ -123,7 +122,7 @@ export function createScene(
     sun.position.set(-4, 6, 4);
     scene.add(sun, new T.HemisphereLight('#fff5cc', '#e1776d', 1.8));
 
-    // Fine paper fibres stay locked to the revolving surface.
+    // Fine paper fibres stay locked to the stage surface.
     const fibres = new Uint8Array(128 * 128 * 4);
     for (let i = 0; i < fibres.length; i += 4) {
         const grey = 216 + (((i * 2654435761) >>> 24) % 40);
@@ -253,7 +252,7 @@ export function createScene(
         height = 0,
         mode: Mode = 'forest';
     let burst = { x: 0, y: 0 };
-    let departing: Place[] = [];
+
     function release(items: Place[]) {
         for (const { body, shade, el } of items) {
             body.removeFromParent();
@@ -297,10 +296,7 @@ export function createScene(
             cue === 'leave'
                 ? old.find((p) => !elements.includes(p.el))
                 : undefined;
-        if (mode !== next && places.length) {
-            release(departing);
-            departing = places;
-        } else release(places);
+        release(places);
         places = [];
         mode = next;
         for (const el of elements) {
@@ -369,10 +365,6 @@ export function createScene(
         const target = changed ?? newcomers[0];
         if (target) burst = { x: target.x, y: target.y };
     }
-    const backdrop = canvas.parentElement!;
-    const split = matchMedia(
-        '(min-width:1200px) and (min-height:670px) and (min-aspect-ratio:3/2)',
-    );
     function draw(
         cue: Cue,
         t: number,
@@ -383,9 +375,7 @@ export function createScene(
         seconds: number,
         track: number,
         focus: number,
-        stroke?: Stroke,
     ) {
-        if (cue === 'podium' && t) elapsed -= turnSeconds;
         stars.count = 0;
         petals.count = 0;
         const podium = mode === 'podium';
@@ -521,29 +511,11 @@ export function createScene(
         petals.instanceMatrix.needsUpdate = true;
         if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
         stars.instanceMatrix.needsUpdate = true;
-        const play = mode === 'quiz' || mode === 'quiet';
-        const arrival = cue === 'enter' && t ? pulse : 0;
-        const sweep =
-            cue === 'podium' && t
-                ? Math.sin(Math.PI * T.MathUtils.clamp(elapsed / 2, 0, 1))
-                : 0;
-        const suspense =
-            (set === 'quiz' || set === 'blind_test') &&
-            !reveal &&
-            t &&
-            seconds <= 5
-                ? (6 - seconds) / 6
-                : 0;
         const winner = places.find((p) => p.rank === 1);
-        const u = stage.draw(
+        stage.draw(
             renderer,
             width / height,
             t,
-            play && split.matches,
-            !play && !podium,
-            burst.x / width,
-            arrival * 0.51 + suspense * 0.75 + sweep * 0.44,
-            sweep * 0.55,
             {
                 set:
                     width >= 1000 && height >= 600 && width / height >= 1.5
@@ -552,26 +524,17 @@ export function createScene(
                 seconds,
                 track,
                 focus,
-                stroke,
                 reveal,
             },
             winner ? winner.x / height : undefined,
             elapsed,
             cue === 'podium',
         );
-        const turning = u < 1;
-        if (!turning && departing.length) {
-            release(departing);
-            departing = [];
-        }
-        if (turning !== backdrop.hasAttribute('data-turning'))
-            backdrop.toggleAttribute('data-turning', turning);
-        if (turning) return true;
+        if (!petals.count && !stars.count) return;
         renderer.autoClear = false;
         renderer.clearDepth();
         renderer.render(scene, camera);
         renderer.autoClear = true;
-        return turning;
     }
     return {
         draw,
@@ -582,8 +545,8 @@ export function createScene(
             height = h;
             const scale = Math.min(
                 1,
-                (low ? 800 : 1440) / w,
-                (low ? 450 : 810) / h,
+                (low ? 800 : 1152) / w,
+                (low ? 450 : 648) / h,
             );
             renderer.setSize(
                 Math.round(w * scale),
@@ -600,7 +563,7 @@ export function createScene(
         },
         dispose() {
             release(places);
-            release(departing);
+
             stage.dispose();
             petals.dispose();
             petals.geometry.dispose();
