@@ -33,7 +33,9 @@ export function suspenseBeat(game: GameState | null, now: number) {
     if (
         !game ||
         game.type === 'blind_test' ||
-        !['answer', 'voting'].includes(game.phase)
+        game.bonuses?.clock?.frozenValue != null ||
+        game.bonuses?.effects?.some((e) => e.kind === 'watch') ||
+        !['answer', 'voting', 'writing', 'drawing'].includes(game.phase)
     )
         return 0;
     const remaining = Math.ceil(game.deadline - now);

@@ -4,8 +4,10 @@ export function useRoom(code, initial) {
         game = ref(initial.game),
         connected = ref(true);
     const seconds = ref(30);
+    const serverNow = ref(100);
     window.countdown = (remaining) => {
         seconds.value = remaining;
+        if (game.value) serverNow.value = game.value.deadline - remaining;
     };
     window.snapshot = (r, g = null, c = true) => {
         room.value = r;
@@ -17,7 +19,7 @@ export function useRoom(code, initial) {
         game,
         connected,
         seconds,
-        serverNow: ref(100),
+        serverNow,
         closed: ref(false),
         error: ref(null),
     };

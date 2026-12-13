@@ -167,7 +167,7 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
             await import('../../resources/js/lib/soundscape');
         const sound = new Soundscape();
         await Promise.all([sound.start(), sound.start()]);
-        expect(loads).toHaveLength(41);
+        expect(loads).toHaveLength(42);
         expect(starts).toBe(1);
         expect(source.loop).toBe(true);
         sound.setVolume(0, false);
@@ -180,7 +180,8 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
         const pending = cancelled.start();
         cancelled.close();
         await pending;
-        expect(loads).toHaveLength(41);
+        expect(loads).toHaveLength(42);
+        expect(loads).toContain('/audio/sfx/studio.mp3');
         expect(loads[0]).toBe('/audio/plummo-ambiance.mp3');
         expect([...signals].every((signal) => signal?.aborted)).toBe(true);
     } finally {
@@ -251,6 +252,8 @@ test('plays decoded local samples once, reuses the cache and respects mute, late
     let resolveLoad: (() => void) | undefined;
     let defer = false;
     const outputs: unknown[] = [];
+    const clips: number[][] = [];
+    let stops = 0;
     const gains: number[] = [];
     let context: FakeContext;
     class FakeContext {
@@ -277,12 +280,16 @@ test('plays decoded local samples once, reuses the cache and respects mute, late
             return {
                 buffer: null,
                 connect(output: unknown) {
-                    expect(output).toBe(outputs[1]);
+                    expect([outputs[1], outputs[2]]).toContain(output);
                 },
-                start() {
+                start(...args: number[]) {
                     starts++;
+                    if (args.length) clips.push(args);
                 },
                 disconnect() {},
+                stop() {
+                    stops++;
+                },
                 onended: undefined,
             };
         }
@@ -331,11 +338,31 @@ test('plays decoded local samples once, reuses the cache and respects mute, late
         resolveLoad?.();
         await late;
         expect(starts).toBe(2);
+        const stale = sound.event('round');
+        context!.currentTime += 0.2;
+        resolveLoad?.();
+        await stale;
+        expect(clips).toHaveLength(0);
+        await sound.event('pencil');
+        await sound.event('erase');
+        expect(clips).toHaveLength(1);
+        expect(clips[0][1]).toBeGreaterThan(0);
+        expect(clips[0][2]).toBeLessThan(0.5);
+        const beforeQuiet = stops;
+        sound.setVolume(0.6, false, true);
+        expect(stops).toBeGreaterThan(beforeQuiet);
+        expect(gains.slice(-3)).toEqual([0, 0, 0]);
+        await sound.event('panels');
+        expect(clips).toHaveLength(1);
+        sound.setVolume(0.6, true);
+        expect(gains.at(-2)).toBeCloseTo(0.6 * 0.105);
+        await sound.event('gavel');
+        expect(clips).toHaveLength(2);
         const closing = sound.prank('shield');
         sound.close();
         resolveLoad?.();
         await closing;
-        expect(starts).toBe(2);
+        expect(starts).toBe(4);
     } finally {
         globalThis.AudioContext = originalContext;
         globalThis.fetch = originalFetch;

@@ -48,3 +48,11 @@ test('ties enter together and the best rank enters last', () => {
     expect([1, 1, 3].map(podiumDelay)).toEqual([640, 640, 0]);
     expect([1, 2, 3, 4].map(podiumDelay)).toEqual([640, 320, 0, 0]);
 });
+
+test('a hidden or frozen clock never gives away the countdown', () => {
+    for (const bonuses of [
+        { effects: [{ kind: 'watch' }] },
+        { clock: { frozenValue: 13 } },
+    ])
+        expect(suspenseBeat({ ...quiz, bonuses } as GameState, 40)).toBe(0);
+});

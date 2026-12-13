@@ -229,6 +229,7 @@ const inviting = computed(
             <ScreenSound
                 v-model:enabled="soundEnabled"
                 v-model:volume="soundVolume"
+                :closing="!!outgoing"
                 :theatre="theatre"
                 :room="liveRoom"
                 :game="liveGame"
