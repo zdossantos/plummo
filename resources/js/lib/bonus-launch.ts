@@ -5,6 +5,7 @@ import type { BonusItem, GameState } from '@/types/rooms';
 export type BonusLaunchEvent = BonusItem & {
     at: number;
     actorId: number;
+    targetId?: number;
     reaction?: boolean;
     deflected?: boolean;
 };

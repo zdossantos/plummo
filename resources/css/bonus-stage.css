@@ -12,6 +12,17 @@
     inset: 0;
     animation: vfx-scene 2800ms both;
 }
+/* Two launches share the screen even if WebGL is unavailable. */
+.bonus-stage:has(+ .bonus-stage) {
+    --lane: -20vw;
+}
+.bonus-stage + .bonus-stage {
+    --lane: 20vw;
+}
+.bonus-stage:is(:has(+ .bonus-stage), .bonus-stage + .bonus-stage) {
+    translate: var(--lane) 0;
+    scale: 0.6;
+}
 .bonus-stage-reduced {
     display: none;
 }
@@ -169,8 +180,8 @@
     position: absolute;
     left: 50%;
     top: 55%;
-    width: 250px;
-    aspect-ratio: 1;
+    width: min(32vw, 430px);
+    aspect-ratio: 3;
     translate: -50% -50%;
     color: #35236b;
     rotate: -14deg;
@@ -733,5 +744,257 @@
     .bonus-stage-reduced .bonus-icon {
         width: 100%;
         height: auto;
+    }
+}
+
+.vfx-hidden-artist {
+    position: absolute;
+    left: 50%;
+    top: 76%;
+    translate: -50% -50%;
+    padding: 0.3em 0.85em;
+    border-radius: 0.5em;
+    background: #21182f;
+    color: #ffe888;
+    font: bold min(4vw, 48px) sans-serif;
+    white-space: nowrap;
+    animation: vfx-unmask 1540ms both;
+}
+.vfx-incognito .vfx-disguise {
+    animation: vfx-unmask 1540ms both;
+}
+@keyframes vfx-unmask {
+    0%,
+    55% {
+        opacity: 0;
+        transform: translateY(-25%);
+    }
+    100% {
+        opacity: 1;
+        transform: none;
+    }
+}
+.bonus-stage-paint .vfx-splat {
+    left: 42%;
+}
+.bonus-stage-paint .vfx-splat-secondary {
+    left: 61%;
+    fill: #62dbbbe6;
+    rotate: 135deg;
+}
+.vfx-rival-wave {
+    animation-delay: 1120ms;
+    top: 51%;
+}
+.vfx-prize {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    translate: -50% -50%;
+    width: 4.7vmin;
+    aspect-ratio: 1;
+    background: var(--shade);
+    clip-path: polygon(
+        50% 0,
+        64% 33%,
+        100% 39%,
+        73% 63%,
+        79% 100%,
+        50% 82%,
+        21% 100%,
+        27% 63%,
+        0 39%,
+        36% 33%
+    );
+    animation: vfx-prize 1170ms calc(1120ms + var(--lag))
+        cubic-bezier(0.15, 0.83, 0.43, 1) both;
+}
+[data-scene='pull'] .vfx-prize {
+    animation: vfx-prize 900ms calc(130ms + var(--lag)) reverse both;
+}
+[data-scene='shower'] .vfx-prize {
+    clip-path: none;
+    border: solid 0.65vmin #ffba36;
+    background: #ffe888;
+    border-radius: 50%;
+    box-shadow: 0 0.45vmin #ba6322;
+}
+@keyframes vfx-prize {
+    0% {
+        transform: rotate(var(--angle)) scale(0.25);
+    }
+    48% {
+        opacity: 1;
+        transform: rotate(var(--angle)) translateY(calc(var(--reach) * 0.78))
+            rotate(145deg);
+    }
+    100% {
+        opacity: 0;
+        transform: rotate(var(--angle)) translateY(var(--reach)) rotate(315deg)
+            scale(0.5);
+    }
+}
+.vfx-rival-pop,
+.vfx-rival-shower {
+    animation-name: vfx-pop;
+}
+.vfx-rival-pull {
+    animation-name: vfx-pull;
+}
+.vfx-rival-flip {
+    animation-name: vfx-flip;
+}
+.vfx-rival-rebound {
+    animation-name: vfx-rebound;
+}
+.vfx-rival-rise {
+    animation-name: vfx-rise;
+}
+.vfx-rival-unfold {
+    animation-name: vfx-unfold;
+}
+.vfx-rival-seal {
+    animation-name: vfx-seal;
+}
+.vfx-rival-split {
+    animation-name: vfx-split;
+}
+@keyframes vfx-pop {
+    0% {
+        transform: scale(0.1);
+    }
+    18%,
+    73% {
+        transform: none;
+    }
+    26%,
+    35% {
+        transform: rotate(-7deg);
+    }
+    30%,
+    38% {
+        transform: rotate(7deg);
+    }
+    40% {
+        transform: scale(1.17, 0.77);
+    }
+    49% {
+        transform: scale(1.29);
+    }
+    100% {
+        transform: scale(0.1) rotate(-35deg);
+    }
+}
+@keyframes vfx-pull {
+    0% {
+        transform: scale(0.1) rotate(32deg);
+    }
+    24% {
+        transform: scale(1.18) rotate(-12deg);
+    }
+    40% {
+        transform: scale(0.88);
+    }
+    52%,
+    74% {
+        transform: scale(1.13) rotate(8deg);
+    }
+    100% {
+        transform: translateX(-80vw) rotate(-50deg);
+    }
+}
+@keyframes vfx-flip {
+    0% {
+        transform: perspective(900px) rotateY(-540deg) translateY(-45vh)
+            scale(0.24);
+    }
+    40%,
+    76% {
+        transform: none;
+    }
+    100% {
+        transform: perspective(900px) rotateY(180deg) translateY(80vh);
+    }
+}
+@keyframes vfx-rebound {
+    0% {
+        transform: translateX(-76vw) rotate(-120deg);
+    }
+    27% {
+        transform: translateX(15vw) rotate(28deg);
+    }
+    40%,
+    75% {
+        transform: none;
+    }
+    100% {
+        transform: translateX(-76vw) rotate(-180deg);
+    }
+}
+@keyframes vfx-rise {
+    0% {
+        transform: translateY(78vh);
+    }
+    40% {
+        transform: translateY(-8vh) scale(1.2);
+    }
+    56%,
+    75% {
+        transform: none;
+    }
+    100% {
+        transform: translateY(-90vh);
+    }
+}
+@keyframes vfx-unfold {
+    0% {
+        transform: scale(0.1);
+    }
+    25% {
+        transform: scale(0.36, 0.9);
+    }
+    40% {
+        transform: scale(1.25, 1.1);
+    }
+    55%,
+    76% {
+        transform: none;
+    }
+    100% {
+        transform: scale(0.14);
+    }
+}
+@keyframes vfx-seal {
+    0% {
+        transform: translateY(-78vh) rotate(-24deg);
+    }
+    28% {
+        transform: translateY(-18vh) rotate(13deg);
+    }
+    40% {
+        transform: translateY(4vh) scale(1.12, 0.87);
+    }
+    52%,
+    77% {
+        transform: none;
+    }
+    100% {
+        transform: translateY(-78vh);
+    }
+}
+@keyframes vfx-split {
+    0% {
+        transform: scale(0.2) rotate(-24deg);
+    }
+    35% {
+        transform: scale(0.86);
+    }
+    42%,
+    76% {
+        transform: none;
+        filter: drop-shadow(18vw 0 #62dbbb88) drop-shadow(-18vw 0 #aa83ec88);
+    }
+    100% {
+        transform: scale(0.1);
     }
 }

@@ -35,7 +35,7 @@ function launch(event: BonusLaunchEvent, start: number, grain: T.Texture) {
     const stamp = new T.Object3D();
     const colors =
         family === 'paint'
-            ? [0xff4479, 0xffaed5]
+            ? [0xff4479, 0x46d5be]
             : family === 'shield'
               ? [0xffad48, 0xb85234, 0xffea9f]
               : [0xffd25c, 0xff6694, 0xfff0b4, 0x68e4d7, 0xc291ff];

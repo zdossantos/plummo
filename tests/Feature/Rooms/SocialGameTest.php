@@ -44,7 +44,7 @@ function socialRoom(string $type = 'social', int $size = 3): array
 
 it('keeps social votes secret, distinguishes namesakes and credits correct predictions once', function () {
     [$room, $ids, $game, $vote] = socialRoom();
-    expect($game['round']['candidates'])->toBe($ids)->and($game['bonuses']['enabled'])->toBeTrue();
+    expect($game['round']['candidates'])->toBe($ids)->and($game['bonuses']['enabled'])->toBeFalse();
     $vote(0, 3)->assertUnprocessable();
     $vote(0, 0)->assertOk()->assertJsonPath('game.round.totals', []);
     $vote(0, 1)->assertConflict();
@@ -74,10 +74,10 @@ it('keeps the original ballot positions and cancels votes for a withdrawn player
     expect((int) $room->players()->sum('score'))->toBe(130);
 });
 
-it('assigns the vote bonus pool only in voting', function (string $type) {
+it('recognizes legacy vote objects in voting only', function (string $type) {
     $catalog = app(BonusCatalog::class);
     expect($catalog->phase($type))->toBe('voting')
-        ->and($catalog->kinds($type))->toContain('shield', 'dice', 'curtain', 'bolt', 'boomerang')
+        ->and($catalog->legacyKinds($type))->toContain('shield', 'dice', 'curtain', 'bolt', 'boomerang')
         ->not->toContain('stamp', 'singer', 'advert');
 })->with(['social', 'affinity', 'impostor']);
 

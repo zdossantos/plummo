@@ -1,5 +1,30 @@
 import type { PartyMemories } from '@/types/memories';
 export type BonusKind =
+    | 'bomb'
+    | 'poison'
+    | 'confiscate'
+    | 'magnet'
+    | 'jackpot'
+    | 'wager'
+    | 'vampire'
+    | 'karma'
+    | 'shell'
+    | 'pickpocket'
+    | 'mine'
+    | 'breaker'
+    | 'reflect'
+    | 'sabotage'
+    | 'second_life'
+    | 'comeback'
+    | 'heist'
+    | 'circuit'
+    | 'steal'
+    | 'fifty'
+    | 'revenge'
+    | 'all_in'
+    | 'insurance'
+    | 'duel'
+    | 'bounty'
     | 'bolt'
     | 'dice'
     | 'squatter'
@@ -46,6 +71,8 @@ export type BonusEffect = BonusItem & {
 };
 export type BonusReceipt = BonusItem & { recipientId: number; at: number };
 export type BonusState = {
+    eliminated?: number[];
+    deltas?: Record<number, number>;
     enabled: boolean;
     clock?: { frozenValue: number } | null;
     inventory: BonusItem[];
@@ -56,6 +83,7 @@ export type BonusState = {
     launches?: (BonusItem & {
         at: number;
         actorId: number;
+        targetId?: number;
         reaction?: boolean;
         deflected?: boolean;
     })[];

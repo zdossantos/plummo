@@ -30,11 +30,37 @@ class GameBonuses
             $bonus['used'] = [];
             $bonus['effects'] = [];
             $bonus['defenses'] = [];
+            $bonus['immune'] = $bonus['crown'] ?? null;
+            unset($bonus['crown']);
+            $bonus['circuit'] = $bonus['eliminated'] = [];
+            $bonus['left'] = ($state['total'] ?? $game->settings['rounds'] ?? 1) - $state['number'];
+            $bonus['nextDeal'] = $bonus['left'] >= 3 - (($state['number'] - 1) % 3);
             $scores = $this->participantScores($state);
-            foreach (array_keys($scores) as $id) {
+            // Convert obsolete cards before the last deal, without using any answer data.
+            if ($bonus['left'] === 0 && in_array($game->type, ['quiz', 'mini_games', 'blind_test'], true)) {
+                foreach (array_keys($scores) as $holder) {
+                    foreach ($bonus['inventory'][$holder] ?? [] as $slot => $card) {
+                        $k = $card['kind'];
+                        if (in_array($k, ['poison', 'pickpocket', 'jackpot'], true) ||
+                           (in_array($k, BonusCatalog::CROWN, true) && app(RivalBonuses::class)->target($k, $holder, [...$state, 'bonuses' => $bonus], $scores) === null)) {
+                            $bonus['inventory'][$holder][$slot]['kind'] = count($state['round']['payload']['choices'] ?? []) > 2 ? 'fifty' : 'insurance';
+                        }
+                    }
+                }
+            }
+            // Deal to the leader first so theft eligibility is independent of seat order.
+            $author = ($state['trial'] ?? '') === 'author';
+            $due = (($state['number'] - 1) % 3 === 0) || ($bonus['deferred'] ?? false);
+            $bonus['deferred'] = $due && $author;
+            $deal = $author ? [] : $scores;
+            arsort($deal);
+            foreach (array_keys($deal) as $id) {
+                if (! $this->kinds($game->type)) {
+                    continue;
+                }
                 $bonus['inventory'][$id] ??= [];
-                if (($state['number'] - 1) % 3 === 0) {
-                    $this->give($bonus, $id, $game->type, $scores);
+                if ($due) {
+                    $this->give($bonus, $id, $game->type, $scores, $state);
                 }
             }
         }
@@ -75,20 +101,57 @@ class GameBonuses
     }
 
     /** @param array<string, mixed> $bonus
+     * @param  array<string,mixed>  $state
      * @param  array<int, int>  $scores
      */
-    private function give(array &$bonus, int $id, string $type, array $scores): void
+    private function give(array &$bonus, int $id, string $type, array $scores, array $state, bool $gift = false): void
     {
-        if (isset($bonus['pending'][$id])) {
+        if (! $scores || ! $this->kinds($type) || isset($bonus['pending'][$id])) {
             return;
         }
-        $item = ['id' => (string) Str::uuid(), 'kind' => app(BonusDistribution::class)->choose($type, $id, $scores)];
-        if (count($bonus['inventory'][$id]) < 2) {
-            $bonus['inventory'][$id][] = $item;
-        } else {
-            $bonus['pending'][$id] = $item;
+        $rules = app(RivalBonuses::class);
+        $thief = $bonus['traps']['pickpocket'][$id] ?? null;
+        if ($thief && isset($scores[$thief]) && ! isset($bonus['pending'][$thief])) {
+            unset($bonus['traps']['pickpocket'][$id]);
+            $rules->react($bonus, 'pickpocket', $thief);
+            $id = $thief;
         }
-        $bonus['receipts'][] = [...$item, 'recipientId' => $id, 'at' => app(GameEngine::class)->time()];
+        $leader = array_search(max($scores), $scores, true);
+        $held = array_column($bonus['inventory'][$id] ?? [], 'kind');
+        $allow = static function (string $k) use ($held, $gift, $bonus, $state, $type, $id, $leader) {
+            if (in_array($k, $held, true) || ($gift && $k === 'pinata')) {
+                return false;
+            }
+            if (in_array($k, ['poison', 'pickpocket'], true) && empty($bonus['nextDeal'])) {
+                return false;
+            }
+            if (in_array($k, ['jackpot', 'vampire'], true) && ($bonus['left'] ?? 0) < 2) {
+                return false;
+            }
+            if (in_array($k, ['steal', 'confiscate'], true) && empty(array_filter($bonus['inventory'][$leader] ?? [], fn ($item) => ! app(BonusCatalog::class)->defense($item['kind'])))) {
+                return false;
+            }
+            if ($k === 'breaker' && empty($bonus['streaks'][$leader])) {
+                return false;
+            }
+            if ($k === 'fifty' && count($state['round']['payload']['choices'] ?? []) < 3) {
+                return false;
+            }
+            if (in_array($k, BonusCatalog::CROWN, true) && ($bonus['immune'] ?? null) === $leader) {
+                return false;
+            }
+            if ($type === 'drawing' && ($state['round']['artist'] ?? null) === $id && in_array($k, ['paint', 'giant', 'stamp', 'clumsy'], true)) {
+                return false;
+            }
+
+            return true;
+        };
+        $item = ['id' => (string) Str::uuid(), 'kind' => app(BonusDistribution::class)->choose($type, $id, $scores, null, $allow)];
+        if (isset($bonus['traps']['poison'][$id])) {
+            $item['poisoned'] = true;
+            unset($bonus['traps']['poison'][$id]);
+        }
+        $rules->grant($bonus, $id, $item);
     }
 
     /** @param array<string, mixed> $state
@@ -118,11 +181,16 @@ class GameBonuses
         $index = array_search($itemId, array_column($items, 'id'), true);
         abort_if($index === false, 409);
         $kind = $items[$index]['kind'];
-        abort_unless(in_array($kind, $this->kinds($game->type), true), 409);
+        abort_unless(in_array($kind, [...$this->kinds($game->type), ...app(BonusCatalog::class)->legacyKinds($game->type)], true), 409);
         $catalog = app(BonusCatalog::class);
         abort_unless($this->available($game, $player, $kind), 409);
         $targets = $room->players()->get()->filter(fn (RoomPlayer $other) => $other->id !== $player->id && $other->connected() && in_array($other->id, $state['round']['participants'], true) && ! in_array($other->id, $state['excluded'] ?? [], true))->modelKeys();
         abort_if($targets === [], 409);
+        $rules = app(RivalBonuses::class);
+        if (! empty($items[$index]['poisoned'])) {
+            $rules->record($bonus, 'penalty', $player->id, $player->id);
+            $rules->react($bonus, 'poison', $player->id);
+        }
         array_splice($items, $index, 1);
         if (isset($bonus['pending'][$player->id])) {
             $items[] = $bonus['pending'][$player->id];
@@ -137,11 +205,18 @@ class GameBonuses
         $now = $engine->time();
         $bonus['launches'][] = ['id' => (string) Str::uuid(), 'kind' => $kind, 'actorId' => $player->id, 'at' => $now];
         $duration = $catalog->duration($kind, app(BonusClock::class)->duration($game));
-        if ($kind === 'soap') {
+        if (in_array($kind, BonusCatalog::RIVALS, true)) {
+            $target = $rules->target($kind, $player->id, $state, $this->participantScores($state));
+            abort_unless($target !== null && ($target === $player->id || in_array($target, $targets, true)), 409);
+            if ($target !== $player->id) {
+                $bonus['launches'][array_key_last($bonus['launches'])]['targetId'] = $target;
+            }
+            $this->launchRival($bonus, $state, $kind, $player->id, $target);
+        } elseif ($kind === 'soap') {
             $bonus['effects'] = array_values(array_filter($bonus['effects'], fn ($effect) => $effect['target'] !== $player->id || $catalog->defense($effect['kind'])));
         } elseif ($kind === 'pinata') {
             foreach ([$player->id, ...$targets] as $id) {
-                $this->give($bonus, $id, $game->type, $this->participantScores($state));
+                $this->give($bonus, $id, $game->type, $this->participantScores($state), $state, true);
             }
         } elseif ($catalog->defense($kind)) {
             $this->effect($bonus, $kind, $player->id, $player->id, $duration);
@@ -161,6 +236,9 @@ class GameBonuses
                 }
                 $recipient = $this->recipient($bonus, $target, $player->id, in_array($kind, ['stamp', 'paint', 'giant', 'clumsy'], true));
                 if ($recipient === null) {
+                    continue;
+                }
+                if ($kind === 'washer' && ! $this->kinds($game->type)) {
                     continue;
                 }
                 if ($kind === 'washer') {
@@ -190,6 +268,9 @@ class GameBonuses
     public function view(Game $game, ?RoomPlayer $me, bool $screen): array
     {
         $bonus = $game->state['bonuses'] ?? [];
+        if ($game->type === 'mini_games' && ($game->state['trial'] ?? '') === 'author') {
+            return ['enabled' => false, 'inventory' => [], 'pending' => null, 'effects' => [], 'receipts' => [], 'launches' => [], 'canUse' => false, 'clock' => null];
+        }
         $phase = app(BonusCatalog::class)->phase($game->type);
         $playing = $game->state['phase'] === $phase && $game->status === 'active';
         $effects = $playing ? array_values(array_filter($bonus['effects'] ?? [], fn ($effect) => ($effect['expiresAt'] === null || $effect['expiresAt'] > app(GameEngine::class)->time()) && ($effect['target'] === 0 || (($screen || $me === null) && in_array($effect['kind'], ['missing_word', 'artist', 'alphabet', 'watch', 'dice', 'squatter', 'photobomb', 'singer', 'jelly', 'strike'], true)) || (($screen || $me === null) && $game->type === 'drawing' && ($effect['kind'] === 'bolt' || ($effect['target'] === ($game->state['round']['artist'] ?? null) && in_array($effect['kind'], ['stamp', 'paint', 'giant', 'clumsy'], true)))) || (! $screen && $effect['target'] === $me?->id)))) : [];
@@ -202,7 +283,70 @@ class GameBonuses
             return $effect;
         }, $effects);
 
-        return ['clock' => $playing && ($bonus['clock']['frozenUntil'] ?? 0) > app(GameEngine::class)->time() ? ['frozenValue' => (int) ceil($bonus['clock']['frozenValue'])] : null, 'pending' => $screen || $me === null ? null : ($bonus['pending'][$me->id] ?? null), 'launches' => array_values(array_filter($bonus['launches'] ?? [], fn ($event) => $event['at'] > app(GameEngine::class)->time() - 8)), 'enabled' => $bonus['enabled'] ?? false, 'inventory' => $screen || $me === null ? [] : array_map(fn ($item) => [...$item, 'canUse' => $this->available($game, $me, $item['kind'])], $bonus['inventory'][$me->id] ?? []), 'canUse' => $playing && $me?->connected() && in_array($me->id, $game->state['round']['participants'], true) && ! in_array($me->id, $game->state['excluded'] ?? [], true), 'effects' => $effects, 'receipts' => array_values(array_filter($bonus['receipts'] ?? [], fn ($receipt) => $receipt['at'] > app(GameEngine::class)->time() - 8 && ($screen || $receipt['recipientId'] === $me?->id)))];
+        $deltas = $game->state['phase'] === 'reveal' ? ($game->state['round']['bonusDeltas'] ?? []) : [];
+        if (! $screen && $me) {
+            $deltas = array_intersect_key($deltas, [$me->id => true]);
+        }
+        $pending = $screen || $me === null ? null : ($bonus['pending'][$me->id] ?? null);
+        unset($pending['poisoned']);
+
+        return ['eliminated' => $playing && ! $screen && $me ? ($bonus['eliminated'][$me->id] ?? []) : [], 'deltas' => $deltas, 'clock' => $playing && ($bonus['clock']['frozenUntil'] ?? 0) > app(GameEngine::class)->time() ? ['frozenValue' => (int) ceil($bonus['clock']['frozenValue'])] : null, 'pending' => $pending, 'launches' => array_values(array_filter($bonus['launches'] ?? [], fn ($event) => $event['at'] > app(GameEngine::class)->time() - 8)), 'enabled' => ($bonus['enabled'] ?? false) && ($this->kinds($game->type) !== [] || ! empty($bonus['inventory']) || ! empty($bonus['effects'])), 'inventory' => $screen || $me === null ? [] : array_map(fn ($item) => ['id' => $item['id'], 'kind' => $item['kind'], 'canUse' => $this->available($game, $me, $item['kind'])], $bonus['inventory'][$me->id] ?? []), 'canUse' => $playing && $me?->connected() && in_array($me->id, $game->state['round']['participants'], true) && ! in_array($me->id, $game->state['excluded'] ?? [], true), 'effects' => $effects, 'receipts' => array_values(array_filter($bonus['receipts'] ?? [], fn ($receipt) => $receipt['at'] > app(GameEngine::class)->time() - 8 && ($screen || $receipt['recipientId'] === $me?->id)))];
+    }
+
+    /** @param array<string,mixed> $b
+     * @param array<string,mixed> $state */
+    private function launchRival(array &$b, array $state, string $kind, int $source, int $target): void
+    {
+        $rules = app(RivalBonuses::class);
+        if ($source !== $target) {
+            if (in_array($kind, BonusCatalog::CROWN, true)) {
+                $b['crown'] = $target;
+            }
+            foreach ($b['traps']['mine'] ?? [] as $owner => $actor) {
+                if ($owner === $source || ! isset($this->participantScores($state)[$owner])) {
+                    continue;
+                }
+                unset($b['traps']['mine'][$owner]);
+                $rules->record($b, 'penalty', $actor, $source);
+                $rules->react($b, 'mine', $actor);
+                break;
+            }
+            if (isset($b['traps']['sabotage'][$source])) {
+                $rules->react($b, 'sabotage', $b['traps']['sabotage'][$source]);
+                unset($b['traps']['sabotage'][$source]);
+                [$source,$target] = [$target, $source];
+            } else {
+                if ($this->has($b, $target, 'shell')) {
+                    $rules->react($b, 'shell', $target);
+
+                    return;
+                }
+                $recipient = $this->recipient($b, $target, $source);
+                if ($recipient === null) {
+                    return;
+                }
+                if ($recipient === $source) {
+                    [$source,$target] = [$target, $source];
+                }
+            }
+            if (isset($b['traps']['karma'][$target])) {
+                unset($b['traps']['karma'][$target]);
+                $rules->react($b, 'karma', $target);
+                $rules->record($b, 'penalty', $target, $source);
+            }
+        } elseif (in_array($kind, ['comeback', 'second_life', 'insurance', 'jackpot', 'fifty'], true)) {
+            foreach ($b['traps']['reflect'] ?? [] as $owner => $actor) {
+                if ($owner === $source || ! isset($this->participantScores($state)[$owner]) || $rules->target($kind, $owner, [...$state, 'bonuses' => $b], $this->participantScores($state)) === null) {
+                    continue;
+                }
+                unset($b['traps']['reflect'][$owner]);
+                $rules->react($b, 'reflect', $owner);
+                $rules->apply($b, $state, $kind, $owner, $owner);
+                $this->effect($b, $kind, $owner, $owner, null);
+            }
+        }
+        $rules->apply($b, $state, $kind, $source, $target);
+        $this->effect($b, $kind, $target, $source, null);
     }
 
     public function available(Game $game, RoomPlayer $player, string $kind): bool
@@ -210,8 +354,38 @@ class GameBonuses
         $state = $game->state;
         $bonus = $state['bonuses'] ?? [];
         $catalog = app(BonusCatalog::class);
-        if (! ($bonus['enabled'] ?? false) || $state['phase'] !== $catalog->phase($game->type) || ! $player->connected() || ! in_array($player->id, $state['round']['participants'], true) || in_array($player->id, $state['excluded'] ?? [], true)) {
+        if (($game->type === 'mini_games' && ($state['trial'] ?? '') === 'author') || ! ($bonus['enabled'] ?? false) || $state['phase'] !== $catalog->phase($game->type) || ! $player->connected() || ! in_array($player->id, $state['round']['participants'], true) || in_array($player->id, $state['excluded'] ?? [], true)) {
             return false;
+        }
+        if (in_array($kind, BonusCatalog::RIVALS, true)) {
+            if ($kind === 'revenge' && isset($bonus['circuit'][$player->id])) {
+                return false;
+            }
+            if (isset($bonus['circuit'][$player->id]) && ! in_array($kind, BonusCatalog::SELF, true)) {
+                return false;
+            }
+            if (in_array($kind, ['poison', 'pickpocket'], true) && empty($bonus['nextDeal'])) {
+                return false;
+            }
+            if ($kind === 'jackpot' && ($bonus['left'] ?? 0) < 2) {
+                return false;
+            }
+            if (app(RivalBonuses::class)->target($kind, $player->id, $state, $this->participantScores($state)) === null) {
+                return false;
+            }
+        }
+        if ($kind === 'artist') {
+            $choices = $state['round']['payload']['choices'];
+            if (count(array_unique(array_map(fn ($v) => explode(' — ', $v)[0], $choices))) !== count($choices)) {
+                return false;
+            }
+        }
+        if ($game->type === 'drawing' && in_array($kind, ['stamp', 'paint', 'giant', 'clumsy'], true)) {
+            foreach (['stamp', 'paint', 'giant', 'clumsy'] as $tool) {
+                if ($this->has($bonus, $state['round']['artist'], $tool)) {
+                    return false;
+                }
+            }
         }
         if ($catalog->defense($kind)) {
             return count(array_filter($bonus['defenses'] ?? [], fn ($id) => $id === $player->id)) < 2;
@@ -280,7 +454,7 @@ class GameBonuses
         $state = $game->state;
         $bonus = $state['bonuses'];
         $pending = $bonus['pending'][$player->id] ?? null;
-        abort_unless($pending !== null && $pending['id'] === $itemId && in_array($pending['kind'], $this->kinds($game->type), true), 409);
+        abort_unless($pending !== null && $pending['id'] === $itemId && in_array($pending['kind'], [...$this->kinds($game->type), ...app(BonusCatalog::class)->legacyKinds($game->type)], true), 409);
         if ($replaceId !== null) {
             $index = array_search($replaceId, array_column($bonus['inventory'][$player->id], 'id'), true);
             abort_if($index === false, 409);
@@ -308,7 +482,7 @@ class GameBonuses
     {
         foreach ($game->state['bonuses']['effects'] ?? [] as $effect) {
             if ($effect['kind'] === 'paint' && in_array($effect['target'], [0, $game->state['round']['artist']], true) && $effect['expiresAt'] > app(GameEngine::class)->time()) {
-                return '#f05a78';
+                return $color === '#281739' ? $color : '#f05a78';
             }
         }
 

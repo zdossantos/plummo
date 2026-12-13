@@ -1,5 +1,7 @@
 # Impact des bonus et malus — issue #93
 
+> Historique. Les règles en vigueur figurent dans [Rivalités et équilibrage](bonus-rivalites.md).
+
 Équilibrage du 14 octobre 2026, validé avant implémentation. Objectif : rendre les farces perceptibles pendant une vraie action, sans modifier le barème, la fréquence des cadeaux, les limites temporelles ni les défenses. Les indices de gêne du tirage restent inchangés : ils décrivent la nature de la gêne et non une durée en secondes.
 
 ## Audit du catalogue et compatibilité

@@ -175,6 +175,25 @@ const quizStatus = computed(() => {
         :data-mode="game.type"
         data-testid="game-play"
     >
+        <div
+            v-if="
+                game.phase === 'reveal' &&
+                game.bonuses?.deltas &&
+                Object.keys(game.bonuses.deltas).length
+            "
+            class="flex flex-wrap justify-center gap-2 text-sm font-bold"
+            role="status"
+        >
+            <template v-for="player in room.players" :key="player.id">
+                <span
+                    v-if="game.bonuses.deltas[player.id]"
+                    class="rounded-full bg-primary px-3 py-1 text-primary-foreground"
+                    >{{ player.name }} · {{ t('bonus_delta') }}
+                    {{ (game.bonuses.deltas[player.id] ?? 0) > 0 ? '+' : ''
+                    }}{{ game.bonuses.deltas[player.id] }}</span
+                >
+            </template>
+        </div>
         <BonusEffects
             v-if="phone || game.type !== 'drawing'"
             :dock="phone && game.phase !== 'results'"
@@ -459,6 +478,11 @@ const quizStatus = computed(() => {
                     :key="index"
                     class="game-choice"
                     :data-answer="index"
+                    :style="
+                        game.bonuses?.eliminated?.includes(index)
+                            ? { opacity: 0.22 }
+                            : undefined
+                    "
                     :data-color="index % 8"
                     :class="{
                         correct: revealed && game.round.correct === index,
@@ -481,6 +505,7 @@ const quizStatus = computed(() => {
                         type="button"
                         :disabled="
                             busy ||
+                            game.bonuses?.eliminated?.includes(index) ||
                             game.phase !== 'answer' ||
                             !game.me?.eligible ||
                             game.me.answered

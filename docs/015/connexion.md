@@ -1,5 +1,7 @@
 # La Connexion · 0.15.0
 
+> Historique. Les règles en vigueur figurent dans [Rivalités et équilibrage](../bonus-rivalites.md).
+
 12 décembre 2026. Lot en cours, base 99d7fb6. Réutilisation du moteur MiniGames et de l’écriture soumise explicitement pour un jeu autonome à 2–8 joueurs. Quatre variantes et mode mixte. Les points sont bornés par les 65 points de référence par joueur. Un trio absorbe l’effectif impair. Les saisies privées restent locales avant envoi.
 Tests rouges confirmés. ConnectionGame absent, lancement refusé avec 422 et catalogue de bonus vide. Réutilisation de la phase writing et des protections existantes.
 

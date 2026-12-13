@@ -45,10 +45,16 @@ const effects = computed(() =>
         props.game.phase,
     ),
 );
+const paint = computed(() =>
+    effects.value.some((effect) => effect.kind === 'paint'),
+);
+const pink = '#f05a78';
+const paintColor = ref(pink);
+watch(paint, () => {
+    paintColor.value = pink;
+});
 const effectiveColor = computed(() =>
-    effects.value.some((effect) => effect.kind === 'paint')
-        ? '#f05a78'
-        : color.value,
+    paint.value ? paintColor.value : color.value,
 );
 const settingsOpen = ref(false);
 const guess = ref('');
@@ -61,8 +67,11 @@ const width = ref(4);
 const tool = ref<'brush' | 'fill' | 'erase'>('brush');
 const pending = ref(false);
 function ink(value: string) {
-    color.value = value;
-    if (value !== black) selected.value = value;
+    if (paint.value) paintColor.value = value;
+    else {
+        color.value = value;
+        if (value !== black) selected.value = value;
+    }
     tool.value = 'brush';
 }
 const artist = computed(() =>
@@ -335,10 +344,10 @@ watch(
             </div>
             <div v-if="editable" class="drawing-tools drawing-toolbar">
                 <button
-                    v-for="(value, i) in [black, selected]"
+                    v-for="(value, i) in [black, paint ? pink : selected]"
                     :key="i"
                     type="button"
-                    :aria-pressed="tool === 'brush' && color === value"
+                    :aria-pressed="tool === 'brush' && effectiveColor === value"
                     :aria-label="t('drawing_color', { number: i + 1 })"
                     @click="ink(value)"
                 >
@@ -389,13 +398,15 @@ watch(
                     }}</DrawerDescription>
                     <div class="drawing-palette">
                         <button
-                            v-for="(value, index) in palette"
+                            v-for="(value, index) in paint
+                                ? [black, pink]
+                                : palette"
                             :key="value"
                             type="button"
                             :aria-label="
                                 t('drawing_color', { number: index + 1 })
                             "
-                            :aria-pressed="color === value"
+                            :aria-pressed="effectiveColor === value"
                             :data-drawing-color="value"
                             :style="{
                                 backgroundColor: value,
@@ -403,7 +414,10 @@ watch(
                             }"
                             @click="ink(value)"
                         >
-                            <Check v-if="color === value" aria-hidden="true" />
+                            <Check
+                                v-if="effectiveColor === value"
+                                aria-hidden="true"
+                            />
                         </button>
                     </div>
                     <div

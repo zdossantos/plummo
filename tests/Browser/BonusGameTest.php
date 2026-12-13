@@ -257,6 +257,12 @@ it('keeps collective overlays usable and accepts only one of two simultaneous la
             }
             $second->assertMissing('.bonus-bubbles button');
         }
+        if ($kind === 'fifty') {
+            $first->assertPresent('.game-choices button:disabled');
+            expect($first->page()->evaluate('() => document.querySelectorAll(".game-choices button:enabled").length'))->toBe(2);
+            expect($second->page()->evaluate('() => document.querySelectorAll(".game-choices button:enabled").length'))->toBe(4);
+            $screen->assertMissing('.game-choices [data-answer][style*="opacity: 0.22"]');
+        }
         if ($kind === 'mystery') {
             $second->assertPresent('.bonus-object.bonus-mystery[aria-label*="Surprise!"]')->assertMissing('.bonus-info');
         }
@@ -282,7 +288,7 @@ it('keeps collective overlays usable and accepts only one of two simultaneous la
         $pack->delete();
         $tag->delete();
     }
-})->with(['bolt', 'dice', 'squatter', 'curtain', 'bubbles', 'mystery', 'alphabet']);
+})->with(['bolt', 'dice', 'squatter', 'curtain', 'bubbles', 'mystery', 'alphabet', 'fifty']);
 
 it('temporarily hides artists on TV while phones only show eight letters', function () {
     app()->terminating(function () {

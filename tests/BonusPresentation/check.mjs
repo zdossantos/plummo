@@ -150,6 +150,20 @@ try {
             sound.file + ': silent or clipping',
         );
     }
+    const reactions = [
+        'shield',
+        'soap',
+        'boomerang',
+        'last_breath',
+        'pickpocket',
+        'poison',
+        'mine',
+        'sabotage',
+        'shell',
+        'karma',
+        'reflect',
+    ];
+    const cases = [...kinds, ...reactions];
     let scenes = 0;
     for (const viewport of [
         { width: 1280, height: 720 },
@@ -158,8 +172,8 @@ try {
         await page.setViewportSize(viewport);
         for (const reducedMotion of ['no-preference', 'reduce']) {
             await page.emulateMedia({ reducedMotion });
-            for (const kind of [...kinds, 'shield', 'soap', 'boomerang']) {
-                const reaction = scenes % (kinds.length + 3) >= kinds.length;
+            for (const [index, kind] of cases.entries()) {
+                const reaction = index >= kinds.length;
                 const result = await page.evaluate(
                     async ({ kind, reaction }) => {
                         await window.mountBonus(kind, reaction);
@@ -242,7 +256,6 @@ try {
     }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 1280, height: 720 });
-    const cases = [...kinds, 'shield', 'soap', 'boomerang'];
     for (const [i, kind] of cases.entries()) {
         await page.evaluate(
             ([kind, i, reaction]) =>
@@ -269,6 +282,16 @@ try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForSelector('.bonus-stage-reduced');
     await page.waitForSelector('canvas[data-props]', { state: 'hidden' });
+    const stills = await page
+        .locator('.bonus-stage-reduced')
+        .evaluateAll((nodes) =>
+            nodes.map((node) => node.getBoundingClientRect().toJSON()),
+        );
+    assert.equal(stills.length, 2);
+    assert.ok(
+        stills[0].right <= stills[1].left,
+        'Two simultaneous static scenes overlap',
+    );
     await page.evaluate(() => window.showProps([]));
     await page.waitForSelector('.bonus-impact', { state: 'detached' });
     await page.emulateMedia({ reducedMotion: 'no-preference' });

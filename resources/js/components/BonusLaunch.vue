@@ -103,11 +103,15 @@ function actor(id: number) {
             <span class="bonus-launch-caption"
                 ><small
                     v-if="
+                        event.targetId ||
                         (screen && event.actorId !== playerId) ||
                         event.reaction ||
                         event.kind === 'soap'
                     "
-                    >{{ actor(event.actorId)?.name }}</small
+                    >{{ actor(event.actorId)?.name
+                    }}<template v-if="event.targetId && actor(event.targetId)">
+                        → {{ actor(event.targetId)?.name }}</template
+                    ></small
                 ><strong>{{
                     event.reaction && event.kind === 'shield'
                         ? t('bonus_shield_broken')

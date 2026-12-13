@@ -208,6 +208,7 @@ class MiniGames implements AcceptsChoice
         }
         $state = $game->state;
         abort_if(isset($state['round']['answers'][$player->id]), 409);
+        abort_if(in_array($choice, $state['bonuses']['eliminated'][$player->id] ?? [], true), 409);
         $state['round']['answers'][$player->id] = ['choice' => $choice, 'at' => app(GameEngine::class)->time()];
         app(GameEngine::class)->save($game, ['state' => $state]);
         $this->tick($room, $game, $room->connectedPlayers());
@@ -230,10 +231,14 @@ class MiniGames implements AcceptsChoice
     {
         $state = $game->state;
         $state['round']['awards'] = app(Scoring::class)->rapidAwards($state['round']);
+        // Party wins and race progress count correct answers, even when bonuses change payouts.
+        app(PartyService::class)->scored($room, $game, $state['round']);
+        if ($game->type === 'mini_games' && $state['trial'] !== 'author') {
+            app(RivalScoring::class)->settle($state);
+        }
         $room->creditRound($state);
         $state['phase'] = 'reveal';
         $state['deadline'] = app(GameEngine::class)->time() + 4;
-        app(PartyService::class)->scored($room, $game, $state['round']);
         app(GameEngine::class)->save($game, ['state' => $state]);
     }
 
@@ -274,6 +279,6 @@ class MiniGames implements AcceptsChoice
             'responses' => $phase === 'reveal' && ($screen || $me?->connected()) ? $round['drafts'] : [],
         ] : [];
 
-        return ['id' => $game->id, 'type' => $game->type, 'settings' => $game->settings, 'exhausted' => false, 'targetReached' => $game->status === 'finished' && $room->targetReached(), 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => [...$connection, 'number' => $state['number'], 'total' => $state['total'] ?? $game->settings['rounds'], 'trial' => $state['trial'], 'question' => $phase === 'observing' ? __('rooms.mini_observe_'.$state['trial']) : __('rooms.'.$payload['question'], $args), 'text' => $phase === 'writing' ? null : ($round['text'] ?? null), 'scene' => $scene, 'elapsed' => $elapsed, 'observeDuration' => $payload['observe'], 'scenePhase' => $phase, 'participants' => in_array($state['trial'], ['author', 'connection'], true) ? $round['participants'] : [], 'choices' => in_array($phase, ['observing', 'writing'], true) ? [] : array_map(fn ($value) => $this->label($payload['choiceKind'], $value), $payload['choices']), 'correct' => $revealed ? $payload['correct'] : null, 'answers' => $revealed ? array_map(fn ($answer) => $answer['choice'], $round['answers']) : [], 'awards' => $revealed ? $round['awards'] : []], 'me' => $me === null ? null : ['authorNumber' => ($index = array_search($me->id, array_values($round['participants']), true)) === false ? null : $index + 1, 'eligible' => $this->eligible($me, $state), 'draft' => $round['drafts'][$me->id] ?? '', 'submitted' => isset($round['submitted'][$me->id]), 'answered' => isset($round['answers'][$me->id]), 'choice' => $round['answers'][$me->id]['choice'] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
+        return ['id' => $game->id, 'type' => $game->type, 'settings' => $game->settings, 'exhausted' => false, 'targetReached' => $game->status === 'finished' && $room->targetReached(), 'phase' => $state['phase'], 'deadline' => $state['deadline'], 'scores' => $state['scores'], 'round' => [...$connection, 'number' => $state['number'], 'total' => $state['total'] ?? $game->settings['rounds'], 'trial' => $state['trial'], 'question' => $phase === 'observing' ? __('rooms.mini_observe_'.$state['trial']) : __('rooms.'.$payload['question'], $args), 'text' => $phase === 'writing' ? null : ($round['text'] ?? null), 'scene' => $scene, 'elapsed' => $elapsed, 'observeDuration' => $payload['observe'], 'scenePhase' => $phase, 'participants' => in_array($state['trial'], ['author', 'connection'], true) ? $round['participants'] : [], 'choices' => in_array($phase, ['observing', 'writing'], true) ? [] : array_map(fn ($value) => $this->label($payload['choiceKind'], $value), $payload['choices']), 'correct' => $revealed ? $payload['correct'] : null, 'answers' => $revealed ? array_map(fn ($answer) => $answer['choice'], $round['answers']) : [], 'awards' => $revealed ? $round['awards'] : [], 'bonusDeltas' => $revealed ? ($round['bonusDeltas'] ?? []) : []], 'me' => $me === null ? null : ['authorNumber' => ($index = array_search($me->id, array_values($round['participants']), true)) === false ? null : $index + 1, 'eligible' => $this->eligible($me, $state), 'draft' => $round['drafts'][$me->id] ?? '', 'submitted' => isset($round['submitted'][$me->id]), 'answered' => isset($round['answers'][$me->id]), 'choice' => $round['answers'][$me->id]['choice'] ?? null, 'points' => $revealed ? ($round['awards'][$me->id] ?? 0) : null]];
     }
 }

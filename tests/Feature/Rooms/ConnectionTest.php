@@ -43,7 +43,7 @@ it('keeps duo answers private until reveal and scores once despite reloads', fun
 });
 
 it('allows common penalties only while writing and preserves the round clock', function () {
-    expect(app(BonusCatalog::class)->kinds('connection'))->toContain('shield', 'bolt', 'freeze')->not->toContain('dice', 'sneeze', 'curtain');
+    expect(app(BonusCatalog::class)->legacyKinds('connection'))->toContain('shield', 'bolt', 'freeze')->not->toContain('dice', 'sneeze', 'curtain');
     $room = openRoom();
     $players = array_map(fn ($name) => enterRoom($room, $name), ['Jo', 'Max']);
     $base = '/rooms/'.$room->code;

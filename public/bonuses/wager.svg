@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="101" cy="184" rx="54" ry="8" fill="#180f26" opacity=".22"/>
+<g transform="translate(100 100) rotate(-11) scale(1) translate(-100 -100)">
+<circle cx="100" cy="100" r="76" fill="#f05a78" stroke="#21182f" stroke-width="8"/>
+<g transform="translate(100 100) rotate(0) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<g transform="translate(100 100) rotate(45) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<g transform="translate(100 100) rotate(90) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<g transform="translate(100 100) rotate(135) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<g transform="translate(100 100) rotate(180) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<g transform="translate(100 100) rotate(225) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<g transform="translate(100 100) rotate(270) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<g transform="translate(100 100) rotate(315) scale(1) translate(-100 -100)">
+<rect x="92" y="27" width="16" height="30" rx="3" fill="#fff7e6" stroke="#21182f" stroke-width="3"/>
+</g>
+<circle cx="100" cy="100" r="49" fill="#ffe888" stroke="#21182f" stroke-width="6"/>
+<path d="M72 72 128 128M128 72 72 128" fill="none" stroke="#21182f" stroke-width="16"/>
+</g>
+</svg>

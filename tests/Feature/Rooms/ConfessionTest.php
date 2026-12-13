@@ -13,7 +13,7 @@ function confessionSettings(): array
 }
 
 it('only offers attribution bonuses and requires three players', function () {
-    $kinds = app(BonusCatalog::class)->kinds('confession');
+    $kinds = app(BonusCatalog::class)->legacyKinds('confession');
     expect($kinds)->toContain('dice', 'curtain', 'bolt', 'squatter', 'alphabet', 'shield')->not->toContain('stamp', 'sneeze', 'scratch');
     $room = openRoom();
     [, $one] = enterRoom($room);

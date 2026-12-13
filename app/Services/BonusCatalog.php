@@ -4,8 +4,27 @@ namespace App\Services;
 
 class BonusCatalog
 {
+    public const RIVALS = ['bomb', 'poison', 'confiscate', 'magnet', 'jackpot', 'wager', 'vampire', 'karma', 'shell', 'pickpocket', 'mine', 'breaker', 'reflect', 'sabotage', 'second_life', 'comeback', 'heist', 'circuit', 'steal', 'fifty', 'revenge', 'all_in', 'insurance', 'duel', 'bounty'];
+
+    public const CROWN = ['heist', 'circuit', 'steal', 'confiscate', 'magnet', 'pickpocket', 'breaker', 'bounty'];
+
+    public const SELF = ['jackpot', 'karma', 'shell', 'mine', 'reflect', 'second_life', 'comeback', 'fifty', 'revenge', 'all_in', 'insurance'];
+
     /** @return list<string> */
     public function kinds(string $type): array
+    {
+        $base = ['shield', 'boomerang', 'pinata'];
+
+        return match ($type) {
+            'quiz','mini_games' => [...$base, ...self::RIVALS],
+            'blind_test' => [...$base, ...self::RIVALS, 'artist'],
+            'drawing' => [...$base, 'soap', 'stamp', 'paint', 'giant', 'mirror', 'clumsy'],
+            default => [],
+        };
+    }
+
+    /** @return list<string> */
+    public function legacyKinds(string $type): array
     {
         $common = ['shield', 'soap', 'boomerang', 'pinata', 'washer', 'lock', 'mystery', 'bubbles', 'photobomb', 'jelly', 'strike', 'leak', 'freeze', 'extension', 'watch', 'overtime', 'last_breath', 'alarm', 'borrow'];
 
@@ -33,18 +52,18 @@ class BonusCatalog
             'bolt', 'paint', 'jelly', 'accent', 'sneeze', 'advert', 'scratch', 'mirror' => 3,
             'dice', 'washer', 'watch', 'leak', 'alarm', 'translator', 'alphabet', 'giant', 'clumsy', 'speed' => 4,
             'lock', 'strike', 'missing_word', 'curtain' => 5,
-            default => throw new \InvalidArgumentException('Unknown bonus kind: '.$kind),
+            default => in_array($kind, self::RIVALS, true) ? 3 : throw new \InvalidArgumentException('Unknown bonus kind: '.$kind),
         };
     }
 
     public function defense(string $kind): bool
     {
-        return in_array($kind, ['shield', 'soap', 'boomerang'], true);
+        return in_array($kind, ['shield', 'soap', 'boomerang', 'karma', 'reflect'], true);
     }
 
     public function shared(string $kind): bool
     {
-        return in_array($kind, ['leak', 'freeze', 'extension', 'overtime', 'last_breath', 'borrow', 'scratch', 'speed', 'singer', 'mirror'], true);
+        return in_array($kind, ['artist', 'leak', 'freeze', 'extension', 'overtime', 'last_breath', 'borrow', 'scratch', 'speed', 'singer', 'mirror'], true);
     }
 
     public function duration(string $kind, int $duration): ?int
