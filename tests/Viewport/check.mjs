@@ -825,7 +825,10 @@ for (const [width, height] of formats.filter(
                     window.bluffSlow = true;
                 });
                 const field = page.locator('#bluff-draft');
-                await field.fill('Un bluff en cours');
+                const longBluff =
+                    'Une très longue réponse à corriger 🎈 '.repeat(3);
+                await field.fill(longBluff);
+                assert.equal(await field.inputValue(), longBluff);
                 await page.waitForTimeout(450);
                 assert.ok(
                     await field.isEnabled(),
@@ -837,7 +840,18 @@ for (const [width, height] of formats.filter(
                 );
                 await field.press('End');
                 await field.press('!');
-                await page.waitForTimeout(1400);
+                await page
+                    .locator('.bluff-writing button[type=submit]')
+                    .click();
+                await page.waitForFunction(
+                    () => window.lastBluffAction?.values.submit === true,
+                );
+                assert.equal(
+                    await page.evaluate(
+                        () => window.lastBluffAction.values.text,
+                    ),
+                    longBluff + '!',
+                );
                 await page.evaluate(() => {
                     window.bluffSlow = false;
                 });
@@ -887,6 +901,18 @@ for (const [width, height] of formats.filter(
                 await page.locator('.bonus-launch.is-mine').innerText(),
                 /You launched/,
             );
+            const guessing = {
+                ...game,
+                me: { ...game.me, word: null, canDraw: false, canGuess: true },
+            };
+            await page.evaluate((g) => window.updateGame(g), guessing);
+            const progress = page.locator('.guessing-progress [role=status]');
+            assert.match(await progress.innerText(), /Alex/);
+            assert.ok(
+                await progress.evaluate(
+                    (el) => el.scrollWidth <= el.clientWidth,
+                ),
+            );
             const writing = {
                 ...games.mini,
                 id: 12,
@@ -910,6 +936,10 @@ for (const [width, height] of formats.filter(
             await page.evaluate((g) => window.updateGame(g), writing);
             await page.fill('#mini-text', 'Turtle');
             const input = page.locator('#mini-text');
+            await page.locator('.mini-writing button[type=button]').click();
+            assert.equal(await input.inputValue(), 'Turtle');
+            await input.fill('Turtles');
+            await input.fill('Turtle');
             const beforeKeyboard = await input.boundingBox();
             await page.evaluate(() => {
                 Object.defineProperty(visualViewport, 'height', {

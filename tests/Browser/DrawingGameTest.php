@@ -111,7 +111,7 @@ it('draws from two separate phones and plays every artist before returning to th
         $screen->assertMissing('[data-testid="drawing-board"] g');
         $second->fill('#drawing-guess', mb_substr($word, 1));
         $second->page()->locator('button:has-text("Guess")')->click(['noWaitAfter' => true]);
-        $second->assertSee('Almost!');
+        $second->assertSee('Almost!')->click('button:has-text("Edit")')->assertValue('#drawing-guess', mb_substr($word, 1));
         $screen->assertSee('Your guesses')->assertSee(mb_substr($word, 1));
         $second->fill('#drawing-guess', $word);
         $second->page()->locator('button:has-text("Guess")')->click(['noWaitAfter' => true]);

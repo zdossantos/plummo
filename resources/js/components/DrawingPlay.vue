@@ -119,10 +119,14 @@ async function sendDrawingAction(
         })) ?? false
     );
 }
+function editGuess() {
+    guess.value = lastGuess.value;
+    guessInput.value?.focus({ preventScroll: true });
+}
 async function submit() {
     const sent = guess.value.trim();
     const round = props.game.round.number;
-    if (!sent || props.busy) return;
+    if (!sent || props.busy || props.connected === false) return;
     guessInput.value?.focus({ preventScroll: true });
     if (
         (await sendDrawingAction('guess', { guess: sent })) &&
@@ -196,7 +200,11 @@ watch(
         </template>
         <template v-else>
             <h1
-                v-if="!phone || !game.me?.canDraw"
+                v-if="
+                    !phone ||
+                    game.round.word ||
+                    (!game.me?.canDraw && !canGuess)
+                "
                 class="text-summary text-lg font-black lg:text-2xl"
             >
                 {{
@@ -417,6 +425,27 @@ watch(
                     >
                 </DrawerContent></Drawer
             >
+            <div
+                v-if="
+                    phone &&
+                    !game.me?.word &&
+                    !game.round.word &&
+                    (canGuess || game.me?.found)
+                "
+                class="drawing-progress guessing-progress text-sm font-bold"
+            >
+                <span v-if="!solved.count">{{
+                    t('drawing_watch_screen')
+                }}</span>
+                <span v-if="solved.count" role="status">
+                    <Check aria-hidden="true" class="inline size-4" />{{
+                        solved.count
+                    }}
+                    <template v-if="solved.name">{{
+                        t('drawing_solved_by', { name: solved.name })
+                    }}</template>
+                </span>
+            </div>
             <form
                 v-if="canGuess"
                 class="mt-2 flex gap-2"
@@ -436,19 +465,32 @@ watch(
                         class="w-full rounded-xl border bg-background p-3"
                         :placeholder="t('drawing_guess')"
                 /></label>
-                <Button type="submit" :disabled="busy || !guess.trim()">{{
-                    t('drawing_submit')
-                }}</Button>
+                <Button
+                    type="submit"
+                    :disabled="busy || connected === false || !guess.trim()"
+                    >{{ t('drawing_submit') }}</Button
+                >
             </form>
-            <p v-if="canGuess" role="status" class="min-w-0 text-sm font-bold">
-                <span v-if="lastGuess" class="block truncate">{{
-                    t('drawing_guess_sent', { guess: lastGuess })
-                }}</span>
-                <span v-if="game.me?.near">{{ t('drawing_near') }}</span>
-                <span v-else-if="!lastGuess">{{
-                    t('drawing_watch_screen')
-                }}</span>
-            </p>
+            <div
+                v-if="canGuess && lastGuess"
+                class="flex min-w-0 items-center gap-2 text-sm font-bold"
+            >
+                <p role="status" class="min-w-0 flex-1">
+                    <span class="block truncate">{{
+                        t('drawing_guess_sent', { guess: lastGuess })
+                    }}</span>
+                    <span v-if="game.me?.near" class="text-primary">{{
+                        t('drawing_near')
+                    }}</span>
+                </p>
+                <Button
+                    v-if="!guess"
+                    type="button"
+                    variant="outline"
+                    @click="editGuess"
+                    >{{ t('drawing_edit_guess') }}</Button
+                >
+            </div>
             <p
                 v-if="phone && game.me?.found && !game.round.word"
                 role="status"
@@ -492,6 +534,16 @@ watch(
 
 <style scoped>
 .drawing-progress > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.guessing-progress {
+    min-height: 40px;
+}
+.guessing-progress > span:first-child {
+    max-width: 100%;
+}
+.drawing-progress [role='status'] {
     white-space: normal;
     overflow-wrap: anywhere;
 }

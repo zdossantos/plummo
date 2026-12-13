@@ -6,7 +6,7 @@ import ConnectionBoard from '@/components/ConnectionBoard.vue';
 import MiniGameScene from '@/components/MiniGameScene.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import AnswerTexture from '@/components/AnswerTexture.vue';
-import PagedTextField from '@/components/PagedTextField.vue';
+import RoundTextField from '@/components/RoundTextField.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
 import { activeBonusEffects, bonusChoices } from '@/lib/bonuses';
@@ -79,9 +79,22 @@ const {
     pending,
     save,
     submitting,
+    submitBlocked,
     explicit,
 } = useRoundDraft(props);
 const length = computed(() => Array.from(draft.value).length);
+const confirmingPass = ref(false);
+watch([draft, canWrite], () => {
+    confirmingPass.value = false;
+});
+function pass() {
+    if (draft.value.trim() && !confirmingPass.value) {
+        confirmingPass.value = true;
+        return;
+    }
+    confirmingPass.value = false;
+    void save(true, true);
+}
 const responders = (index: number) =>
     props.room.players.filter(
         (player) => props.game.round.answers?.[player.id] === index,
@@ -147,7 +160,7 @@ const showChoices = computed(
             <form
                 v-if="canWrite"
                 class="mini-writing"
-                @submit.prevent="save(true)"
+                @submit.prevent="(!connection || length <= 32) && save(true)"
             >
                 <label for="mini-text">{{
                     t(
@@ -170,7 +183,7 @@ const showChoices = computed(
                     :disabled="connected === false || submitting"
                     @input="input"
                 />
-                <PagedTextField
+                <RoundTextField
                     v-else
                     id="mini-text"
                     v-model="draft"
@@ -184,11 +197,13 @@ const showChoices = computed(
                     class="flex justify-between gap-1 text-sm tabular-nums"
                 >
                     <span role="status">{{
-                        length > 32
-                            ? t('connection_too_long')
-                            : draft.trim()
-                              ? t('connection_private')
-                              : ''
+                        confirmingPass
+                            ? t('pass_warning')
+                            : length > 32
+                              ? t('connection_too_long')
+                              : draft.trim()
+                                ? t('connection_private')
+                                : ''
                     }}</span>
                     <b class="ml-auto">{{ length }}/32</b>
                 </p>
@@ -199,13 +214,15 @@ const showChoices = computed(
                 >
                     {{
                         t(
-                            explicit
-                                ? 'draft_only'
-                                : pending
-                                  ? 'phrase_saving'
-                                  : dirty
-                                    ? 'phrase_unsaved'
-                                    : 'phrase_saved',
+                            confirmingPass
+                                ? 'pass_warning'
+                                : explicit
+                                  ? 'draft_only'
+                                  : pending
+                                    ? 'phrase_saving'
+                                    : dirty
+                                      ? 'phrase_unsaved'
+                                      : 'phrase_saved',
                         )
                     }}
                 </p>
@@ -220,19 +237,19 @@ const showChoices = computed(
                 <Button
                     type="submit"
                     :disabled="
-                        busy ||
-                        pending ||
-                        connected === false ||
+                        submitBlocked ||
                         (explicit && !draft.trim()) ||
                         (connection && length > 32)
                     "
                     >{{
                         t(
-                            connection
-                                ? 'connection_send'
-                                : explicit
-                                  ? 'confession_publish'
-                                  : 'phrase_submit',
+                            submitting
+                                ? 'answer_sending'
+                                : connection
+                                  ? 'connection_send'
+                                  : explicit
+                                    ? 'confession_publish'
+                                    : 'phrase_submit',
                         )
                     }}</Button
                 >
@@ -241,8 +258,10 @@ const showChoices = computed(
                     variant="outline"
                     type="button"
                     :disabled="busy || pending || connected === false"
-                    @click="save(true, true)"
-                    >{{ t('confession_pass') }}</Button
+                    @click="pass"
+                    >{{
+                        t(confirmingPass ? 'confirm_pass' : 'confession_pass')
+                    }}</Button
                 >
             </form>
             <div

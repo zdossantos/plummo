@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
 import AnswerTexture from '@/components/AnswerTexture.vue';
 import TextReader from '@/components/TextReader.vue';
-import PagedTextField from '@/components/PagedTextField.vue';
+import RoundTextField from '@/components/RoundTextField.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
@@ -28,6 +28,7 @@ const {
     pending,
     save,
     submitting,
+    submitBlocked,
     action,
     roundKey: key,
 } = useRoundDraft(props);
@@ -124,7 +125,7 @@ const answerSections = computed(() =>
                 @submit.prevent="save(true)"
             >
                 <label for="bluff-draft">{{ t('bluff_write') }}</label>
-                <PagedTextField
+                <RoundTextField
                     id="bluff-draft"
                     v-model="draft"
                     :maxlength="120"
@@ -136,18 +137,20 @@ const answerSections = computed(() =>
                         t(
                             failed
                                 ? 'phrase_save_error'
-                                : dirty
-                                  ? 'phrase_unsaved'
-                                  : 'phrase_saved',
+                                : pending
+                                  ? 'phrase_saving'
+                                  : dirty
+                                    ? 'phrase_unsaved'
+                                    : 'phrase_saved',
                         )
                     }}
                 </p>
                 <Button
                     type="submit"
-                    :disabled="
-                        busy || pending || connected === false || !draft.trim()
-                    "
-                    >{{ t('bluff_submit') }}</Button
+                    :disabled="submitBlocked || !draft.trim()"
+                    >{{
+                        t(submitting ? 'answer_sending' : 'bluff_submit')
+                    }}</Button
                 >
                 <Button
                     v-if="failed"

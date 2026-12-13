@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRoundDraft } from './useRoundDraft';
 import TextReader from '@/components/TextReader.vue';
-import PagedTextField from '@/components/PagedTextField.vue';
+import RoundTextField from '@/components/RoundTextField.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/composables/useTranslations';
@@ -24,6 +24,7 @@ const {
     pending,
     save,
     submitting,
+    submitBlocked,
     action: sendAction,
 } = useRoundDraft(props);
 const author = (id?: number) =>
@@ -43,7 +44,7 @@ const author = (id?: number) =>
                 <label for="phrase-suffix" class="font-bold">{{
                     t('phrase_suffix')
                 }}</label>
-                <PagedTextField
+                <RoundTextField
                     id="phrase-suffix"
                     v-model="draft"
                     :maxlength="150"
@@ -76,8 +77,10 @@ const author = (id?: number) =>
                 <Button
                     class="mt-2 w-full"
                     type="submit"
-                    :disabled="busy || pending || connected === false"
-                    >{{ t('phrase_submit') }}</Button
+                    :disabled="submitBlocked"
+                    >{{
+                        t(submitting ? 'answer_sending' : 'phrase_submit')
+                    }}</Button
                 >
             </form>
             <p v-else class="text-xl font-semibold" role="status">
