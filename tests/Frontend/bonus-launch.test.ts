@@ -66,3 +66,26 @@ test('keeps the attack visible when several defensive reactions follow it', () =
     expect(selectImpactEvents([attack])).toEqual([attack]);
     expect(selectImpactEvents(reactions)).toEqual(reactions.slice(-2));
 });
+
+test('plays fresh launches once when a connected lobby receives the first game snapshot', () => {
+    const tracker = new BonusLaunchTracker();
+    for (const id of [12, 13]) {
+        tracker.observe(null, 99, true);
+        const first = snapshot(['a', 'b'], id);
+        expect(
+            tracker.observe(first, 100, true).map((item) => item.id),
+        ).toEqual(['a', 'b']);
+        expect(tracker.observe(snapshot(['a', 'b'], id), 101, true)).toEqual(
+            [],
+        );
+    }
+    tracker.observe(null, 101, true);
+    expect(tracker.observe(snapshot(['expired'], 14), 104, true)).toEqual([]);
+});
+
+test('does not replay a launch when a lobby disconnects before kickoff', () => {
+    const tracker = new BonusLaunchTracker();
+    tracker.observe(null, 99, true);
+    tracker.observe(null, 99, false);
+    expect(tracker.observe(snapshot(['missed']), 100, true)).toEqual([]);
+});

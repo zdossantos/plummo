@@ -550,8 +550,9 @@ export async function theatre(page, css, js, cache, games) {
             assert.equal(await turning.count(), 0);
             assert.equal(await shutters.count(), 0);
             const round = { ...quiz, id: 88, me: null };
-            await update(round);
+            await update({ ...round, id: 87 });
             await page.evaluate(() => window.countdown(30));
+            await update(null);
             const at = round.deadline - 30;
             const launch = {
                 ...round,
