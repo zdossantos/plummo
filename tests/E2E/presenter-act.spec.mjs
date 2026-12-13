@@ -65,6 +65,10 @@ test('a quiet lobby gets one nap above the invitation, without blocking the QR c
     const intro = await tv.locator('.screen-lobby p').first().boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThan(intro.y);
-    expect(box.x + box.width).toBeLessThan(join.x);
+    expect(
+        box.y + box.height <= join.y ||
+            box.x + box.width <= join.x ||
+            box.x >= join.x + join.width,
+    ).toBe(true);
     await expect(spot).toHaveCount(0);
 });

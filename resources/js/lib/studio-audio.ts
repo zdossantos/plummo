@@ -86,26 +86,4 @@ export function studioSound(
             oscillator.stop(end + 0.005);
         }
     }
-    if (cue !== 'podium') return;
-    // A small crowd of overlapping claps with a fast exponential decay.
-    const rate = context.sampleRate;
-    const buffer = context.createBuffer(1, Math.ceil(rate * 1.35), rate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < 64; i++) {
-        const offset = Math.floor(Math.random() * 1.2 * rate);
-        const amplitude = 0.34 * (1 - offset / (1.45 * rate));
-        for (let j = 0; j < rate * 0.09; j++) {
-            data[offset + j] +=
-                (Math.random() * 2 - 1) *
-                amplitude *
-                Math.exp((-52 * j) / rate);
-        }
-    }
-    const crowd = context.createBufferSource();
-    crowd.buffer = buffer;
-    const filter = context.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1300;
-    crowd.connect(filter).connect(output);
-    crowd.start(start + 0.64);
 }

@@ -2,11 +2,13 @@
 import { onUnmounted, ref, watch } from 'vue';
 import type { GameState, RoomState } from '@/types/rooms';
 import { afterImpact, direction, reaction, type Act } from '@/lib/presenterAct';
+import { studioCue } from '@/lib/studio';
 import PresenterAct from './PresenterAct.vue';
 
 const props = defineProps<{
     room: RoomState;
     game: GameState | null;
+    theatre?: boolean;
     quiet: boolean;
     connected: boolean;
 }>();
@@ -45,7 +47,7 @@ function show(cue: Act | null) {
             : 'center';
     take++;
     current.value = cue;
-    curtain = setTimeout(clear, 3000);
+    curtain = setTimeout(clear, cue.act === 'pull' ? 1350 : 3000);
 }
 defineExpose({
     impact(events: Parameters<typeof afterImpact>[0]) {
@@ -79,8 +81,19 @@ watch(
             next.room.party?.phase !== old.room.party?.phase
         )
             clear();
-        if (next.connected && old.connected && next.quiet)
-            show(reaction(old, next));
+        if (next.connected && old.connected && next.quiet) {
+            const signal =
+                props.theatre &&
+                studioCue(next.room.party, next.game, {
+                    party: old.room.party,
+                    game: old.game,
+                });
+            show(
+                signal === 'game' || signal === 'opening'
+                    ? { act: 'pull' }
+                    : reaction(old, next),
+            );
+        }
     },
     { flush: 'post' },
 );

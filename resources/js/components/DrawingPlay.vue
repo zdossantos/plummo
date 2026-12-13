@@ -7,6 +7,7 @@ import {
     Undo2,
     Palette,
 } from '@lucide/vue';
+import catalog from '../../../public/plummo/catalog.json';
 import BonusEffects from '@/components/BonusEffects.vue';
 import { activeBonusEffects } from '@/lib/bonuses';
 import { postParty } from '@/lib/party';
@@ -65,10 +66,14 @@ const palette = [
     '#f5b83d',
     '#ffffff',
 ];
-const artist = computed(
-    () =>
-        props.room.players.find((p) => p.id === props.game.round.artistId)
-            ?.name ?? '',
+const artist = computed(() =>
+    props.room.players.find((p) => p.id === props.game.round.artistId),
+);
+const costume = computed(() =>
+    artist.value?.accessories?.filter(
+        (id) =>
+            !catalog.accessories.some((a) => a.id === id && a.slot === 'head'),
+    ),
 );
 const editable = computed(
     () => !!props.phone && props.game.me?.canDraw && props.connected !== false,
@@ -124,7 +129,7 @@ watch(
                         phone && game.me?.words.length
                             ? 'drawing_choose'
                             : 'drawing_choosing',
-                        { name: artist },
+                        { name: artist?.name ?? '' },
                     )
                 }}
             </h1>
@@ -168,7 +173,7 @@ watch(
                 {{
                     t(game.round.word ? 'drawing_revealed' : 'drawing_artist', {
                         word: game.round.word ?? '',
-                        name: artist,
+                        name: artist?.name ?? '',
                     })
                 }}
             </h1>
@@ -187,8 +192,29 @@ watch(
             <div
                 v-if="!phone || !!game.me?.word"
                 class="drawing-stage"
-                :class="{ 'with-guesses': !phone }"
+                :class="{
+                    'with-guesses': !phone,
+                    'wide-canvas': (game.round.canvasHeight ?? 600) < 900,
+                }"
             >
+                <div
+                    v-if="!phone && artist"
+                    class="drawing-artist"
+                    :class="{ admiring: game.phase === 'reveal' }"
+                    aria-hidden="true"
+                >
+                    <div class="drawing-figure">
+                        <PlummoAvatar
+                            :label="artist.name"
+                            :color="artist.color"
+                            :accessories="costume"
+                            :motion="
+                                game.round.canvas.length ? 'answer' : 'idle'
+                            "
+                            :motion-key="String(game.round.number)"
+                        />
+                    </div>
+                </div>
                 <div
                     class="bonus-canvas"
                     :class="{

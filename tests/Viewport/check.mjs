@@ -1,3 +1,4 @@
+import { theatre } from './theatre.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -20,7 +21,11 @@ await page.route('https://offline.local/**', async (r) => {
     try {
         await r.fulfill({
             body: fs.readFileSync(path),
-            contentType: path.endsWith('.svg') ? 'image/svg+xml' : 'font/ttf',
+            contentType: path.endsWith('.mp3')
+                ? 'audio/mpeg'
+                : path.endsWith('.svg')
+                  ? 'image/svg+xml'
+                  : 'font/ttf',
         });
     } catch {
         await r.abort();
@@ -1122,6 +1127,11 @@ for (const language of ['fr', 'en']) {
 console.log(
     `${preparationChecks} preparation and rules checks passed in French and English.`,
 );
+if (
+    !process.env.PLUMMO_VIEWPORT_FORMAT ||
+    process.env.PLUMMO_VIEWPORT_FORMAT === '1920x1080'
+)
+    await theatre(page, css, js, cache, games);
 await browser.close();
 fs.writeFileSync(cache + '/results.json', JSON.stringify(results, null, 2));
 assert.deepEqual(errors, [], 'Vue rendering or console errors');

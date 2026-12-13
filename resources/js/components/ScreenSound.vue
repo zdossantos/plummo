@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onUnmounted, ref, watch } from 'vue';
 import { Volume2, VolumeX } from '@lucide/vue';
-import { useStudio } from '@/composables/useStudio';
+import { useDocumentVisibility } from '@vueuse/core';
+import { studioEvent, quietStage } from '@/lib/studio-events';
 import { suspenseBeat } from '@/lib/studio';
 import PresenterWing from './PresenterWing.vue';
 import ScreenPresenter from '@/components/ScreenPresenter.vue';
@@ -14,6 +15,8 @@ import type { GameState, RoomState } from '@/types/rooms';
 const props = defineProps<{
     game: GameState | null;
     room: RoomState | null;
+    theatre?: boolean;
+    closing: boolean;
     enabled: boolean;
     volume: number;
     closed: boolean;
@@ -41,22 +44,30 @@ const {
 const wing = ref<InstanceType<typeof PresenterWing>>();
 let sound: Soundscape | undefined;
 const launches = new BonusLaunchTracker();
-let idle: ReturnType<typeof setTimeout> | undefined;
+const visibility = useDocumentVisibility();
+const quiet = computed(() => quietStage(props));
 const blind = computed(
     () =>
         props.game?.type === 'blind_test' &&
         ['answer', 'reveal'].includes(props.game.phase),
 );
+const audible = computed(
+    () =>
+        props.enabled &&
+        props.volume > 0 &&
+        !props.closed &&
+        props.connected &&
+        !blocked.value &&
+        visibility.value === 'visible',
+);
 function updateVolume() {
     sound?.setVolume(
-        props.enabled &&
-            !props.closed &&
-            props.connected &&
-            !blocked.value &&
+        audible.value &&
             !['paused', 'resuming'].includes(props.game?.phase ?? '')
             ? props.volume
             : 0,
-        blind.value || !!line.value,
+        !!line.value,
+        quiet.value,
     );
 }
 async function toggle() {
@@ -89,67 +100,44 @@ async function toggle() {
         blocked.value = true;
     }
 }
-function scheduleIdle() {
-    idle = setTimeout(
-        () => {
-            const players =
-                props.room?.players.filter(
-                    (player) => player.status === 'connected',
-                ) ?? [];
-            if (
-                props.enabled &&
-                !props.closed &&
-                !blind.value &&
-                !line.value &&
-                players.length
-            )
-                sound?.chirp(
-                    players[Math.floor(Math.random() * players.length)].id,
-                );
-            scheduleIdle();
-        },
-        18000 + Math.random() * 22000,
-    );
-}
-scheduleIdle();
 watch(
-    () => [
-        props.enabled,
-        props.volume,
-        props.closed,
-        props.connected,
-        blocked.value,
-        props.game?.phase,
-        blind.value,
-        line.value,
-    ],
+    [audible, () => props.volume, () => props.game?.phase, quiet, line],
     updateVolume,
 );
-function studioEnabled() {
-    return (
-        props.enabled &&
-        !props.closed &&
-        !blocked.value &&
-        !blind.value &&
-        props.connected
-    );
-}
-useStudio(props, (cue) => {
-    if (studioEnabled()) sound?.studio(cue);
-});
+let shown = { room: props.room, game: props.game };
+watch(
+    () => ({
+        room: props.room,
+        game: props.game,
+        closing: props.closing,
+        audible: audible.value,
+    }),
+    (frame, previous) => {
+        if (!frame.audible || !previous.audible) {
+            shown = frame;
+            return;
+        }
+        // The microphone and excerpt stay live while the panels hide the scene.
+        // Announce the latest picture only when the two panels actually meet.
+        if (frame.closing) {
+            if (!previous.closing) {
+                sound?.stopCues();
+                void sound?.event('panels');
+            }
+            return;
+        }
+        const cue = studioEvent(frame, shown);
+        shown = frame;
+        if (cue) void sound?.event(cue);
+    },
+    { flush: 'post' },
+);
 watch(
     () => suspenseBeat(props.game, props.serverNow),
     (beat) => {
-        if (beat && studioEnabled() && !line.value) sound?.studio(beat);
-    },
-);
-watch(
-    () =>
-        props.room?.players
-            .map((player) => player.chat?.expiresAt ?? 0)
-            .join(','),
-    (_, previous) => {
-        if (previous && props.enabled) sound?.chirp();
+        if (!beat) sound?.stopCountdown();
+        else if (audible.value && !props.closing && !line.value)
+            sound?.studio(beat);
     },
 );
 watch(
@@ -161,13 +149,12 @@ watch(
             props.connected,
         );
         wing.value?.impact(fresh);
-        if (props.enabled && !props.closed)
+        if (audible.value && !quiet.value)
             for (const event of fresh) sound?.prank(event.kind);
     },
     { immediate: true },
 );
 onUnmounted(() => {
-    clearTimeout(idle);
     media.value?.pause();
     sound?.close();
 });
@@ -176,6 +163,7 @@ onUnmounted(() => {
     <PresenterWing
         v-if="room && !closed"
         ref="wing"
+        :theatre="theatre"
         :room="room"
         :game="game"
         :connected="connected"

@@ -1,0 +1,1142 @@
+.drawing-artist,
+.court-judge {
+    display: none;
+}
+.paper-toggle {
+    border: 2px solid currentColor;
+    border-radius: 1em;
+    font-weight: 900;
+    padding: 0.28em 0.62em;
+    cursor: pointer;
+}
+.paper-toggle[aria-pressed='true'] {
+    background: #ffdb78;
+    color: #381d50;
+}
+.paper-error {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: #341e49;
+    color: white;
+    border-radius: 1em;
+    padding: 0.2em 0.75em;
+    z-index: 5;
+}
+.display-screen.paper::before,
+.display-screen.paper::after,
+.paper > .display-decor {
+    display: none;
+}
+.paper-stage {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    visibility: hidden;
+    background: radial-gradient(
+        ellipse at 50% 62%,
+        #8c4878,
+        #33174e 62%,
+        #170e2f
+    );
+}
+.paper-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 58%, transparent 55%, #220b3855);
+}
+.paper-stage:is([data-scene='quiet'], [data-scene='quiz'])::after {
+    background: #23103599;
+}
+.paper .paper-stage {
+    visibility: visible;
+}
+.paper-stage canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.paper .room-header,
+.paper .player-character {
+    text-shadow: 0 2px 4px #271335;
+}
+.paper .screen-lobby > div,
+.paper .screen-join-address,
+.paper .game-question {
+    background: #ffefd2;
+    color: #421f4c;
+    --primary: #9d365b;
+    --muted-foreground: #694766;
+    border-radius: clamp(16px, 2vw, 40px);
+    box-shadow:
+        0 0 0 6px #cb5878,
+        0 8px 0 8px #542349,
+        0 18px 24px #29123466;
+    text-shadow: none;
+    text-align: center;
+    position: relative;
+}
+.paper .screen-lobby > div {
+    padding: clamp(12px, 3vmin, 38px);
+    max-width: 95%;
+    margin: auto;
+}
+.paper .screen-join-address {
+    border-radius: 16px;
+}
+.paper .screen-join img {
+    border-color: #562449;
+    box-shadow: 0 6px #562449;
+}
+.paper .player-cast {
+    margin-inline: auto;
+}
+.paper .player-character > .relative::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    inset-inline: 6%;
+    height: 13%;
+    border-radius: 50%;
+    background: #35183c66;
+    filter: blur(2px);
+}
+.paper .player-character :is(.player-score, .player-name) {
+    background: #39224dea;
+    border-radius: 10px;
+    padding-inline: 3px;
+}
+.paper [data-offline] > .relative {
+    opacity: 0.55;
+}
+.paper :is([data-ready], [data-winner]) .player-name::before {
+    content: '★ ';
+    color: #ffda61;
+}
+.paper [data-winner] .player-name {
+    box-shadow: 0 0 0 2px #ffda61;
+}
+.paper .game-question {
+    margin: 8px 1.5%;
+    box-shadow:
+        0 0 0 5px #b64869,
+        0 5px 0 7px #502044;
+}
+@media (min-height: 680px) {
+    .paper .game-question::before {
+        content: '';
+        position: absolute;
+        inset: -100vh 12% 100%;
+        border-inline: 4px solid #ffe6aa;
+        z-index: -1;
+    }
+    .paper .game-question::after {
+        content: '';
+        position: absolute;
+        inset: -7px 8% auto;
+        height: 6px;
+        background: radial-gradient(circle, #fff6b8 2px, transparent 3px)
+            center/28px 6px;
+    }
+}
+.paper .studio-ident.game {
+    display: none;
+}
+
+.paper .screen-preparation h1 {
+    color: #7d2c54;
+    text-shadow: 0 3px #ffd9a3;
+}
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper[data-lobby] {
+        --wing: calc(var(--screen-qr-size) + 6vw);
+        --screen-join-width: calc(var(--screen-qr-size) + 2.5vw);
+    }
+    .paper[data-lobby].no-invitation {
+        --wing: 0px;
+    }
+    .display-screen.paper[data-lobby] .screen-join {
+        position: fixed;
+        inset: 24dvh auto auto 3.5vw;
+
+        background: #fff3dc;
+        border-radius: 2vw;
+        box-shadow:
+            0 0 0 5px #341e49,
+            0 10px 0 5px #321438;
+        padding: 1.25vw;
+        gap: 1dvh;
+    }
+    .paper[data-lobby] .screen-join-address,
+    .paper[data-lobby] .screen-join img {
+        box-shadow: none;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+    }
+    .paper[data-lobby] .screen-join-address {
+        gap: 0;
+        line-height: 1.2;
+    }
+    .paper[data-lobby] .screen-lobby {
+        margin-left: var(--wing);
+        width: calc(100% - var(--wing));
+    }
+    .paper[data-lobby] .screen-lobby:has(.screen-preparation) {
+        position: fixed;
+        inset: auto 0 4dvh;
+        justify-content: center;
+    }
+    .paper[data-lobby] .screen-preparation {
+        width: fit-content;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.2em 1em;
+        background: #361d46;
+        color: #ffefcf;
+        --primary: #ffe680;
+        padding: 1.5dvh 2vw;
+        border-radius: 5em;
+        box-shadow:
+            0 0 0 3px #fff3dc,
+            0 5px #351541;
+        font-size: clamp(16px, 1.52vw, 28px);
+    }
+    .paper[data-lobby] .screen-preparation :is(p, h1) {
+        color: inherit;
+        text-shadow: none;
+        font-size: inherit;
+        transform: none;
+    }
+    .paper[data-lobby] .screen-preparation h1 {
+        color: #ffdc76;
+        font-size: 1.3em;
+    }
+    .paper[data-lobby] .screen-preparation .spotlight,
+    .paper[data-lobby] .screen-preparation::before,
+    .paper[data-lobby] .screen-preparation::after {
+        display: none;
+    }
+    .paper[data-lobby] .viewport-footer {
+        position: fixed;
+        inset: auto 4vw 15dvh calc(var(--wing) + 3vw);
+        height: auto;
+    }
+    .paper[data-lobby] .player-cast {
+        width: 100%;
+        height: auto;
+        justify-content: center;
+        align-items: start;
+    }
+    .paper[data-lobby] .player-character {
+        max-width: min(19vw, 33dvh);
+        gap: 0.8dvh;
+    }
+    .paper[data-lobby] .player-character .chat-bubble {
+        bottom: calc(100% + 2dvh);
+        text-shadow: none;
+    }
+    .paper[data-lobby] .player-character > .relative {
+        --stage: 1;
+        order: -1;
+    }
+    .paper[data-lobby] .player-character svg {
+        max-height: 33dvh;
+    }
+    .paper[data-lobby] .player-character .player-name {
+        font-size: clamp(15px, 1.6vw, 32px);
+        width: fit-content;
+        min-width: 65%;
+        margin: auto;
+        border-radius: 1em;
+        background: var(--plume, #e9ccff);
+        color: #381947;
+        box-shadow:
+            0 0 0 3px #351847,
+            0 5px #34183b;
+        text-shadow: none;
+        padding: 0.15em 0.5em;
+    }
+    .paper[data-lobby] .player-name .text-primary,
+    .paper[data-lobby] [data-ready] .player-name::before {
+        color: #a8423a;
+    }
+    .paper[data-lobby] .player-character .player-score {
+        margin: 0.5dvh auto 0;
+        padding-inline: 0.6em;
+        font-size: clamp(13px, 1vw, 20px);
+    }
+    .paper[data-lobby] .room-header > span:first-child {
+        position: fixed;
+        left: 50%;
+        top: 6%;
+        translate: -50% 0;
+        font-size: min(8vw, 14dvh);
+
+        line-height: 1;
+        color: #fff4d5;
+        text-shadow:
+            0 0.075em #301937,
+            0 0.12em #281432;
+        -webkit-text-stroke: 0.118em #281932;
+        paint-order: stroke fill;
+    }
+    .paper[data-lobby] .room-header > span:first-child::first-letter {
+        text-transform: uppercase;
+    }
+    .paper[data-lobby] .room-header > span:first-child span {
+        color: #ffe478;
+    }
+    .paper[data-lobby] .player-character > .relative::before {
+        display: none;
+    }
+    .paper[data-lobby] .player-character:nth-child(3n + 2) {
+        margin-top: 2.1dvh;
+    }
+    .paper[data-lobby] .player-character .player-name {
+        margin-top: 2.6dvh;
+    }
+    .paper[data-lobby] .presenter-wing .spot {
+        left: 16%;
+    }
+    .paper[data-lobby]:has(.presenter-caption) .room-header > span:first-child {
+        visibility: hidden;
+    }
+    .paper[data-lobby]:not(:has(.player-character)) .screen-lobby {
+        padding-top: 15dvh;
+    }
+}
+@media (min-width: 760px) and (min-height: 480px) {
+    .paper .game-results-scene:has(.podium) .game-phase-bar {
+        display: none;
+    }
+    .paper .game-results-scene:has(.podium) > h1 {
+        text-align: center;
+        font:
+            700 5.8dvh/1 Fredoka,
+            sans-serif;
+        color: #fff1cf;
+        paint-order: stroke fill;
+        -webkit-text-stroke: 0.12em #281831;
+        text-shadow: 0 0.105em #281831;
+        margin: 0;
+    }
+    .paper .results-congratulations {
+        font:
+            600 3.1dvh/1.2 Fredoka,
+            sans-serif;
+        text-align: center;
+        color: #ffe67b;
+        text-shadow: 0 2px 3px #392049;
+    }
+    .paper .tv-stage .podium {
+        position: fixed;
+        inset: auto 0 19dvh;
+        gap: 2.4dvh;
+        padding: 0;
+    }
+    .paper .tv-stage .podium-place[data-rank] {
+        max-width: min(33dvh, 26vw);
+        animation: none;
+    }
+    .paper .tv-stage .podium-place:not([data-rank]) {
+        display: none;
+    }
+    .paper .tv-stage .podium-place > svg {
+        height: 25dvh;
+        margin-bottom: -1.6dvh;
+        translate: 0 var(--lift, 0);
+        filter: drop-shadow(0.3dvh 0.6dvh 0.3dvh #37153555);
+    }
+    .paper .tv-stage .podium-step {
+        --stage: 1;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        height: 22dvh;
+        min-height: 0;
+        align-items: center;
+        gap: 0.2dvh;
+        padding: 5.35dvh 0 0;
+        color: #331636;
+    }
+    .paper .tv-stage [data-rank='1'] .podium-step {
+        height: 33dvh;
+    }
+    .paper .tv-stage [data-rank='2'] .podium-step {
+        height: 27dvh;
+    }
+    .paper .tv-stage .podium-step > * {
+        translate: 0 var(--lift, 0);
+        opacity: var(--show, 1);
+    }
+    .paper .tv-stage .podium-step strong {
+        color: #fff4cd;
+        font:
+            700 5dvh/1.1 Fredoka,
+            sans-serif;
+        -webkit-text-stroke: 0.12em #452046;
+        paint-order: stroke fill;
+        text-shadow: 0 0.08em #452046;
+    }
+    .paper .tv-stage .podium-name {
+        max-width: 76%;
+        margin-top: 2.5dvh;
+        font:
+            700 3.5dvh/1.18 Fredoka,
+            sans-serif;
+    }
+    .paper .tv-stage .podium-step > span {
+        font:
+            600 2.6dvh/1.2 Fredoka,
+            sans-serif;
+    }
+}
+.paper .room-header .screen-session {
+    margin-left: 1vw;
+    font-size: clamp(18px, 2.4dvh, 28px);
+    transform: none;
+    padding: 0.3em 0.65em;
+    border-radius: 0.72em;
+    background: #281932d9;
+    margin-right: auto;
+}
+.paper .room-header .sound-controls,
+.paper .room-header > small:not(.paper-error) {
+    background: #281932d9;
+    border-radius: 2em;
+    padding: 0.4em 0.8em;
+}
+.paper .room-header .sound-controls button {
+    background: none;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+}
+.paper-stage[data-cue='miss']::before {
+    background: #122864aa;
+}
+.paper-stage[data-cue='perfect']::before {
+    background:
+        radial-gradient(ellipse at 50% 90%, #ffb74e88, transparent), #37153766;
+}
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper[data-lobby] .room-header .screen-session {
+        margin-left: 1rem;
+    }
+
+    .paper[data-lobby] .screen-lobby > div:not(.screen-preparation) {
+        box-shadow:
+            0 0 0 5px #361e41,
+            0 8px 0 5px #301837,
+            0 22px 24px #29123466;
+        background: #fff4db;
+        padding: 4dvh 3vw;
+    }
+
+    .paper[data-lobby] .screen-lobby > div:not(.screen-preparation) h1 {
+        font-family: Fredoka, sans-serif;
+    }
+}
+@media (min-width: 760px) and (min-height: 480px) {
+    .paper:has(.tv-stage .podium) .player-cast {
+        inset-inline: 0;
+        height: auto;
+        width: fit-content;
+        margin: auto;
+        max-width: 94vw;
+        padding: 0.9dvh 1vw;
+        background: #2b1839ee;
+        border: 2px solid #fff3d4;
+        border-radius: 2.5dvh;
+        gap: 0;
+        align-items: center;
+    }
+    .paper:has(.tv-stage .podium) .viewport-footer {
+        height: auto;
+        justify-content: center;
+    }
+    .paper:has(.tv-stage .podium) .player-character {
+        display: grid;
+        grid-template-columns: 5.5dvh minmax(0, 1fr);
+        min-width: 10vw;
+        max-width: 12vw;
+        align-items: center;
+        padding: 0 0.6vw;
+    }
+    .paper:has(.tv-stage .podium) .player-character + .player-character {
+        border-left: 1px solid #fff4;
+    }
+    .paper:has(.tv-stage .podium) .player-character > .relative {
+        grid-area: 1/1/3/2;
+    }
+    .paper:has(.tv-stage .podium)
+        .player-character
+        :is(.player-score, .player-name) {
+        background: none;
+        box-shadow: none;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        font-size: clamp(10px, 1vw, 21px);
+        text-align: left;
+    }
+}
+@media (min-height: 600px) and (min-width: 1000px) {
+    .paper .game-choices .choice-face[data-short] .text-summary {
+        font:
+            600 min(3.9dvh, 2.4vw)/1.1 Fredoka,
+            sans-serif;
+    }
+    .paper .game-choices .choice-letter {
+        font:
+            700 2dvh Fredoka,
+            sans-serif;
+        width: 3.6dvh;
+        height: 3.6dvh;
+    }
+    .paper .game-choices .choice-face {
+        border-radius: 2.6dvh;
+        border-width: 3px;
+    }
+    .paper:not([data-lobby]) .viewport-footer .player-cast {
+        inset-inline: 0;
+        margin-inline: auto;
+        justify-content: center;
+    }
+    .paper .room-header > span:first-child:has(+ .screen-session) {
+        margin-right: 0;
+    }
+    .paper .room-header:not(:has(.presenter-caption)) > .screen-session {
+        margin-right: auto;
+    }
+    .paper[data-lobby] .player-character .player-name {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .paper[data-lobby] .player-cast:has(> :nth-child(7)) .player-name {
+        font-size: clamp(14px, 1.3vw, 26px);
+    }
+}
+
+/* The desk faces are drawn in the same canvas as the TV set. Keep actual
+   names, answers and accessible score labels in the player dock. */
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper:has([data-desk]) .viewport-footer,
+    .paper:has([data-desk]) .player-cast {
+        height: 21dvh;
+    }
+    .paper:has([data-desk]) .player-cast {
+        width: 92vw;
+        gap: 1.5vw;
+        align-items: end;
+    }
+    .paper .player-character[data-desk] {
+        --desk: 1;
+        max-width: min(16vw, 26dvh);
+        height: 20dvh;
+        display: grid;
+        grid-template-rows: 11dvh 4dvh 4dvh;
+        grid-template-columns: 100%;
+        justify-content: center;
+        align-items: center;
+    }
+    .paper [data-desk] > .relative {
+        grid-row: 1;
+        align-self: end;
+    }
+    .paper [data-desk] > .relative svg {
+        height: 11dvh;
+        filter: drop-shadow(0 3px 2px #35183966);
+    }
+    .paper [data-desk] :is(.player-score, .player-name) {
+        background: none;
+        line-height: 1.1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        margin-inline: 7%;
+    }
+    .paper [data-desk] .player-name {
+        color: #fff7d9;
+        font-size: min(1.45vw, 2.7dvh);
+        align-self: end;
+    }
+    .paper [data-desk] .player-score {
+        font:
+            bold 2.1dvh Fredoka,
+            sans-serif;
+        align-self: start;
+        color: #ffdd79;
+    }
+    .paper [data-desk] > p.text-\[10px\] {
+        position: absolute;
+        top: 15%;
+        background: #341936;
+        border-radius: 8px;
+    }
+    .paper [data-desk][data-flap]::after {
+        content: attr(data-flap);
+        position: absolute;
+        top: 17%;
+        right: 3%;
+        width: 4.7dvh;
+        line-height: 4.7dvh;
+        background: #fff0c7;
+        border-radius: 30%;
+        color: #351837;
+        border: 2px solid #50274e;
+        box-shadow: 0 3px #50274e;
+        font-weight: 900;
+        font-size: 3dvh;
+    }
+    .paper:has(
+            .paper-stage:is(
+                [data-set='quiz'],
+                [data-set='blind_test'],
+                [data-set='drawing'],
+                [data-set='tribunal']
+            )
+        )
+        .tv-stage {
+        width: 81%;
+        margin-inline: auto;
+    }
+    .paper:has(.paper-stage[data-set='quiz']) .game-question h1,
+    .paper:has(.paper-stage[data-set='blind_test']) .game-question h1 {
+        font-size: min(3.9dvh, 2.35vw);
+    }
+    .paper-stage:is(
+            [data-set='quiz'],
+            [data-set='blind_test'],
+            [data-set='duel'],
+            [data-set='drawing'],
+            [data-set='tribunal']
+        )::after {
+        background: radial-gradient(
+            ellipse at center,
+            #24103155,
+            transparent 70%
+        );
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .paper [data-desk] .player-score,
+        .paper [data-desk][data-flap]::after {
+            animation: flip-card 0.42s ease-out;
+        }
+    }
+}
+@keyframes flip-card {
+    from {
+        transform: perspective(200px) rotateX(-90deg);
+    }
+}
+.paper .game-phase-bar > p {
+    background: #271334eb;
+    border-radius: 3em;
+    padding-inline: 0.62em;
+}
+.paper .game-phase-bar > .game-timer {
+    padding: 0;
+}
+.paper:has(.paper-stage:is([data-set='tribunal'], [data-set='drawing']))
+    .tv-stage {
+    background: #241332b8;
+    border-radius: 3dvh;
+}
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper
+        .player-cast:has([data-duelist])
+        .player-character:not([data-duelist]) {
+        order: 1;
+    }
+    .paper .player-cast:has([data-duelist]) [data-duelist] ~ [data-duelist] {
+        order: 2;
+    }
+    .paper [data-duelist] {
+        translate: var(--rail, 0) 0;
+    }
+    .paper [data-testid='duel'] .faceoff figure {
+        filter: drop-shadow(0 5px 3px #24103777);
+    }
+    .paper:has([data-desk]) .game-choices .game-choice .choice-face {
+        padding: 0 4.8dvh;
+    }
+
+    .paper
+        .game-choices:has(> :nth-child(5))
+        .game-choice
+        .choice-face
+        .text-summary {
+        font-size: 2.9dvh;
+        line-height: 1.28;
+    }
+    .paper:has([data-flap]) .game-choices .game-choice .choice-plummos {
+        display: none;
+    }
+    .paper:has([data-desk]) .game-choices .game-choice .choice-letter {
+        top: 50%;
+        translate: 0 -50%;
+    }
+}
+.paper .paper-stage[data-suspense]::after {
+    background: radial-gradient(
+        ellipse at 50% 47%,
+        transparent 42%,
+        #58182f85 92%
+    );
+}
+.paper:has(.paper-stage[data-suspense]) .game-timer {
+    color: #ffdf92;
+    border-color: #ff8753;
+    box-shadow: 0 0 2dvh #ff6b39;
+    background: #651a39;
+}
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper:has(.paper-stage:is([data-set='drawing'], [data-set='tribunal']))
+        .tv-stage {
+        background: none;
+        text-shadow: 0 0.2dvh 0.5dvh #311838;
+    }
+    .paper .drawing-scene h1,
+    .paper .tribunal-directive p {
+        background: #391939ed;
+        border-radius: 2em;
+        padding: 0.2em 0.8em;
+        align-self: center;
+        width: fit-content;
+        margin-inline: auto;
+    }
+    .paper .tv-stage:has(.drawing-stage) {
+        width: 96%;
+    }
+    .paper .tv-stage:has(.drawing-stage) .game-phase-bar {
+        position: absolute;
+        inset: 0 3% auto;
+    }
+    .paper .drawing-stage.with-guesses {
+        position: absolute;
+        inset: 3% 0 6%;
+        display: grid;
+        grid-template-columns: 24% minmax(0, 1fr) 24%;
+        grid-template-rows: minmax(0, 1fr);
+        gap: 4dvh;
+    }
+    .paper .drawing-stage.with-guesses.wide-canvas {
+        left: 50%;
+        width: 94vw;
+        translate: -50% 0;
+        grid-template-columns: 20% minmax(0, 1fr) 20%;
+        gap: 4.8dvh;
+    }
+    .paper .drawing-stage .bonus-canvas {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .paper .drawing-artist {
+        display: block;
+        grid-column: 1;
+        grid-row: 1;
+        width: min(80%, 30dvh);
+        justify-self: center;
+        align-self: end;
+        margin-bottom: 6dvh;
+        filter: drop-shadow(0 0.8dvh 0.4dvh #35133844);
+    }
+    .paper .drawing-artist svg {
+        width: 100%;
+    }
+    .paper .drawing-guesses {
+        grid-column: 3;
+        grid-row: 1;
+        margin: 10dvh 1dvh 0;
+    }
+    .paper .drawing-scene:has(.drawing-stage) h1 {
+        position: absolute;
+        top: 19%;
+        left: 0;
+        width: 24%;
+        text-align: center;
+        font-size: min(3.3dvh, 2vw);
+        text-wrap: balance;
+    }
+    .paper .drawing-scene:has(.wide-canvas) h1 {
+        left: calc(50% - 47vw);
+        width: 18.8vw;
+    }
+    .paper .drawing-scene:has(.drawing-stage) > p {
+        top: 11%;
+        left: 1%;
+        position: absolute;
+        background: #331937;
+        padding: 0.3em;
+    }
+    .paper .court-judge {
+        display: block;
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        bottom: 48%;
+        width: 16dvh;
+    }
+    .paper .court-judge svg {
+        width: 100%;
+    }
+    .paper .drawing-surface {
+        border-radius: 0;
+        border: none;
+        box-shadow: inset 0 0 2dvh #af72353b;
+        background-color: #fffcf2;
+    }
+    .paper .tribunal-play :is(.tribunal-scenery, .tribunal-gavel) {
+        display: none;
+    }
+    .paper .tribunal-play .tribunal-character {
+        margin-bottom: 3dvh;
+        overflow: hidden;
+        padding-top: 0;
+    }
+    .paper .tribunal-play .tribunal-character > svg:not(.tribunal-mic) {
+        translate: 0 15%;
+        scale: 1.12;
+        transform-origin: center bottom;
+    }
+    .paper .tribunal-speaking .tribunal-character::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent, #ffdf8170);
+        clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+    }
+    .paper .tribunal-play .tribunal-speaking .tribunal-camp {
+        background: #ffe28c;
+        color: #381930;
+        box-shadow: 0 0 1.2dvh #ffbd51;
+    }
+    .paper .tribunal-play .tribunal-lectern {
+        background: none;
+        border: none;
+        box-shadow: none;
+        color: white;
+    }
+    .paper .tribunal-play .tribunal-lectern:has(b) {
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-content: center;
+        padding: 0.8dvh 1dvh;
+        gap: 0.15dvh 1.4dvh;
+        font-size: 2.4dvh;
+    }
+    .paper .tribunal-play .tribunal-lectern :is(strong, .tribunal-camp) {
+        grid-column: 1/-1;
+        justify-self: center;
+    }
+    .paper .tribunal-play .tribunal-voters {
+        position: absolute;
+        top: calc(100% + 1.8dvh);
+        height: 5dvh;
+        margin: 0;
+        width: 100%;
+    }
+    .paper .tribunal-play .tribunal-voters svg {
+        width: 5dvh;
+        height: 5dvh;
+    }
+    .paper .tribunal-play .tribunal-cast {
+        padding: 4cqh 4% 8cqh;
+        gap: 26%;
+    }
+    .paper .tribunal-play .tribunal-advocate {
+        width: 29%;
+    }
+    .paper .tribunal-play .tribunal-question {
+        padding: 0.7dvh 2dvh;
+        border-radius: 1.4dvh;
+        background: #162b3ad9;
+        margin-inline: 4%;
+        box-shadow: 0 0.36dvh #e8ad51;
+        font-size: min(4.4dvh, 3vw);
+        text-wrap: balance;
+    }
+    .paper .tribunal-play .tribunal-center {
+        inset: -2% -4.4% auto auto;
+        width: 9dvh;
+    }
+    .paper .tribunal-play .tribunal-center .game-timer {
+        width: 9dvh;
+        height: 9dvh;
+        background: #331937;
+        font-size: 4dvh;
+    }
+    .paper .tribunal-play .tribunal-camp {
+        color: white;
+        text-shadow: none;
+        background: #331937;
+        padding: 0.1em 0.6em;
+        border-radius: 1em;
+    }
+}
+
+.studio-shutters {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    display: flex;
+    overflow: hidden;
+}
+.studio-shutters > div {
+    --away: -102%;
+    position: relative;
+    width: 50.1%;
+    flex: none;
+    border: solid 1.4dvh #602541;
+    background:
+        repeating-linear-gradient(86deg, transparent 0 4px, #521a4910 5px 6px),
+        repeating-conic-gradient(
+            from 6deg at right,
+            #f58876 0 10deg,
+            #ea5465 10deg 20deg
+        );
+    box-shadow:
+        inset 0 0 0 0.45dvh #ffdb82,
+        inset 0 0 12dvh #73204c,
+        0 0 3dvh #371535;
+    animation: shutters-close 0.28s cubic-bezier(0.5, 0, 0.24, 1) both;
+}
+.studio-shutters > div:nth-child(2) {
+    --away: 102%;
+    background-position: left;
+    background-image:
+        repeating-linear-gradient(94deg, transparent 0 4px, #521a4910 5px 6px),
+        repeating-conic-gradient(
+            from -6deg at left,
+            #ea5465 0 10deg,
+            #f58876 10deg 20deg
+        );
+}
+.studio-shutters > div::before {
+    content: '';
+    position: absolute;
+    inset: 3% 4%;
+    border: 0.6dvh dashed #ffe49f;
+    border-radius: 3dvh;
+}
+.studio-shutters > div::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -1.45dvh;
+    translate: 0 -50%;
+    width: 23dvh;
+    height: 46dvh;
+    border-radius: 24dvh 0 0 24dvh;
+    background:
+        url('/favicon.svg') right -15dvh center / 30dvh 30dvh no-repeat,
+        radial-gradient(
+            circle at right,
+            #ffefaa 0 20%,
+            #ffc755 21% 47%,
+            #ac5738 48% 49%,
+            #432452 50% 62%,
+            #ffe490 63% 66%,
+            #652543 67%
+        );
+}
+.studio-shutters > div:nth-child(2)::after {
+    left: -1.45dvh;
+    scale: -1 1;
+}
+.studio-shutters.opening > div {
+    animation: shutters-open 0.4s ease-in-out both;
+}
+@keyframes shutters-close {
+    from {
+        transform: translateX(var(--away));
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+@keyframes shutters-open {
+    0%,
+    12% {
+        transform: translateX(0);
+    }
+    90% {
+        transform: translateX(calc(var(--away) * 1.01));
+    }
+    100% {
+        transform: translateX(var(--away));
+    }
+}
+@media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 3/2) {
+    .paper .drawing-guesses {
+        padding: 1.6dvh;
+        background: repeating-linear-gradient(
+            #fff6d8 0 3.2dvh,
+            #b2d8d0 3.2dvh 3.35dvh
+        );
+        border: 0;
+        border-radius: 0.5dvh;
+        box-shadow:
+            0 0.4dvh #dfc7a2,
+            0 0.6dvh #fff0c2,
+            0 1dvh 1dvh #35193855;
+        color: #462541;
+        text-shadow: none;
+    }
+    .paper .drawing-guesses h2 {
+        color: #89304e;
+    }
+    .paper .drawing-guess.found {
+        color: #116754;
+        border-color: #228d78;
+    }
+    .paper .drawing-guess {
+        padding-block: 0;
+        gap: 0.6dvh;
+    }
+    .paper .drawing-guess > :first-child {
+        width: 5dvh;
+    }
+    .paper .drawing-guess small,
+    .paper .drawing-guess strong {
+        line-height: 1.04;
+    }
+    .paper .drawing-figure::after {
+        content: '';
+        position: absolute;
+        inset: 6% 23% auto 20%;
+        height: 20%;
+        border-radius: 55% 65% 42% 52%;
+        background: radial-gradient(
+            ellipse at 30% 23%,
+            #eb5267,
+            #ae234c 60%,
+            #762346
+        );
+        box-shadow:
+            0 0 0 0.4dvh #3d203e,
+            0 1.2dvh #401f3f;
+        rotate: -13deg;
+    }
+    .paper .drawing-figure::before {
+        content: '';
+        position: absolute;
+        inset: 1% auto auto 43%;
+        width: 5%;
+        height: 11%;
+        background: #482442;
+        border-radius: 40%;
+        rotate: -22deg;
+        z-index: 1;
+    }
+    .paper .drawing-figure {
+        position: relative;
+    }
+    .paper .tribunal-character > svg,
+    .paper .court-judge svg {
+        filter: drop-shadow(0.18dvh 0.35dvh 0.22dvh #30173766);
+    }
+    .paper .drawing-artist.admiring .drawing-figure {
+        transform: translateX(-12%) rotate(-7deg);
+        transform-origin: 50% 95%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .paper .drawing-figure {
+            transition: transform 0.5s ease-out;
+        }
+    }
+    .paper .court-judge::before,
+    .paper .court-judge::after {
+        content: '';
+        position: absolute;
+        left: 17%;
+        top: 22%;
+        width: 16%;
+        height: 16%;
+        border-radius: 50%;
+        background: radial-gradient(
+            circle,
+            #e7c9b2 18%,
+            #fff8df 25% 51%,
+            #e8cdb5 56%
+        );
+        box-shadow:
+            0 0 0 0.2dvh #582844,
+            -0.4dvh 1.8dvh #fff1d2,
+            -0.4dvh 2dvh #754156,
+            -0.65dvh 3.6dvh #fff1d2,
+            -0.65dvh 3.84dvh #754156,
+            1.6dvh -1.3dvh #fff2d6,
+            3.2dvh -1.7dvh #fff2d6,
+            4.4dvh -1.6dvh #fff2d6;
+        z-index: 1;
+    }
+    .paper .court-judge::after {
+        left: auto;
+        right: 17%;
+        scale: -1 1;
+    }
+    .paper .court-judge .robe {
+        position: absolute;
+        inset: 65% 24% 6%;
+        background: linear-gradient(90deg, #311935, #6c2d4d, #301832);
+        clip-path: polygon(15% 0, 50% 30%, 85% 0, 100% 100%, 0 100%);
+        border-bottom: 0.34dvh solid #fc6;
+    }
+    .paper .court-judge .robe::before {
+        content: '';
+        position: absolute;
+        inset: 23% 36% 24%;
+        background: #fff5da;
+    }
+    .paper .tribunal-play .tribunal-question {
+        background: #173348;
+        border-radius: 0.3dvh;
+        box-shadow: none;
+    }
+    .paper .tribunal-play .tribunal-mic {
+        display: none;
+    }
+    .paper .game-question {
+        box-shadow: none;
+        border-radius: 0.8dvh;
+    }
+    .paper .game-question::before,
+    .paper .game-question::after {
+        display: none;
+    }
+    .paper:has(
+            .paper-stage:is(
+                [data-set='quiz'],
+                [data-set='blind_test'],
+                [data-set='drawing'],
+                [data-set='tribunal']
+            )
+        )
+        .tv-stage
+        .game-timer {
+        color: #fff5b4;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        text-shadow: 0 0.2dvh 0.2dvh #32142f;
+    }
+    .paper [data-desk] .player-score {
+        font-variant-numeric: tabular-nums;
+        background: linear-gradient(#583357 47%, #190e25 48% 53%, #392342 54%);
+        border-radius: 0.35dvh;
+        justify-self: center;
+        padding-inline: 0.7dvh;
+        box-shadow: inset 0 0 0 1px #ffcf7833;
+    }
+}

@@ -4,6 +4,8 @@ Jeux entre amis et en famille : un grand écran commun et un téléphone par jou
 
 Sept modes sont disponibles : Quiz, Blind test, Dessin, Phrases, Mini jeux, Bluff et Tribunal. Le guide de jeu est accessible sur `/guide`, depuis l’écran de saisie du code. Chaque salon dispose de ses propres réglages, classements et Plummos personnalisés.
 
+Le grand écran ouvre le plateau en papier 3D par défaut. Le bouton **3D** permet de revenir en 2D à tout moment. Si WebGL 2 est indisponible, ce retour est automatique. Activez le son sur le grand écran pour entendre la musique et les [effets du plateau](public/audio/sfx/README.md). Pendant le blind test, seul l’extrait joue.
+
 ## Installation
 
 PHP 8.4, Composer 2, Node 22 (outils navigateur), Bun **1.3.14** et Docker Compose sont nécessaires.

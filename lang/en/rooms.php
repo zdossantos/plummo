@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'paper_button' => '3D',
+    'paper' => '3D paper scenery',
+    'paper_error' => '3D unavailable · Back in 2D',
     'setup_repeats' => 'Replays allowed',
     'mini_number_hint' => 'Pick the number from the screen',
     'chat_draft_only' => 'Draft only',

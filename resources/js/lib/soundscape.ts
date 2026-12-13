@@ -1,8 +1,12 @@
 import { bonusScenes } from './bonus-scenes';
+import samples from './studio-samples.json';
+import type { StudioEvent } from './studio-events';
 import { studioSound } from './studio-audio';
 import type { StudioCue } from './studio';
 import type { InjectionKey, Ref } from 'vue';
 import type { BonusKind } from '@/types/rooms';
+
+const stageFile = '/audio/sfx/studio.mp3';
 
 export function bonusSoundFile(kind: BonusKind): string {
     return `/audio/sfx/scenes/${kind}.mp3`;
@@ -23,8 +27,13 @@ export class Soundscape {
     private context: AudioContext;
     private ambiance: GainNode;
     private voices: GainNode;
+    private stage: GainNode;
+    private active = new Set<AudioBufferSourceNode>();
+    private quiet = false;
+    private lastEffect = new Map<StudioEvent, number>();
     private themeMix: GainNode;
     private motif?: GainNode;
+    private counting = false;
     private ducked = false;
     private music?: AudioBufferSourceNode;
     private readonly lifetime = new AbortController();
@@ -35,6 +44,9 @@ export class Soundscape {
         this.context = new AudioContext();
         this.ambiance = this.context.createGain();
         this.voices = this.context.createGain();
+        this.stage = this.context.createGain();
+        this.stage.gain.value = 0;
+        this.stage.connect(this.context.destination);
         this.ambiance.gain.value = 0;
         this.voices.gain.value = 0;
         this.themeMix = this.context.createGain();
@@ -51,6 +63,7 @@ export class Soundscape {
         if (this.lifetime.signal.aborted || this.music) return;
         const music = this.loadSample('/audio/plummo-ambiance.mp3');
         for (const file of [
+            stageFile,
             ...Object.keys(bonusScenes).map((kind) =>
                 bonusSoundFile(kind as BonusKind),
             ),
@@ -68,19 +81,27 @@ export class Soundscape {
         source.start();
         this.music = source;
     }
-    setVolume(volume: number, ducked: boolean) {
-        if (volume <= 0 && this.volume > 0) this.playbackGeneration++;
+    setVolume(volume: number, ducked: boolean, quiet = false) {
+        if ((volume <= 0 && this.volume > 0) || (quiet && !this.quiet))
+            this.stopCues();
+        this.quiet = quiet;
+        ducked ||= quiet;
         this.volume = volume;
         this.ducked = ducked;
         if (ducked || volume <= 0) this.fadeMotif();
         const attack = volume <= 0 ? 0.008 : ducked ? 0.04 : undefined;
         this.ambiance.gain.setTargetAtTime(
-            ambianceVolume(volume, ducked),
+            quiet ? 0 : ambianceVolume(volume, ducked),
             this.context.currentTime,
-            attack ?? 0.4,
+            quiet ? 0.008 : (attack ?? 0.4),
+        );
+        this.stage.gain.setTargetAtTime(
+            quiet ? 0 : volume * (ducked ? 0.105 : 0.52),
+            this.context.currentTime,
+            quiet ? 0.008 : (attack ?? 0.08),
         );
         this.voices.gain.setTargetAtTime(
-            volume * (ducked ? 0.01 : 0.09),
+            quiet ? 0 : volume * (ducked ? 0.01 : 0.09),
             this.context.currentTime,
             attack ?? 0.1,
         );
@@ -104,9 +125,17 @@ export class Soundscape {
         }
         return loading;
     }
-    private async sample(file: string) {
+    stopCues() {
+        this.playbackGeneration++;
+        this.fadeMotif();
+        for (const source of this.active) source.stop();
+        this.active.clear();
+        this.lastEffect.clear();
+    }
+    private async sample(file: string, clip?: keyof typeof samples, delay = 0) {
         if (
             this.lifetime.signal.aborted ||
+            this.quiet ||
             this.volume <= 0 ||
             this.context.state !== 'running'
         )
@@ -121,22 +150,62 @@ export class Soundscape {
                 generation !== this.playbackGeneration ||
                 this.volume <= 0 ||
                 this.context.state !== 'running' ||
-                this.context.currentTime - at > 0.75
+                this.context.currentTime - at > (clip ? 0.15 : 0.75)
             )
                 return;
             const source = this.context.createBufferSource();
             source.buffer = buffer;
-            source.connect(this.voices);
-            source.onended = () => source.disconnect();
-            source.start();
+            source.connect(clip ? this.stage : this.voices);
+            source.onended = () => {
+                this.active.delete(source);
+                source.disconnect();
+            };
+            if (clip) {
+                const [offset, length] = samples[clip];
+                source.start(at + delay, offset, length);
+            } else source.start();
+            this.active.add(source);
         } catch {
             // Missing audio remains silent; the next event can retry the request.
         }
+    }
+    stopCountdown() {
+        if (this.counting) this.fadeMotif();
     }
     private fadeMotif() {
         // Fade even scheduled notes permanently so an unmute can't revive an old cue.
         this.motif?.gain.setTargetAtTime(0, this.context.currentTime, 0.008);
         this.motif = undefined;
+        this.counting = false;
+    }
+    event(cue: StudioEvent) {
+        if (
+            cue === 'opening' ||
+            cue === 'game' ||
+            cue === 'podium' ||
+            cue === 'reveal'
+        ) {
+            this.studio(cue);
+            if (cue === 'podium') void this.sample(stageFile, 'crowd', 0.64);
+            return;
+        }
+        const now = this.context.currentTime;
+        const drawing = cue === 'pencil' || cue === 'erase';
+        const key = drawing ? 'pencil' : cue;
+        if (
+            now - (this.lastEffect.get(key) ?? -Infinity) <
+            (drawing ? 0.72 : 0.22)
+        )
+            return;
+        this.lastEffect.set(key, now);
+        if (cue === 'chat') return this.chirp();
+        if (
+            ['gavel', 'correct', 'miss', 'round', 'panels', 'page'].includes(
+                cue,
+            )
+        )
+            this.fadeMotif();
+        return this.sample(stageFile, cue);
     }
     studio(cue: StudioCue | number) {
         if (
@@ -154,8 +223,9 @@ export class Soundscape {
         mix.cancelScheduledValues(now);
         mix.setTargetAtTime(typeof cue === 'number' ? 0.25 : 0.4, now, 0.09);
         mix.setTargetAtTime(1, now + (cue === 'podium' ? 1.8 : 1.1), 0.3);
+        this.counting = typeof cue === 'number';
         this.motif = this.context.createGain();
-        this.motif.connect(this.voices);
+        this.motif.connect(this.stage);
         studioSound(this.context, this.motif, cue);
     }
     chirp(seed = 0) {
@@ -166,6 +236,7 @@ export class Soundscape {
     }
     close() {
         this.lifetime.abort();
+        this.stopCues();
         this.samples.clear();
         this.music?.stop();
         this.music?.disconnect();

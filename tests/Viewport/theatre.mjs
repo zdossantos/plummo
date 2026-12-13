@@ -1,0 +1,602 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+export async function theatre(page, css, js, cache, games) {
+    const { quiz } = games;
+    await page.route('**/rooms/*/qr', (r) =>
+        r.fulfill({
+            contentType: 'image/svg+xml',
+            body: execFileSync(process.env.PHP_BINARY || 'php', [
+                '-r',
+                String.raw`require 'vendor/autoload.php';echo (new BaconQrCode\Writer(new BaconQrCode\Renderer\ImageRenderer(new BaconQrCode\Renderer\RendererStyle\RendererStyle(512),new BaconQrCode\Renderer\Image\SvgImageBackEnd)))->writeString('https://offline.local/join/MUSY36');`,
+            ]),
+        }),
+    );
+    const cast = [
+        'Lou',
+        'Alex',
+        'Malo',
+        'Camille',
+        'Elliot',
+        'Charlie',
+        'Noa',
+        'Gabriel',
+    ].map((name, i) => ({
+        name,
+        id: i + 1,
+        status: 'connected',
+        score: 0,
+        accessories: [['bow-tie', 'cap', 'round-glasses', 'beanie'][i % 4]],
+        color: ['blue', 'pink', 'green', 'honey'][i % 4],
+        ready: i % 2 === 1,
+        rank: 1,
+    }));
+    const lobby = (n) => ({
+        code: 'MUSY36',
+        players: cast.slice(0, n),
+        ranking: cast.slice(0, n),
+        chiefId: 1,
+        occupied: n,
+        capacity: 8,
+        pointTarget: null,
+        gameSetup: n ? { type: 'quiz', rounds: 5, duration: 30 } : null,
+    });
+    const toggle = page.locator('.paper-toggle');
+    const capture = async (name) => {
+        if (process.env.VIEWPORT_SCREENSHOTS)
+            await page.screenshot({ path: cache + '/' + name + '.png' });
+    };
+    for (const lang of ['fr', 'en']) {
+        const width = lang === 'fr' ? 1280 : 1920;
+        await page.setViewportSize({ width, height: (width * 9) / 16 });
+        await page.goto('https://offline.local/');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.addStyleTag({ content: css });
+        await page.evaluate(
+            () => (window.process = { env: { NODE_ENV: 'production' } }),
+        );
+        await page.addScriptTag({ content: js });
+        const translations = JSON.parse(
+            execFileSync(
+                process.env.PHP_BINARY || 'php',
+                [
+                    '-r',
+                    `foreach(['rooms','interface','studio','party','memories','extras','chain','social','connection','confession','tribunal'] as $name)$t[$name]=require "lang/${lang}/$name.php";echo json_encode($t);`,
+                ],
+                { encoding: 'utf8' },
+            ),
+        );
+        await page.evaluate(
+            ([t, r]) => {
+                document.body.innerHTML = '<div id="screen"></div>';
+                window.translations = t;
+                window.mountScreen(r);
+            },
+            [translations, lobby(0)],
+        );
+        const qr = page.locator('.screen-join img');
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        const before = await qr.boundingBox();
+        await capture(lang + '-3d');
+        await toggle.click();
+        assert.equal(await page.locator('.paper-stage').count(), 0);
+        assert.equal((await qr.boundingBox()).width, before.width);
+        await capture(lang + '-2d');
+        await toggle.click();
+        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        const sound = page.locator('.sound-controls button');
+        assert.equal(await sound.getAttribute('aria-pressed'), 'false');
+        if (lang === 'fr') {
+            await page.evaluate(() => {
+                const start = AudioBufferSourceNode.prototype.start;
+                window.stageSounds = [];
+                AudioBufferSourceNode.prototype.start = function (...args) {
+                    if (args.length === 3) window.stageSounds.push(args[1]);
+                    return start.apply(this, args);
+                };
+            });
+            await sound.click();
+            await page
+                .locator('.sound-controls button[aria-pressed=true]')
+                .waitFor();
+        }
+        for (const n of [1, 4, 8]) {
+            await page.evaluate((r) => window.snapshot(r), lobby(n));
+            if (lang === 'fr' && n === 1) {
+                await page.waitForFunction(() => window.stageSounds.length > 0);
+                assert.equal(
+                    await page.evaluate(() => window.stageSounds.length),
+                    1,
+                );
+            }
+            assert.equal(await page.locator('[data-dock-player]').count(), n);
+            assert.equal(
+                await page.locator('[data-dock-player][data-ready]').count(),
+                Math.floor(n / 2),
+            );
+            assert.equal(await page.locator('.paper-stage canvas').count(), 1);
+            const bounds = await page
+                .locator('.player-character')
+                .evaluateAll((nodes) =>
+                    nodes.map((el) => el.getBoundingClientRect().toJSON()),
+                );
+            assert.ok(
+                bounds.every(
+                    (b) =>
+                        b.x >= 0 &&
+                        b.right <= width &&
+                        b.bottom < (width * 9) / 16,
+                ),
+            );
+            if (n < 8)
+                assert.ok(
+                    bounds[0].x > (await qr.boundingBox()).x + before.width,
+                );
+            await capture(lang + '-' + n);
+        }
+        const r = lobby(8);
+        const update = (game, connected = true) =>
+            page.evaluate(
+                ([r, g, c]) => window.snapshot(r, g, c),
+                [r, game, connected],
+            );
+        const participants = cast.map((p) => p.id);
+        const party = {
+            id: 'a',
+            mode: 'duel',
+            phase: 'ready',
+            ready: [2],
+            rivals: [1, 2],
+            choice: 'quiz',
+            program: ['quiz'],
+            step: 0,
+            scores: {},
+            race: {},
+            options: [],
+            reveals: [],
+            deadline: 120,
+        };
+        await page.evaluate((r) => window.snapshot(r), { ...lobby(2), party });
+        await page.locator('[data-testid=duel-invitation]').waitFor();
+        await page.evaluate((r) => window.snapshot(r), {
+            ...r,
+            party: {
+                ...party,
+                mode: 'express',
+                phase: 'break',
+                interlude: 'wave',
+            },
+        });
+        await page.locator('[data-testid=interlude]').waitFor();
+        await page.evaluate((r) => window.snapshot(r), {
+            ...r,
+            party: {
+                ...party,
+                phase: 'break',
+                duel: {
+                    stage: 'predict',
+                    kind: 'reflex',
+                    reason: 'challenge',
+                    twist: 'classic',
+                    pair: [1, 3],
+                },
+            },
+        });
+        await page.locator('[data-testid=duel]').waitFor();
+        assert.equal(await page.locator('[data-duelist]').count(), 2);
+        await capture(lang + '-duel');
+        const variants = [
+            games.blind,
+            {
+                ...games.drawing,
+                round: {
+                    ...games.drawing.round,
+                    canvasHeight: lang === 'fr' ? 1000 : 600,
+                },
+            },
+            games.phraseVoting,
+            games.mini,
+            games.tribunalVoting,
+            games.bluffVoting,
+            games.social,
+            games.affinity,
+            games.impostor,
+            games.chainwriting,
+            ...['connection', 'confession'].map((type) => ({
+                ...games.mini,
+                type,
+                round: {
+                    ...games.mini.round,
+                    trial: type === 'connection' ? 'connection' : 'author',
+                    participants,
+                    teams: [[1, 2]],
+                    text: null,
+                },
+            })),
+        ];
+        for (let game of variants) {
+            await update({ ...game, me: null, bonuses: undefined });
+            assert.equal(
+                await page.locator('.paper-stage').getAttribute('data-scene'),
+                'quiet',
+                game.type,
+            );
+            if (['blind_test', 'drawing', 'tribunal'].includes(game.type)) {
+                assert.equal(
+                    await page.locator('.paper-stage').getAttribute('data-set'),
+                    game.type,
+                );
+                if (game.type === 'blind_test') {
+                    const labels = page.locator(
+                        '.game-choice .choice-face .text-summary',
+                    );
+                    assert.equal(await labels.count(), 8);
+                    assert.ok(
+                        await labels.evaluateAll((nodes) =>
+                            nodes.every(
+                                (el) =>
+                                    el.scrollHeight <= el.clientHeight + 1 &&
+                                    el.scrollWidth <= el.clientWidth + 1,
+                            ),
+                        ),
+                    );
+                }
+                if (game.type === 'drawing') {
+                    const artist = page.locator('.drawing-artist svg');
+                    assert.equal(await artist.count(), 1);
+                    assert.equal(
+                        await artist.getAttribute('aria-label'),
+                        'Lou',
+                    );
+                    await page.waitForFunction(
+                        () =>
+                            document
+                                .querySelector('.drawing-surface')
+                                .getBoundingClientRect().height >
+                            innerHeight * 0.45,
+                    );
+                    const board = await page
+                        .locator('.drawing-surface')
+                        .boundingBox();
+                    const actor = await artist.boundingBox();
+                    assert.ok(actor.x + actor.width < board.x);
+
+                    game = {
+                        ...game,
+                        me: null,
+                        bonuses: undefined,
+                        round: {
+                            ...game.round,
+                            canvas: [
+                                {
+                                    id: 1,
+                                    color: '#3455aa',
+                                    width: 20,
+                                    points: [
+                                        [0.1, 0.2],
+                                        [0.6, 0.7],
+                                    ],
+                                },
+                            ],
+                        },
+                    };
+                    await update(game);
+                    await page
+                        .locator('.drawing-surface polyline[stroke="#3455aa"]')
+                        .waitFor();
+                }
+                if (game.type === 'tribunal') {
+                    assert.ok(await page.locator('.court-judge').isVisible());
+                    const speaker = await page
+                        .locator('.tribunal-character')
+                        .first()
+                        .boundingBox();
+                    const desk = await page
+                        .locator('.tribunal-lectern')
+                        .first()
+                        .boundingBox();
+                    assert.ok(
+                        speaker.y + speaker.height < desk.y - 5,
+                        'Advocates should sit behind the raised edge of the desk',
+                    );
+                    assert.equal(
+                        await page.locator('.tribunal-lectern:visible').count(),
+                        2,
+                    );
+                    assert.equal(
+                        await page.locator('.tribunal-scenery:visible').count(),
+                        0,
+                    );
+                }
+                const stand = page.locator('.drawing-artist');
+                const before =
+                    game.type === 'drawing' ? await stand.boundingBox() : null;
+                await capture(lang + '-' + game.type);
+                assert.equal(await page.locator('.studio-shutters').count(), 0);
+                if (game.type === 'drawing') {
+                    await update({
+                        ...game,
+                        me: null,
+                        bonuses: undefined,
+                        phase: 'reveal',
+                        round: { ...game.round, word: 'Maison' },
+                    });
+                    assert.ok(
+                        await page
+                            .locator('.drawing-artist.admiring')
+                            .isVisible(),
+                    );
+                    assert.equal(
+                        await page
+                            .locator(
+                                '.drawing-surface polyline[stroke="#3455aa"]',
+                            )
+                            .count(),
+                        1,
+                    );
+                    assert.deepEqual(
+                        await stand.boundingBox(),
+                        before,
+                        'The artist stand should stay fixed during reveal',
+                    );
+                    await capture(lang + '-gallery');
+                }
+                if (game.type === 'tribunal') {
+                    await update({
+                        ...game,
+                        me: null,
+                        bonuses: undefined,
+                        phase: 'reveal',
+                        round: {
+                            ...game.round,
+                            counts: [2, 0],
+                            votes: { 3: 0, 4: 0 },
+                        },
+                    });
+                    const avatars = page.locator(
+                        '.tribunal-character > svg:not(.tribunal-mic)',
+                    );
+                    assert.equal(await avatars.count(), 2);
+                    for (const avatar of await avatars.all()) {
+                        assert.ok(
+                            (await avatar.boundingBox())?.height > 40,
+                            'Advocates remain visible during verdict',
+                        );
+                    }
+                    await capture(lang + '-verdict');
+                }
+            }
+            assert.equal(
+                await page.locator('.game-play').count(),
+                1,
+                game.type,
+            );
+        }
+        await update(quiz);
+        await page.locator('.game-question').waitFor();
+        assert.equal(await page.locator('[data-desk]').count(), 8);
+        assert.equal(await page.locator('[data-desk][data-flap]').count(), 0);
+        await capture(lang + '-quiz');
+        await page.evaluate(() => window.countdown(4));
+        const suspense = page.locator('.paper-stage[data-suspense]');
+        assert.equal(await suspense.count(), 1);
+        await update({
+            ...quiz,
+            bonuses: {
+                ...quiz.bonuses,
+                effects: [{ id: 1, kind: 'watch', expiresAt: null }],
+            },
+        });
+        assert.equal(await suspense.count(), 0);
+        await page.evaluate(() => window.countdown(30));
+        const reveal = {
+            ...quiz,
+            phase: 'reveal',
+            round: {
+                ...quiz.round,
+                correct: 1,
+                answers: Object.fromEntries(cast.map((p) => [p.id, 1])),
+            },
+        };
+        await update(reveal);
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-cue'),
+            'perfect',
+        );
+        assert.equal(
+            await page.locator('[data-desk][data-flap="B"]').count(),
+            8,
+        );
+        await capture(lang + '-reveal');
+        await update(reveal, false);
+        await update(reveal);
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-cue'),
+            null,
+        );
+        await update({
+            ...reveal,
+            phase: 'results',
+            scores: {
+                ...Object.fromEntries(cast.map((p) => [p.id, 100])),
+                99: 200,
+            },
+        });
+        assert.equal(await page.locator('[data-winner]').count(), 8);
+        assert.equal(
+            await page.locator('.paper .podium-place[data-rank="1"]').count(),
+            3,
+        );
+        await capture(lang + '-ties');
+        const scores = {
+            1: 21,
+            2: 37,
+            3: 45,
+            4: 19,
+            5: 14,
+            6: 9,
+            7: 12,
+            8: 15,
+        };
+        r.players = r.players.map((p) => ({ ...p, score: scores[p.id] }));
+        r.ranking = r.players;
+        await update({
+            ...reveal,
+            phase: 'results',
+            scores,
+        });
+        await capture(lang + '-podium');
+        const turning = page.locator('.paper-stage[data-turning]');
+        assert.equal(await turning.count(), 0);
+        const steps = page.locator('.podium-step');
+        const dock = await page.locator('.player-cast').boundingBox();
+        assert.ok(Math.abs(dock.x + dock.width / 2 - width / 2) < 2);
+        assert.equal(await steps.count(), 3);
+        assert.equal(
+            await steps
+                .first()
+                .evaluate((el) => getComputedStyle(el).backgroundColor),
+            'rgba(0, 0, 0, 0)',
+        );
+        await update({ ...reveal, phase: 'results', scores: { 1: 21 } });
+        assert.equal(await steps.filter({ visible: true }).count(), 1);
+        await capture(lang + '-solo');
+        if (lang === 'fr') {
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            await update(reveal);
+            await page.locator('.paper-stage[data-set=quiz]').waitFor();
+            await page
+                .locator('.studio-shutters')
+                .waitFor({ state: 'detached' });
+            await update({
+                ...reveal,
+                phase: 'results',
+                scores,
+            });
+            await page.waitForTimeout(100);
+            assert.equal(await turning.count(), 0);
+            if (process.env.VIEWPORT_SCREENSHOTS) {
+                await page.waitForTimeout(830);
+                await capture('fr-studio');
+            }
+            const place = page.locator('.podium-slot-1');
+            assert.equal(
+                await place.evaluate(
+                    (el) => getComputedStyle(el).animationName,
+                ),
+                'none',
+            );
+            await page.waitForFunction(
+                () =>
+                    parseFloat(
+                        document
+                            .querySelector('.podium-slot-1')
+                            .style.getPropertyValue('--lift'),
+                    ) === 0,
+            );
+            await capture('fr-live');
+            const hold = await page.addStyleTag({
+                content:
+                    '.studio-shutters > div:last-child, .studio-shutters.opening > div { animation-play-state: paused !important }',
+            });
+            await update({
+                ...games.blind,
+                id: 21,
+                me: null,
+                bonuses: undefined,
+            });
+            const shutters = page.locator('.studio-shutters');
+            const trailing = shutters.locator('div').last();
+            // The first panel finishes on time, the second is held halfway.
+            await trailing.evaluate((panel) => {
+                const [animation] = panel.getAnimations();
+                animation.pause();
+                animation.currentTime =
+                    animation.effect.getTiming().duration / 2;
+            });
+            await page.waitForTimeout(400);
+            assert.equal(await turning.count(), 0);
+            assert.ok(await page.locator('.podium-slot-1').isVisible());
+            await trailing.evaluate((panel) =>
+                panel.getAnimations()[0].finish(),
+            );
+            await page.locator('.game-question').waitFor();
+            const [left, right] = await shutters
+                .locator('div')
+                .evaluateAll((panels) =>
+                    panels.map((p) => p.getBoundingClientRect()),
+                );
+            assert.ok(
+                left.x <= 0 && left.right >= right.x && right.right >= width,
+            );
+            await capture('fr-panels-closed');
+            await hold.evaluate((el) => el.remove());
+            await shutters.waitFor({ state: 'detached' });
+            await update({
+                ...games.blind,
+                id: 21,
+                me: null,
+                bonuses: undefined,
+            });
+            assert.equal(await turning.count(), 0);
+            await update({
+                ...games.blind,
+                id: 22,
+                me: null,
+                bonuses: undefined,
+            });
+            await page.waitForTimeout(100);
+            assert.equal(await turning.count(), 0);
+            assert.equal(await shutters.count(), 0);
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+        }
+        await page.evaluate(
+            (r) =>
+                window.snapshot({
+                    ...r,
+                    memories: {
+                        awards: [
+                            { kind: 'climb', ids: [1], value: 2, total: 3 },
+                        ],
+                    },
+                }),
+            r,
+        );
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-scene'),
+            'encore',
+        );
+        await capture(lang + '-encore');
+        await update(null);
+        assert.equal(
+            await page.locator('.paper-stage').getAttribute('data-scene'),
+            'forest',
+        );
+
+        await page.evaluate(() =>
+            document
+                .querySelector('.paper-stage canvas')
+                .getContext('webgl2')
+                .getExtension('WEBGL_lose_context')
+                .loseContext(),
+        );
+        await page.locator('.paper-error').waitFor();
+        assert.equal(await page.locator('.paper-stage').count(), 0);
+        await toggle.click();
+        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await toggle.click();
+        assert.equal(await page.locator('.paper-stage').count(), 0);
+    }
+    await page.evaluate(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+            return type === 'webgl2'
+                ? null
+                : original.call(this, type, ...args);
+        };
+    });
+    await toggle.click();
+    await page.locator('.paper-error').waitFor();
+    assert.equal(await page.locator('.paper-stage').count(), 0);
+}

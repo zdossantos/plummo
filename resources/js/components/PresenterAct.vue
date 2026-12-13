@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { Act } from '@/lib/presenterAct';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 
 defineProps<{
-    act: 'peek' | 'cover' | 'cheer' | 'nap' | 'popcorn' | 'bandage';
+    act: Act['act'];
     look: 'left' | 'right' | 'center';
 }>();
 </script>
@@ -25,6 +26,16 @@ defineProps<{
                 stroke-linejoin="round"
                 fill="#ffda62"
             >
+                <g v-if="act === 'pull'">
+                    <path
+                        d="M418 -480V344"
+                        stroke="#ffe59e"
+                        stroke-width="15"
+                    />
+                    <path
+                        d="M418 302l14 27 31 5-23 23 5 31-27-15-28 15 6-31-23-23 31-5z"
+                    />
+                </g>
                 <g v-if="act === 'popcorn'" transform="translate(0 25)">
                     <path
                         d="M296 346q-19-33 13-38 4-28 29-19 20-40 48-5 32-12 37 19 39-2 23 43Z"
@@ -298,6 +309,17 @@ defineProps<{
     100% {
         opacity: 0;
         transform: translate(-80px, -1px);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-act='pull'] .cast {
+        animation: tug 0.9s ease-in-out;
+    }
+}
+@keyframes tug {
+    35% {
+        translate: 0 12%;
+        rotate: 5deg;
     }
 }
 </style>
