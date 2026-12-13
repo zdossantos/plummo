@@ -116,6 +116,12 @@ const required = computed(() =>
     ),
 );
 const repeats = ref(props.initialSetup?.allow_repeats ?? false);
+const supportsBonuses = computed(
+    () =>
+        ['quiz', 'blind_test', 'drawing'].includes(gameType.value) ||
+        (gameType.value === 'mini_games' &&
+            activeTrials.value.some((id) => id !== 'author')),
+);
 const bonuses = ref(props.initialSetup?.bonuses ?? false);
 const {
     packs,
@@ -178,7 +184,8 @@ const draft = computed<GameSetupState>(() => ({
     ),
     rounds: timing.value.rounds,
     duration: timing.value.duration,
-    bonuses: bonuses.value && connectedPlayers.value > 1,
+    bonuses:
+        supportsBonuses.value && bonuses.value && connectedPlayers.value > 1,
 }));
 const previous = ref<GameSetupState | null>(null);
 const options = ref(false);
@@ -478,7 +485,9 @@ watch(
                         aria-hidden="true"
                     />{{ t('allow_repeats') }}</label
                 >
-                <label v-if="configuring" class="flex gap-3 text-sm"
+                <label
+                    v-if="configuring && supportsBonuses"
+                    class="flex gap-3 text-sm"
                     ><input
                         v-model="bonuses"
                         :disabled="connectedPlayers < 2"

@@ -15,6 +15,19 @@ const character = computed(() =>
     ),
 );
 const scene = computed(() => bonusScenes[kind.value]);
+const rivalry = computed(() =>
+    [
+        'pop',
+        'seal',
+        'pull',
+        'shower',
+        'flip',
+        'rebound',
+        'unfold',
+        'split',
+        'rise',
+    ].includes(scene.value),
+);
 const bubbles = computed(() => scene.value === 'bubbles');
 const clock = computed(() => scene.value === 'clock');
 const letters = computed(() => scene.value === 'letters');
@@ -33,7 +46,24 @@ const palette = ['#efe681', '#f1b5c8', '#b7e1c3', '#aa83ec', '#f05a78'];
         aria-hidden="true"
     >
         <div class="bonus-stage-scene">
-            <template v-if="kind === 'bolt'">
+            <template v-if="rivalry">
+                <i
+                    v-for="i in 12"
+                    :key="i"
+                    class="vfx-prize"
+                    :style="{
+                        '--angle': i * 30 + 'deg',
+                        '--reach': (i % 2 ? 34 : 43) + 'vmin',
+                        '--shade': palette[i % palette.length],
+                        '--lag': (i % 3) * 45 + 'ms',
+                    }"
+                />
+                <span class="vfx-shockwave vfx-rival-wave" />
+                <div class="vfx-hero-object" :class="'vfx-rival-' + scene">
+                    <BonusIcon :kind="kind" />
+                </div>
+            </template>
+            <template v-else-if="kind === 'bolt'">
                 <div class="vfx-storm" />
                 <svg
                     class="vfx-lightning"
@@ -87,29 +117,32 @@ const palette = ['#efe681', '#f1b5c8', '#b7e1c3', '#aa83ec', '#f05a78'];
                 </div>
             </template>
             <template v-else-if="kind === 'paint' || kind === 'stamp'">
-                <svg class="vfx-splat" viewBox="0 0 600 500">
+                <svg
+                    v-for="i in kind === 'paint' ? 2 : 1"
+                    :key="i"
+                    class="vfx-splat"
+                    :class="{ 'vfx-splat-secondary': i === 2 }"
+                    viewBox="0 0 600 500"
+                >
                     <path
                         d="M272 111C241 82 267 20 231 22S207 125 177 127 124 78 99 105s49 69 36 99S36 212 30 245s100 18 111 49-38 78-9 97 65-56 91-48-4 101 33 108 37-95 68-104 88 73 111 40-63-73-51-102 121 2 123-37-110-36-112-67 78-56 58-86-69 49-95 37S327 27 299 32s10 95-27 79Z"
                     />
                 </svg>
                 <div class="vfx-hero-object"><BonusIcon :kind="kind" /></div>
                 <div v-if="kind === 'stamp'" class="vfx-stamp-mark">
-                    <svg viewBox="0 0 100 100">
-                        <circle
-                            cx="50"
-                            cy="50"
-                            r="43"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="5"
-                            stroke-dasharray="5 3"
+                    <svg viewBox="0 0 240 80">
+                        <rect
+                            x="3"
+                            y="6"
+                            width="234"
+                            height="68"
+                            rx="12"
+                            fill="currentColor"
                         />
                         <path
-                            d="M29 57q21 29 42 0M33 38v3m34-3v3"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="7"
-                            stroke-linecap="round"
+                            d="M22 65l26-50M68 65l26-50M114 65l26-50M160 65l26-50M206 65l22-43"
+                            stroke="#ffba36"
+                            stroke-width="16"
                         />
                     </svg>
                 </div>
@@ -139,6 +172,7 @@ const palette = ['#efe681', '#f1b5c8', '#b7e1c3', '#aa83ec', '#f05a78'];
             <template v-else-if="kind === 'artist'">
                 <div class="vfx-hero-object vfx-character vfx-incognito">
                     <img :src="'/plummo/base.svg'" alt="" draggable="false" />
+                    <div class="vfx-hidden-artist">♫　???　♫</div>
                     <svg class="vfx-disguise" viewBox="0 0 512 512">
                         <path
                             d="M140 229Q255 199 361 238L355 306Q315 328 264 304Q207 322 145 298Z M161 263a34 39 0 1 0 68 0a34 39 0 1 0-68 0 M280 273a34 39 0 1 0 68 0a34 39 0 1 0-68 0"

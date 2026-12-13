@@ -164,7 +164,13 @@ it('keeps giant and clumsy brush geometry stable across retries and leaves erase
     $values = ['game_id' => $game->id, 'round' => 1];
     $this->postJson('/rooms/'.$room->code.'/drawing/choose', [...$values, 'choice' => 0])->assertOk();
     launchCatalogueBonus($this, $room, $members[1], $game, 'giant');
-    launchCatalogueBonus($this, $room, $members[2], $game, 'clumsy');
+    giveTestBonus($game, $members[2][0], 'clumsy');
+    $this->withCookie('plummo_player_'.$room->code, $members[2][1])->postJson('/rooms/'.$room->code.'/bonuses', [...$values, 'item_id' => 'test-object'])->assertConflict();
+    expect($game->fresh()->state['bonuses']['inventory'][$members[2][0]][0]['kind'])->toBe('clumsy');
+    // Already-running rounds from the old catalogue may still have both effects.
+    $state = $game->fresh()->state;
+    $state['bonuses']['effects'][] = [...$state['bonuses']['effects'][0], 'kind' => 'clumsy', 'id' => 'old-clumsy'];
+    $game->update(['state' => $state]);
     $stroke = [...$values, 'revision' => 0, 'id' => 1, 'offset' => 0, 'color' => '#35236b', 'width' => 4, 'points' => [[0.1, 0.1], [0.2, 0.2]]];
     $this->withCookie('plummo_player_'.$room->code, $members[0][1])->postJson('/rooms/'.$room->code.'/drawing/stroke', $stroke)->assertOk()->assertJsonPath('game.round.canvas.0.width', 12);
     $before = $game->fresh()->state['round']['canvas'];
@@ -208,7 +214,7 @@ it('supports each new object in its compatible modes and keeps inventories off t
     launchCatalogueBonus($this, $room, $members[1], $game, $kind);
     $state = $game->fresh()->state;
     expect($state['bonuses']['launches'][0]['kind'])->toBe($kind);
-    expect($state['bonuses']['inventory'][$members[1][0]])->toHaveCount($kind === 'pinata' ? 1 : 0);
+    expect($state['bonuses']['inventory'][$members[1][0]])->toHaveCount($kind === 'pinata' && $type !== 'phrase' ? 1 : 0);
     $this->getJson('/rooms/'.$room->code.'/state')->assertJsonPath('game.bonuses.inventory', [])->assertJsonPath('game.bonuses.pending', null);
     expect($state['round']['participants'])->toHaveCount(3);
 })->with(function () {

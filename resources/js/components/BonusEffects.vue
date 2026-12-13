@@ -112,7 +112,7 @@ function remaining(e: BonusEffect) {
                 cx="50"
                 cy="50"
                 r="43"
-                fill="none"
+                fill="#fff1ba"
                 stroke="currentColor"
                 stroke-width="4"
                 stroke-dasharray="5 3"

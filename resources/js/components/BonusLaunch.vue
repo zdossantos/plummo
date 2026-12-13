@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import BonusIcon from '@/components/BonusIcon.vue';
 import BonusStage from '@/components/BonusStage.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
@@ -24,6 +24,7 @@ const props = defineProps<{
 const { t } = useTranslations('rooms');
 const tracker = new BonusLaunchTracker();
 const active = ref<BonusLaunchEvent[]>([]);
+const impacts = computed(() => selectImpactEvents(active.value));
 const timers = new Set<ReturnType<typeof setTimeout>>();
 let context: number | undefined;
 function clear() {
@@ -70,13 +71,13 @@ function actor(id: number) {
     >
         <BonusStage
             v-if="screen"
-            :events="selectImpactEvents(active)"
+            :events="impacts"
             :theatre="theatre"
             :room="room"
         />
 
         <div
-            v-for="event in screen ? active : selectImpactEvents(active)"
+            v-for="event in screen ? active : impacts"
             :key="event.id"
             class="bonus-launch"
             :class="[
@@ -103,11 +104,15 @@ function actor(id: number) {
             <span class="bonus-launch-caption"
                 ><small
                     v-if="
+                        event.targetId ||
                         (screen && event.actorId !== playerId) ||
                         event.reaction ||
                         event.kind === 'soap'
                     "
-                    >{{ actor(event.actorId)?.name }}</small
+                    >{{ actor(event.actorId)?.name
+                    }}<template v-if="event.targetId && actor(event.targetId)">
+                        → {{ actor(event.targetId)?.name }}</template
+                    ></small
                 ><strong>{{
                     event.reaction && event.kind === 'shield'
                         ? t('bonus_shield_broken')

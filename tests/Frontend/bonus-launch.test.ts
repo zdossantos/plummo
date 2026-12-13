@@ -89,3 +89,11 @@ test('does not replay a launch when a lobby disconnects before kickoff', () => {
     tracker.observe(null, 99, false);
     expect(tracker.observe(snapshot(['missed']), 100, true)).toEqual([]);
 });
+
+test('plays a duplicate event only once within a single snapshot', () => {
+    const tracker = new BonusLaunchTracker();
+    tracker.observe(snapshot([]), 99, true);
+    expect(
+        tracker.observe(snapshot(['a', 'a', 'b']), 100, true).map((e) => e.id),
+    ).toEqual(['a', 'b']);
+});

@@ -88,7 +88,7 @@ it('writes privately and excludes the selected author from guessing and scoring'
     [$first, $one] = enterRoom($room);
     [$second, $two] = enterRoom($room, 'Autre');
     [$third, $three] = enterRoom($room, 'Encore');
-    $this->withCookie('plummo_player_'.$room->code, $one)->startReadyGame($room, miniSettings(['author']))->assertCreated()->assertJsonPath('game.phase', 'writing');
+    $this->withCookie('plummo_player_'.$room->code, $one)->startReadyGame($room, [...miniSettings(['author']), 'bonuses' => true])->assertCreated()->assertJsonPath('game.phase', 'writing')->assertJsonPath('game.bonuses.enabled', false)->assertJsonPath('game.bonuses.inventory', []);
     $game = Game::latest('id')->firstOrFail();
     $data = ['game_id' => $game->id, 'round' => 1, 'text' => 'Mon secret rigolo', 'submit' => true];
     $this->postJson('/rooms/'.$room->code.'/mini-write', $data)->assertOk()->assertJsonPath('game.me.submitted', true);

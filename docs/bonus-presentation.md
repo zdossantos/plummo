@@ -20,10 +20,10 @@ Un objet est terminé lorsque ses règles, ses effets en jeu, son animation sur 
 
 Exécuter `bun run test:unit`, `bun run test:bonuses`, puis les validations habituelles du [README](../README.md). Le job `quality` de `.github/workflows/ci.yml` exécute ces contrôles sur chaque PR, en plus du typage, du lint, du build, des viewports et des tests métier/navigateur existants.
 
-- `tests/Frontend/bonus-scenes.test.ts` compare les scènes explicites à l’union réelle des objets de `BonusCatalog` dans les sept modes. Le typage impose aussi une entrée pour chaque `BonusKind`.
+- `tests/Frontend/bonus-scenes.test.ts` compare les scènes explicites à l’union réelle des objets de `BonusCatalog` dans les treize modes, catalogue historique inclus. Le typage impose aussi une entrée pour chaque `BonusKind`.
 - `tests/BonusPresentation/check.mjs` monte le vrai composant Vue et charge les vrais assets locaux, sans serveur applicatif ni base de données. Il compare les types, les scènes, les fichiers audio et les recettes, puis vérifie les crédits, licences et empreintes déclarées. Les fichiers sources originaux ne sont pas téléchargés en CI ; leurs empreintes sont vérifiées lors de la reconstruction.
 - Chromium décode chaque MP3 : durée, stéréo, échantillons finis, présence sonore et absence de saturation. Un fichier absent, corrompu ou silencieux fait échouer le contrôle.
-- En 3D, Chromium vérifie chaque objet et les trois réactions en 1280 × 720, la superposition de deux lancers et le passage au mouvement réduit. Le test du plateau vérifie aussi la reconnexion.
-- En 2D, chaque objet et les réactions bouclier/savon/boomerang sont rendus en 1280 × 720 et 1920 × 1080, avec et sans mouvement réduit : animations présentes en mode normal, bonne icône statique sans animation en mode réduit, images chargées, clics traversants, aucun débordement ni erreur JavaScript.
+- En 3D, Chromium vérifie chaque objet et les onze réactions en 1280 × 720, la superposition de deux lancers et le passage au mouvement réduit. Le test du plateau vérifie aussi la reconnexion.
+- En 2D, chaque objet et les réactions associées sont rendus en 1280 × 720 et 1920 × 1080, avec et sans mouvement réduit : animations présentes en mode normal, bonne icône statique sans animation en mode réduit, images chargées, clics traversants, aucun débordement ni erreur JavaScript.
 
 Ces contrôles détectent les oublis et régressions techniques. Ils ne jugent pas la pertinence artistique d’un son, la finition d’une corde ou la perception du volume sur une télévision : la revue vidéo et l’écoute restent obligatoires. Si un nouveau format ou une nouvelle réaction est ajouté, étendre les cas du contrôle.

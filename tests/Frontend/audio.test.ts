@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { playAudio } from '../../resources/js/lib/audio';
+import { bonusScenes } from '../../resources/js/lib/bonus-scenes';
 
 test('reloads a failed media request before retry and restores its position after metadata', async () => {
     let loaded = false;
@@ -168,7 +169,16 @@ test('rotates the local score without overlapping tracks or restarting after dis
             await import('../../resources/js/lib/soundscape');
         const sound = new Soundscape();
         await Promise.all([sound.start(), sound.start()]);
-        expect(loads).toHaveLength(42);
+        const preloads = [
+            '/audio/plummo-ambiance.mp3',
+            '/audio/sfx/studio.mp3',
+            '/audio/sfx/select_001.mp3',
+            '/audio/sfx/select_002.mp3',
+            ...Object.keys(bonusScenes).map(
+                (kind) => `/audio/sfx/scenes/${kind}.mp3`,
+            ),
+        ];
+        expect([...loads].sort()).toEqual(preloads.sort());
         expect(starts).toBe(1);
         expect(source.loop).toBe(false);
         sound.setVolume(0, false);
@@ -191,8 +201,7 @@ test('rotates the local score without overlapping tracks or restarting after dis
         const pending = cancelled.start();
         cancelled.close();
         await pending;
-        expect(loads).toHaveLength(44);
-        expect(loads).toContain('/audio/sfx/studio.mp3');
+        expect(loads).toHaveLength(preloads.length + 2);
         expect(loads[0]).toBe('/audio/plummo-ambiance.mp3');
         expect([...signals].every((signal) => signal?.aborted)).toBe(true);
     } finally {
@@ -266,14 +275,13 @@ test('plays decoded local samples once, reuses the cache and respects mute, late
     const clips: number[][] = [];
     let stops = 0;
     const gains: number[] = [];
-    let context: FakeContext;
+    let now = 0;
     class FakeContext {
-        currentTime = 0;
+        get currentTime() {
+            return now;
+        }
         state = 'running';
         destination = {};
-        constructor() {
-            context = this;
-        }
         createGain() {
             const output = {
                 gain: {
@@ -345,12 +353,12 @@ test('plays decoded local samples once, reuses the cache and respects mute, late
         expect(starts).toBe(2);
         sound.setVolume(0.6, false);
         const late = sound.prank('dice');
-        context!.currentTime = 2;
+        now = 2;
         resolveLoad?.();
         await late;
         expect(starts).toBe(2);
         const stale = sound.event('round');
-        context!.currentTime += 0.2;
+        now += 0.2;
         resolveLoad?.();
         await stale;
         expect(clips).toHaveLength(0);

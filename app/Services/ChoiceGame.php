@@ -113,6 +113,7 @@ final class ChoiceGame implements AcceptsChoice
         $state = $game->state;
         abort_unless($player->eligibleForRound($state), 403);
         abort_if(isset($state['round']['answers'][$player->id]), 409);
+        abort_if(in_array($choice, $state['bonuses']['eliminated'][$player->id] ?? [], true), 409);
         $state['round']['answers'][$player->id] = ['choice' => $choice, 'at' => $this->engine->time()];
         $this->engine->save($game, ['state' => $state]);
         $this->engine->tick($room);
@@ -122,8 +123,10 @@ final class ChoiceGame implements AcceptsChoice
     {
         $state = $game->state;
         $state['round']['awards'] = app(Scoring::class)->rapidAwards($state['round']);
-        $room->creditRound($state);
+        // Party wins and race progress count correct answers, even when bonuses change payouts.
         app(PartyService::class)->scored($room, $game, $state['round']);
+        app(RivalScoring::class)->settle($state);
+        $room->creditRound($state);
         $state['phase'] = 'reveal';
         $state['deadline'] = $this->engine->time() + 3;
         $this->engine->save($game, ['state' => $state]);
@@ -153,6 +156,7 @@ final class ChoiceGame implements AcceptsChoice
                 'choices' => $round['payload']['choices'],
                 'correct' => $revealed ? (int) $round['payload']['correct'] : null,
                 'awards' => $revealed ? $round['awards'] : [],
+                'bonusDeltas' => $revealed ? ($round['bonusDeltas'] ?? []) : [],
             ],
             'me' => $me === null ? null : [
                 'eligible' => $me->eligibleForRound($state),

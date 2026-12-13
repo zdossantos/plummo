@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="101" cy="184" rx="54" ry="8" fill="#180f26" opacity=".22"/>
+<g transform="translate(109 65) rotate(0) scale(0.67) translate(-100 -100)">
+<circle cx="100" cy="100" r="72" fill="#ffba36" stroke="#21182f" stroke-width="9"/>
+<circle cx="100" cy="95" r="58" fill="#ffe888" stroke="#21182f" stroke-width="6"/>
+<g transform="translate(100 94) rotate(0) scale(0.7) translate(-100 -100)">
+<path d="M100 37 120 77 165 83 133 115 141 159 100 138 59 159 67 115 35 83 80 77Z" fill="#ffe888" stroke="#21182f" stroke-width="9"/>
+</g>
+<path d="M56 77Q60 64 74 57" fill="none" stroke="#fff7e6" stroke-width="7"/>
+</g>
+<g transform="translate(100 128) rotate(0) scale(0.78) translate(-100 -100)">
+<path d="M35 42H165V128Q165 149 100 176Q35 149 35 128Z" fill="#62cfee" stroke="#21182f" stroke-width="6"/>
+<rect x="30" y="36" width="140" height="34" rx="10" fill="#62dbbb" stroke="#21182f" stroke-width="6"/>
+<path d="M52 89V126L99 154 148 126V89" fill="none" stroke="#fff7e6" stroke-width="5"/>
+</g>
+<g transform="translate(103 127) rotate(-14) scale(0.56) translate(-100 -100)">
+<path d="M29 135Q20 57 115 60V31L183 82 115 132V102Q68 98 62 155Z" fill="#62dbbb" stroke="#21182f" stroke-width="8"/>
+</g>
+</svg>

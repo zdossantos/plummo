@@ -340,6 +340,11 @@ const showChoices = computed(
                     :key="index"
                     class="game-choice"
                     :data-answer="index"
+                    :style="
+                        game.bonuses?.eliminated?.includes(index)
+                            ? { opacity: 0.22 }
+                            : undefined
+                    "
                     :data-color="index % 8"
                     :class="{
                         correct: revealed && game.round.correct === index,
@@ -364,6 +369,7 @@ const showChoices = computed(
                             phone
                                 ? busy ||
                                   connected === false ||
+                                  game.bonuses?.eliminated?.includes(index) ||
                                   game.phase !== 'answer' ||
                                   !game.me?.eligible ||
                                   game.me.answered

@@ -10,33 +10,47 @@ class BonusDistribution
     public function weights(string $type, int $id, array $scores, ?string $exclude = null): array
     {
         $catalog = app(BonusCatalog::class);
-        $kinds = array_values(array_diff($catalog->kinds($type), [$exclude]));
-        $best = max([0, ...array_values($scores)]);
-        $score = $scores[$id] ?? 0;
-        $tied = count(array_unique($scores)) <= 1;
-        $behind = $best > 0 ? min(1, max(0, ($best - $score) / $best)) : 0;
-        $defenseChance = $tied ? 0.25 : ($score >= $best ? 0.65 : 0.25 - 0.15 * $behind);
-        $desired = $tied ? 2.5 : ($score >= $best ? 1.0 : 2.0 + 3.0 * $behind);
+        $n = count($scores);
+        $best = max([0, ...$scores]);
+        $gap = $best - ($scores[$id] ?? 0);
+        $behind = min(1, $gap / max(200, $best));
+        $unique = count(array_keys($scores, $best, true)) === 1;
         $raw = [];
-        $totals = [0.0, 0.0];
-        foreach ($kinds as $kind) {
-            $defense = (int) $catalog->defense($kind);
-            $raw[$kind] = $defense ? 1.0 : max(0.02, exp(-(($catalog->disturbance($kind) - $desired) ** 2) / 2));
-            $totals[$defense] += $raw[$kind];
+        foreach ($catalog->kinds($type) as $kind) {
+            if ($kind === $exclude || ($kind === 'revenge' && ($n !== 2 || ! $gap)) ||
+                ($kind === 'duel' && $n !== 2) ||
+                ($kind === 'bounty' && $n < 3) ||
+                ($kind === 'comeback' && ! $gap)) {
+                continue;
+            }
+            if (in_array($kind, BonusCatalog::CROWN, true)) {
+                if (! $gap || ! $unique) {
+                    continue;
+                }
+                $raw[$kind] = (0.65 + 1.5 * $behind) / max(1, $n - 1);
+            } elseif ($catalog->defense($kind)) {
+                $raw[$kind] = $unique && ! $gap ? 2.4 : 1 - 0.4 * $behind;
+            } else {
+                $raw[$kind] = match ($kind) {
+                    'second_life','comeback','revenge' => 1 + 2 * $behind,
+                    'pinata' => 1.2 / max(2, $n),
+                    'duel','bomb','wager' => $n === 2 ? 1.6 : 1,
+                    default => 1,
+                };
+            }
         }
-        $weights = [];
-        foreach ($raw as $kind => $weight) {
-            $defense = (int) $catalog->defense($kind);
-            $weights[$kind] = $weight / $totals[$defense] * ($defense ? $defenseChance : 1 - $defenseChance);
-        }
+        $sum = array_sum($raw);
 
-        return $weights;
+        return array_map(static fn ($w) => $w / $sum, $raw);
     }
 
     /** @param array<int, int> $scores */
-    public function choose(string $type, int $id, array $scores, ?string $exclude = null): string
+    public function choose(string $type, int $id, array $scores, ?string $exclude = null, ?callable $allow = null): string
     {
         $weights = $this->weights($type, $id, $scores, $exclude);
+        if ($allow) {
+            $weights = array_filter($weights, $allow, ARRAY_FILTER_USE_KEY);
+        }
         if ($weights === []) {
             throw new \InvalidArgumentException('No compatible bonus available.');
         }

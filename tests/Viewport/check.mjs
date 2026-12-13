@@ -366,6 +366,8 @@ for (const [width, height] of formats.filter(
         await page.evaluate(
             () => (window.process = { env: { NODE_ENV: 'production' } }),
         );
+        // setContent keeps window properties from the previous drawing scenario.
+        await page.evaluate(() => delete window.lastLaunch);
         await page.addScriptTag({ content: js });
         await page.evaluate(
             ({ game, phone }) => window.mountLayout(game, phone),

@@ -1,5 +1,7 @@
 # Vérification approfondie des bonus
 
+> Historique. Les règles en vigueur figurent dans [Rivalités et équilibrage](bonus-rivalites.md).
+
 ## Scénarios automatisés
 
 - Les 11 couples jeu/objet : trois bonus de quiz, quatre de blind test, deux de phrases et deux de dessin. Attribution compatible, cibles collectives, durée et confidentialité de la poche.

@@ -12,12 +12,14 @@ import subprocess
 import tempfile
 
 
-def build(source_root: Path, ffmpeg: str) -> None:
+def build(source_root: Path, ffmpeg: str, kinds: list[str]) -> None:
     output = Path(__file__).resolve().parents[1] / 'public/audio/sfx/scenes'
     manifest = json.loads((output / 'sources.json').read_text())
     from array import array
     import math
 
+    if kinds:
+        manifest = {f'{kind}.mp3': manifest[f'{kind}.mp3'] for kind in kinds}
     for filename, scene in manifest.items():
         mixed = array('f', [0.0]) * round(48000 * scene['mix']['duration'])
         for layer in scene['sources']:
@@ -53,9 +55,25 @@ def build(source_root: Path, ffmpeg: str) -> None:
             raise ValueError(f'Silent scene: {filename}')
         with tempfile.TemporaryDirectory() as temporary:
             target = Path(temporary) / filename
+            output_filter = 'loudnorm=I=-18:TP=-3:LRA=7'
+            if scene['mix'].get('limit_transients'):
+                # Measure the stereo signal before limiting. Short impacts otherwise
+                # hit the peak ceiling long before reaching the loudness target.
+                stereo = 'pan=stereo|c0=c0|c1=c0'
+                measured = subprocess.run(
+                    [ffmpeg, '-hide_banner', '-f', 'f32le', '-ar', '48000', '-ac', '1',
+                     '-i', '-', '-af', stereo + ',loudnorm=print_format=json', '-f', 'null', '-'],
+                    input=mixed.tobytes(), capture_output=True, check=True, timeout=30)
+                report = measured.stderr
+                stats = json.loads(report[report.rindex(b'{'):report.rindex(b'}') + 1])
+                level = stats['input_i']
+                gain = scene['mix']['loudness_lufs'] - float(level) + 0.6
+                ceiling = 10 ** (scene['mix']['true_peak_db'] / 20)
+                output_filter = (f'{stereo},volume={gain}dB,aresample=192000,'
+                                 f'alimiter=limit={ceiling}:level=0:latency=1:release=12')
             subprocess.run(
                 [ffmpeg, '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '48000',
-                 '-ac', '1', '-i', '-', '-af', 'loudnorm=I=-18:TP=-3:LRA=7',
+                 '-ac', '1', '-i', '-', '-af', output_filter,
                  '-t', '2.8', '-ac', '2', '-ar', '48000', '-c:a', 'libmp3lame',
                  '-b:a', '160k', str(target)], input=mixed.tobytes(), check=True, timeout=30)
             (output / filename).write_bytes(target.read_bytes())
@@ -66,5 +84,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sources', required=True, type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
+    parser.add_argument('kinds', nargs='*', help='Only rebuild these bonus kinds (default: all)')
     options = parser.parse_args()
-    build(options.sources, options.ffmpeg)
+    build(options.sources, options.ffmpeg, options.kinds)

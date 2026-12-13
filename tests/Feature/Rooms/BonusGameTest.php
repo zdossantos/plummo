@@ -276,7 +276,7 @@ it('launches every compatible object with the expected targets and lifetime', fu
     giveTestBonus($game, $members[$sender][0], $kind);
     $this->withCookie('plummo_player_'.$room->code, $members[$sender][1])->postJson('/rooms/'.$room->code.'/bonuses', ['game_id' => $game->id, 'round' => 1, 'item_id' => 'test-object'])->assertOk();
     $effects = $game->fresh()->state['bonuses']['effects'];
-    expect(array_column($effects, 'target'))->toBe($type === 'drawing' ? [$members[0][0]] : [$members[1][0], $members[2][0]]);
+    expect(array_column($effects, 'target'))->toBe($kind === 'artist' ? [0] : ($type === 'drawing' ? [$members[0][0]] : [$members[1][0], $members[2][0]]));
     foreach ($effects as $effect) {
         expect($effect['kind'])->toBe($kind);
         expect($effect['expiresAt'])->toBe($duration === null ? null : $effect['startedAt'] + $duration);

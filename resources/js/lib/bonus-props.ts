@@ -18,6 +18,31 @@ export function makeProp(
 ) {
     // Seconds from launch to the main accent of each 2.8 s local sound.
     const impact = {
+        bomb: 1.12,
+        poison: 1.12,
+        confiscate: 1.12,
+        magnet: 1.12,
+        jackpot: 1.12,
+        wager: 1.12,
+        vampire: 1.12,
+        karma: 1.12,
+        shell: 1.12,
+        pickpocket: 1.12,
+        mine: 1.12,
+        breaker: 1.12,
+        reflect: 1.12,
+        sabotage: 1.12,
+        second_life: 1.12,
+        comeback: 1.12,
+        heist: 1.12,
+        circuit: 1.12,
+        steal: 1.12,
+        fifty: 1.12,
+        revenge: 1.12,
+        all_in: 1.12,
+        insurance: 1.12,
+        duel: 1.12,
+        bounty: 1.12,
         accent: 0.45,
         advert: 0.74,
         alarm: 0.84,
@@ -263,7 +288,452 @@ export function makeProp(
         drum(p, ink, 0.002, 0.2, 0, -1.37, 0, 0.088);
         box(p, white, 0.055, 1.65, 0.025, 0, 0, 0.235);
     }
+    function coin(parent: T.Object3D, x = 0, y = 0, z = 0, size = 1) {
+        const c = group(parent, x, y, z);
+        c.scale.setScalar(size);
+        disc(c, gold, 0.78, 0.28);
+        disc(c, cream, 0.66, 0.08, 0, 0, 0.14);
+        ring(c, gold, 0.68, 0.052, 0, 0, 0.17);
+        star(c, 0.5, 0, 0, 0.22);
+        return c;
+    }
+    function crown(parent: T.Object3D, y = 0, z = 0) {
+        const c = group(parent, 0, y, z);
+        cut(
+            c,
+            gold,
+            [
+                [-0.82, -0.38],
+                [-1, 0.48],
+                [-0.41, 0.1],
+                [0, 0.8],
+                [0.41, 0.1],
+                [1, 0.48],
+                [0.82, -0.38],
+            ],
+            0.42,
+        );
+        box(c, cream, 1.8, 0.26, 0.56, 0, -0.4);
+        for (const i of [-1, 0, 1]) ball(c, cream, 0.14, i, i ? 0.48 : 0.8);
+        box(c, pink, 0.29, 0.29, 0.13, 0, 0.04, 0.24).rotation.z = pi / 4;
+        return c;
+    }
+    function heart(parent: T.Object3D) {
+        cut(
+            parent,
+            pink,
+            [
+                [-0.94, 0.04],
+                [-0.62, 0.52],
+                [0.62, 0.52],
+                [0.94, 0.04],
+                [0, -1],
+            ],
+            0.5,
+        );
+        for (const i of [-1, 1]) disc(parent, pink, 0.5, 0.55, i * 0.49, 0.28);
+        ball(parent, white, 0.13, -0.59, 0.48, 0.29).scale.y = 0.58;
+    }
+    function arrow(parent: T.Object3D, c: number) {
+        cut(
+            parent,
+            c,
+            [
+                [-0.75, -0.16],
+                [0.14, -0.16],
+                [0.14, -0.48],
+                [0.8, 0],
+                [0.14, 0.48],
+                [0.14, 0.16],
+                [-0.75, 0.16],
+            ],
+            0.26,
+        );
+    }
+    function mask(parent: T.Object3D, z: number) {
+        for (const s of [-1, 1]) {
+            const eye = group(parent, s * 0.36, 0, z);
+            box(eye, ink, 0.88, 0.57, 0.23, 0, 0, 0, 0.11);
+            ball(eye, white, 0.16, 0, 0, 0.1).scale.set(1.35, 0.61, 0.45);
+            eye.rotation.z = s * 0.22;
+        }
+    }
+    function land(t: number) {
+        return T.MathUtils.smoothstep(t, impact - 0.52, impact);
+    }
+    function open(t: number) {
+        return T.MathUtils.smoothstep(t, impact, impact + 0.46);
+    }
     switch (kind) {
+        case 'bomb':
+        case 'mine': {
+            if (kind === 'bomb') {
+                ball(body, ink, 0.96, 0, -0.15);
+                drum(body, gold, 0.34, 0.31, 0, 0.83);
+                const glint = star(body, 0.38, 0.26, 1.23);
+                print(body, '?', 1.48, 0, -0.13, 0.98, cream);
+                moves.push((t) => {
+                    glint.rotation.z = -t * 8;
+                });
+            } else {
+                drum(body, lilac, 1.13, 0.43, 0, -0.52);
+                drum(body, ink, 1, 0.28, 0, -0.24);
+                ball(body, pink, 0.77).scale.y = 0.8;
+                for (let i = 0; i < 10; i++)
+                    ball(
+                        body,
+                        cream,
+                        0.095,
+                        1.12 * Math.sin((i * pi) / 5),
+                        -0.53,
+                        1.12 * Math.cos((i * pi) / 5),
+                    );
+            }
+            moves.push((t) => {
+                const tense = land(t) * (1 - open(t));
+                body.rotation.z = 0.13 * Math.sin(t * 35) * tense;
+                body.scale.set(1 + 0.25 * tense, 1 - 0.34 * tense, 1);
+                body.position.y =
+                    kind === 'mine'
+                        ? -0.43 * land(t)
+                        : 0.48 * Math.sin(pi * open(t));
+            });
+            break;
+        }
+        case 'poison': {
+            box(body, lilac, 1.6, 1.26, 1.33, 0, -0.42);
+            box(body, mint, 0.32, 1.29, 1.36, 0, -0.42);
+            const lid = group(body);
+            box(lid, pink, 1.8, 0.37, 1.52);
+            box(lid, mint, 0.34, 0.4, 1.56);
+            for (const s of [-1, 1])
+                ring(lid, mint, 0.25, 0.081, s * 0.29, 0.39).scale.y = 0.71;
+            const face = group(body, 0, -0.44, 0.72);
+            disc(face, white, 0.45, 0.1);
+            for (const s of [-1, 1])
+                disc(face, ink, 0.085, 0.05, 0.16 * s, 0.06, 0.062);
+            ring(face, ink, 0.13, 0.033, 0, -0.2, 0.066, pi);
+            moves.push((t) => {
+                lid.position.y = 0.33 + 0.87 * open(t);
+                lid.rotation.z = -0.42 * open(t);
+                face.scale.setScalar(0.01 + land(t));
+            });
+            break;
+        }
+        case 'confiscate':
+        case 'circuit':
+        case 'bounty':
+        case 'duel': {
+            const leader = crown(body, 0.22, 0.33);
+            if (kind === 'bounty') {
+                disc(body, pink, 1.26, 0.24);
+                ring(body, cream, 0.97, 0.11, 0, 0, 0.12);
+                ring(body, cream, 0.48, 0.097, 0, 0, 0.12);
+            } else if (kind === 'duel') {
+                for (const s of [-1, 1]) {
+                    const side = group(body, 0, -0.56, 0.54);
+                    arrow(side, s === 1 ? pink : mint);
+                    side.rotation.z = s === 1 ? pi : 0;
+                    moves.push((t) => {
+                        side.position.x =
+                            s * (1.71 - 0.93 * land(t) + 0.32 * open(t));
+                    });
+                }
+            } else {
+                const seal = group(body, 0.29, -0.34, 0.73);
+                if (kind === 'confiscate') {
+                    disc(seal, pink, 0.67, 0.26);
+                    box(seal, white, 0.94, 0.23, 0.09, 0, 0, 0.14);
+                } else {
+                    ring(seal, pink, 0.83, 0.11);
+                    box(seal, pink, 1.65, 0.21, 0.23).rotation.z = 0.82;
+                }
+                moves.push((t) => {
+                    seal.scale.setScalar(land(t));
+                    seal.rotation.z = -pi * (1 - land(t));
+                });
+            }
+            moves.push((t) => {
+                leader.rotation.z =
+                    0.33 * (1 - land(t)) - 0.27 * Math.sin(pi * open(t));
+                leader.position.y =
+                    (kind === 'duel' ? 0.55 : 0.16) + 0.74 * (1 - land(t));
+            });
+            break;
+        }
+        case 'magnet':
+        case 'vampire':
+        case 'heist':
+        case 'steal':
+        case 'pickpocket': {
+            if (kind === 'magnet') {
+                ring(body, pink, 0.72, 0.24, 0, -0.16, 0, pi).rotation.z = pi;
+                for (const s of [-1, 1]) {
+                    drum(body, pink, 0.24, 0.84, s * 0.72, 0.26);
+                    drum(body, blue, 0.25, 0.36, s * 0.72, 0.84);
+                }
+                body.rotation.z = -0.32;
+            } else if (kind === 'vampire') {
+                ball(body, ink, 0.73);
+                for (const s of [-1, 1]) {
+                    const wing = group(body, s * 0.54);
+                    cut(
+                        wing,
+                        lilac,
+                        [
+                            [0, 0.32],
+                            [0.55, 0.72],
+                            [1, 0.68],
+                            [0.81, 0.22],
+                            [0.9, -0.22],
+                            [0.38, -0.16],
+                            [0, -0.56],
+                        ],
+                        0.18,
+                    );
+                    wing.scale.x = s;
+                    moves.push((t) => {
+                        wing.rotation.y = s * 0.8 * Math.sin(t * 12);
+                    });
+                    box(
+                        body,
+                        cream,
+                        0.26,
+                        0.078,
+                        0.09,
+                        s * 0.27,
+                        0.13,
+                        0.68,
+                    ).rotation.z = s * 0.35;
+                    drum(body, white, 0.01, 0.38, s * 0.24, -0.34, 0.64, 0.117);
+                }
+            } else if (kind === 'heist') {
+                ball(body, gold, 0.94, 0, -0.26).scale.z = 0.8;
+                drum(body, gold, 0.33, 0.51, 0, 0.87, 0, 0.57);
+                drum(body, pink, 0.47, 0.19, 0, 0.63);
+                mask(body, 0.73);
+            } else {
+                box(body, blue, 1.74, 1.13, 0.59, 0, -0.34);
+                cut(
+                    body,
+                    blue,
+                    [
+                        [-0.83, -0.83],
+                        [0.83, -0.83],
+                        [0, -1.26],
+                    ],
+                    0.54,
+                );
+                box(body, mint, 1.84, 0.31, 0.71, 0, 0.19);
+                if (kind === 'pickpocket') mask(body, 0.43);
+                else star(body, 0.39, 0, -0.39, 0.33);
+            }
+            for (let i = 0; i < 3; i++) {
+                const prize = group(body);
+                if (kind === 'steal' || kind === 'pickpocket') {
+                    box(prize, lilac, 0.58, 0.67, 0.22);
+                    star(prize, 0.23, 0, 0, 0.14);
+                } else coin(prize, 0, 0, 0, 0.37);
+                moves.push((t) => {
+                    const f =
+                        1 -
+                        T.MathUtils.smoothstep(
+                            t,
+                            0.23 + i * 0.18,
+                            impact + i * 0.18,
+                        );
+                    prize.position.set(
+                        (i - 1) * f * 1.94,
+                        0.13 + 1.66 * f,
+                        0.9,
+                    );
+                    prize.rotation.y = pi * f * 2;
+                    prize.scale.setScalar(Math.min(1, f * 4));
+                    body.position.y = 0.19 * Math.sin(pi * open(t));
+                });
+            }
+            break;
+        }
+        case 'jackpot':
+        case 'insurance': {
+            if (kind === 'insurance') {
+                ring(body, ink, 0.24, 0.06, 0.24, -0.83, 0, pi).rotation.z = pi;
+                drum(body, ink, 0.06, 1.62);
+                mesh(
+                    body,
+                    new T.SphereGeometry(1.2, 24, 12, 0, pi * 2, 0, pi / 2),
+                    mint,
+                    0,
+                    0.13,
+                ).scale.y = 0.69;
+                for (let i = -2; i <= 2; i++)
+                    ball(
+                        body,
+                        cream,
+                        0.24,
+                        i * 0.47,
+                        0.12,
+                        Math.sqrt(1.42 - i * i * 0.22),
+                    ).scale.y = 0.51;
+            } else coin(body);
+            for (let i = 0; i < 5; i++) {
+                const reward = coin(body, 0, 0, 0.48, 0.37);
+                moves.push((t) => {
+                    const f = T.MathUtils.smoothstep(
+                        t,
+                        impact - 0.1 + i * 0.054,
+                        impact + 0.84 + i * 0.054,
+                    );
+                    reward.position.x = (i - 2) * 0.79 * f;
+                    reward.position.y =
+                        kind === 'insurance'
+                            ? -0.31 - 0.92 * f
+                            : 1.55 * Math.sin(pi * f) - 0.78 * f;
+                    reward.rotation.y = pi * f * 2;
+                    reward.visible = t >= impact - 0.1 + i * 0.054;
+                });
+            }
+            moves.push((t) => {
+                body.scale.x = 0.33 + 0.67 * land(t);
+            });
+            break;
+        }
+        case 'wager':
+        case 'fifty':
+        case 'all_in': {
+            const count = kind === 'all_in' ? 3 : 1;
+            for (let j = 0; j < count; j++) {
+                const chip = group(body);
+                disc(chip, kind === 'fifty' ? mint : pink, 1, 0.24);
+                for (let i = 0; i < 12; i++) {
+                    const angle = (i * pi) / 6;
+                    box(
+                        chip,
+                        white,
+                        0.155,
+                        0.23,
+                        0.26,
+                        0.86 * Math.sin(angle),
+                        0.86 * Math.cos(angle),
+                    ).rotation.z = -angle;
+                }
+                disc(chip, cream, 0.68, 0.07, 0, 0, 0.14);
+                if (kind === 'all_in') star(chip, 0.53, 0, 0, 0.21);
+                else if (kind === 'fifty')
+                    print(chip, '50/50', 1.48, 0, 0, 0.21);
+                else
+                    for (const s of [-1, 1])
+                        box(
+                            chip,
+                            ink,
+                            0.19,
+                            0.95,
+                            0.12,
+                            0,
+                            0,
+                            0.22,
+                        ).rotation.z = (s * pi) / 4;
+                moves.push((t) => {
+                    chip.rotation.y = (1 - land(t)) * pi * 2;
+                    chip.position.set(
+                        j * 0.14 - (0.14 * (count - 1)) / 2,
+                        (j - 1) *
+                            (0.33 + 0.44 * (1 - land(t))) *
+                            (count > 1 ? 1 : 0),
+                        j * 0.31,
+                    );
+                });
+            }
+            break;
+        }
+        case 'karma':
+        case 'sabotage':
+        case 'revenge':
+        case 'comeback': {
+            if (kind === 'revenge') heart(body);
+            else star(body, 0.64);
+            for (const s of [-1, 1]) {
+                const a = group(body);
+                arrow(a, s === 1 ? mint : pink);
+                moves.push((t) => {
+                    if (kind === 'comeback') {
+                        a.rotation.z = pi / 2;
+                        a.position.set(s * 0.93, land(t) * 1.78 - 1.05, 0);
+                    } else {
+                        const angle = pi * land(t) + (s === 1 ? 0 : pi);
+                        a.position.set(
+                            1.15 * Math.sin(angle),
+                            1.15 * Math.cos(angle),
+                            0.21,
+                        );
+                        a.rotation.z = -angle;
+                        if (kind === 'sabotage' && s === -1) a.visible = false;
+                    }
+                });
+            }
+            break;
+        }
+        case 'shell': {
+            for (let i = -2; i <= 2; i++) {
+                const rib = group(body, 0, -0.87);
+                ball(rib, i % 2 ? blue : mint, 0.48, 0, 0.97).scale.set(
+                    0.8,
+                    2.13,
+                    0.8,
+                );
+                moves.push((t) => {
+                    rib.rotation.z = i * (0.07 + 0.39 * land(t));
+                });
+            }
+            ball(body, white, 0.47, 0, -0.7, 0.5);
+            print(body, '65', 0.78, 0, -0.7, 0.98);
+            break;
+        }
+        case 'breaker': {
+            for (const s of [-1, 1]) {
+                const link = ring(body, ink, 0.48, 0.136);
+                link.scale.x = 1.36;
+                moves.push((t) => {
+                    link.position.set(
+                        s * (0.55 + 0.58 * open(t)),
+                        s * 0.13,
+                        s * 0.08,
+                    );
+                    link.rotation.set(s * 0.49, s * 0.26, s * 0.68 * open(t));
+                });
+            }
+            const crack = print(body, '/bonuses/bolt.svg', 1.84, 0, 0, 0.64);
+            moves.push((t) => {
+                crack.scale.setScalar(land(t));
+            });
+            break;
+        }
+        case 'reflect': {
+            for (const s of [-1, 1]) {
+                const copy = group(body, 0, 0, s * 0.14);
+                box(copy, s === 1 ? mint : lilac, 1.34, 1.94, 0.23);
+                box(copy, s === 1 ? white : blue, 1.11, 1.7, 0.08, 0, 0, 0.12);
+                star(copy, 0.51, 0, 0, 0.19);
+                moves.push((t) => {
+                    copy.rotation.z = -s * 0.18 * land(t);
+                    copy.position.x = s * 0.81 * land(t);
+                });
+            }
+            break;
+        }
+        case 'second_life': {
+            heart(body);
+            const plus = group(body, 0.63, -0.52, 0.47);
+            for (const a of [0, pi / 2])
+                box(plus, mint, 0.32, 1.04, 0.23).rotation.z = a;
+            moves.push((t) => {
+                body.scale.setScalar(0.91 + 0.14 * Math.abs(Math.sin(t * 7)));
+                plus.scale.setScalar(land(t));
+                plus.rotation.z = pi * (1 - land(t));
+            });
+            break;
+        }
+
         case 'dice': {
             box(body, lilac, 1.6, 1.6, 1.6, 0, 0, 0, 0.16);
             for (let i = 0; i < 6; i++) {
@@ -524,11 +994,41 @@ export function makeProp(
                     body.position.y = 0.43;
                 });
             }
-            const spill = ball(root, pink, 1, 0, -1.34, 0.12);
-            moves.push((t) => {
-                const f = Math.min(1, Math.max(0, (t - impact) * 4));
-                spill.scale.set(f * 1.36, f * 0.11, f * 0.85);
-            });
+            if (kind === 'paint') {
+                for (const side of [-1, 1]) {
+                    const spill = ball(
+                        root,
+                        side === 1 ? pink : mint,
+                        1,
+                        side * 0.61,
+                        -1.34,
+                        0.12,
+                    );
+                    moves.push((t) => {
+                        const f = open(t);
+                        spill.scale.set(f * 0.84, f * 0.11, f * 0.85);
+                    });
+                }
+            } else {
+                const barrier = group(root, 0, -1.23, 0.32);
+                box(barrier, ink, 2.38, 0.68, 0.28);
+                for (let i = -2; i <= 2; i++)
+                    box(
+                        barrier,
+                        gold,
+                        0.23,
+                        0.62,
+                        0.06,
+                        i * 0.445,
+                        0,
+                        0.15,
+                    ).rotation.z = -0.42;
+                moves.push((t) => {
+                    const f = open(t);
+                    barrier.scale.setScalar(f);
+                    barrier.position.y = -1.23 + 0.46 * f;
+                });
+            }
             break;
         }
         case 'soap':
@@ -778,18 +1278,35 @@ export function makeProp(
                 0,
             );
             if (artist) {
-                const mask = print(
+                const label = group(body, 0, -0.96, 0.14);
+                box(label, ink, 2.5, 0.57, 0.13);
+                for (const side of [-1, 1]) {
+                    ball(label, mint, 0.1, 0.86 * side, -0.06, 0.1);
+                    box(
+                        label,
+                        mint,
+                        0.055,
+                        0.23,
+                        0.06,
+                        0.94 * side,
+                        0.055,
+                        0.1,
+                    );
+                }
+                print(label, '???', 0.78, 0, 0, 0.1, cream);
+                const disguise = print(
                     body,
                     '/bonuses/artist.svg',
-                    1.34,
+                    1.84,
                     0,
-                    -0.24,
+                    -0.12,
                     0.13,
                 );
                 moves.push((t) => {
-                    const f = 1 - T.MathUtils.smoothstep(t, 0.63, impact);
-                    mask.position.y = -0.24 + f * 1.35;
-                    mask.rotation.z = -f * 0.68;
+                    const f = 1 - land(t);
+                    disguise.position.y = -0.12 + f * 1.35;
+                    disguise.rotation.z = -f * 0.68;
+                    label.scale.setScalar(1 - f);
                 });
             }
             if (kind === 'photobomb') {

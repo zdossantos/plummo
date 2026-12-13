@@ -1,7 +1,9 @@
 # Bruitages des animations Plummo
 
-38 montages de bruitages de bibliothèque, servis localement. Aucun son synthétisé à l’exécution.
+63 montages de bruitages de bibliothèque, servis localement. Aucun son synthétisé à l’exécution.
 Les fichiers sources sont sous CC0 1.0 ou CC-BY 3.0. Les extraits CC-BY restent sous cette licence ; les crédits ci-dessous accompagnent également les vidéos distribuées.
+
+Les 25 objets de rivalité utilisent des prises CC0 avec un impact à 1,12 s. Les pièces et les tissus de « 202 More Sound Effects » différencient les vols et les enjeux. Les impacts de bois, de verre et de métal, les ressorts, les bulles et les voix de créatures proviennent des collections de rubberduck. Les coups de pinceau, le tampon et le déguisement conservent leur rythme propre.
 
 ## Crédits
 
@@ -33,6 +35,9 @@ Puis :
 
 ```sh
 python3 scripts/build-bonus-sfx.py --sources /chemin/vers/les/sources
+
+# Reconstruire uniquement les objets indiqués
+python3 scripts/build-bonus-sfx.py --sources /chemin/vers/les/sources jackpot duel paint
 ```
 
-FFmpeg doit être disponible sur PATH (ou utiliser `--ffmpeg /chemin/ffmpeg`). Le script vérifie les empreintes avant toute conversion. Sortie : stéréo 48 kHz, MP3 160 kbit/s, durée 2,8 s, volume cible −18 LUFS et crête cible −3 dB. Les silences entre gestes sont intentionnels.
+Utiliser FFmpeg 7.1 sur PATH (ou utiliser `--ffmpeg /chemin/ffmpeg`). Le script vérifie les empreintes avant toute conversion. Sortie : stéréo 48 kHz, MP3 160 kbit/s, durée 2,8 s, volume cible −18 LUFS et crête cible −3 dB. Les recettes avec `limit_transients` mesurent le signal stéréo, ajoutent 0,6 dB pour compenser les pertes de limitation et d’encodage, puis limitent les crêtes à 192 kHz. Les silences entre gestes sont intentionnels.

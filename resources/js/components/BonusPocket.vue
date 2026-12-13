@@ -31,7 +31,7 @@ const strike = computed(() =>
     props.bonuses.effects.some((e) => e.kind === 'strike'),
 );
 const defensive = (kind: string) =>
-    ['shield', 'soap', 'boomerang'].includes(kind);
+    ['shield', 'soap', 'boomerang', 'reflect', 'karma'].includes(kind);
 // Keep the remaining object under the same thumb when its neighbour is used.
 const rightSlot = ref<string>();
 watch(
