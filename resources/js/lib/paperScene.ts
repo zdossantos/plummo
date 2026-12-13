@@ -1,4 +1,4 @@
-import { foldedStar, type Brush } from './studioSet';
+import { foldedStar, paperGrain, type Brush } from './studioSet';
 import * as T from 'three';
 import { turntable } from './turntable';
 import type { Cue, Mode } from './theatre';
@@ -106,25 +106,7 @@ export function createScene(
     sun.position.set(-4, 6, 4);
     scene.add(sun, new T.HemisphereLight('#fff5cc', '#e1776d', 1.8));
 
-    // Fine paper fibres stay locked to the stage surface.
-    const fibres = new Uint8Array(128 * 128 * 4);
-    for (let i = 0; i < fibres.length; i += 4) {
-        const x = (i / 4) % 128,
-            y = Math.floor(i / 512);
-        const fibre = Math.sin(
-            ((x + 2 * Math.sin((y * Math.PI) / 32)) * Math.PI) / 4,
-        );
-        const grey =
-            223 +
-            (((i * 2654435761) >>> 24) % 27) +
-            fibre * 5 -
-            (y % 4 === 0 ? 9 : 0);
-        fibres.set([grey, grey, grey, 255], i);
-    }
-    const grain = new T.DataTexture(fibres, 128, 128);
-    grain.wrapS = grain.wrapT = T.RepeatWrapping;
-    grain.magFilter = grain.minFilter = T.LinearFilter;
-    grain.needsUpdate = true;
+    const grain = paperGrain();
     const card = new T.MeshBasicMaterial({ vertexColors: true, map: grain });
     const gilded = new T.MeshLambertMaterial({
         color: '#ffbe36',

@@ -73,10 +73,10 @@ it('launches a collective bonus in one click while phone and screen stay inside 
         if ($reduced) {
             expect($screen->page()->evaluate('() => [".bonus-launch", ".bonus-launch-projectile"].every(selector => getComputedStyle(document.querySelector(selector)).animationName === "none")'))->toBeTrue();
             expect($screen->page()->evaluate('() => getComputedStyle(document.querySelector(".bonus-stage-scene")).display'))->toBe('none');
-            $screen->assertVisible('.bonus-stage-reduced');
+            $screen->assertVisible('.bonus-stage-reduced')->assertMissing('.bonus-props');
         } else {
-            $screen->assertVisible('.vfx-lightning');
-            expect($screen->page()->evaluate('() => document.querySelector(".vfx-lightning").getBoundingClientRect().height'))->toBeGreaterThan(600);
+            $screen->assertVisible('canvas.bonus-props[data-props]');
+            expect($screen->page()->evaluate('() => { const canvas = document.querySelector(".bonus-props"); return canvas.dataset.props === document.querySelector("[data-launch-id]").dataset.launchId && canvas.clientHeight === innerHeight && canvas.clientWidth === innerWidth && getComputedStyle(canvas).pointerEvents === "none"; }'))->toBeTrue();
         }
         $screen->screenshot(filename: 'bonus-launch-'.($reduced ? 'reduced' : 'animated'));
 

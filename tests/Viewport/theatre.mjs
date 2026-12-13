@@ -76,7 +76,7 @@ export async function theatre(page, css, js, cache, games) {
         const qr = page.locator('.screen-join img');
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
-        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await page.waitForSelector('.paper-stage canvas', { timeout: 15000 });
         const before = await qr.boundingBox();
         await capture(lang + '-3d');
         await toggle.click();
@@ -84,7 +84,7 @@ export async function theatre(page, css, js, cache, games) {
         assert.equal((await qr.boundingBox()).width, before.width);
         await capture(lang + '-2d');
         await toggle.click();
-        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await page.waitForSelector('.paper-stage canvas', { timeout: 15000 });
         const sound = page.locator('.sound-controls button');
         assert.equal(await sound.getAttribute('aria-pressed'), 'false');
         if (lang === 'fr') {
@@ -549,6 +549,34 @@ export async function theatre(page, css, js, cache, games) {
             await page.waitForTimeout(100);
             assert.equal(await turning.count(), 0);
             assert.equal(await shutters.count(), 0);
+            const round = { ...quiz, id: 88, me: null };
+            await update(round);
+            await page.evaluate(() => window.countdown(30));
+            const at = round.deadline - 30;
+            const launch = {
+                ...round,
+                bonuses: {
+                    ...round.bonuses,
+                    launches: [
+                        { id: 'spark', kind: 'bolt', actorId: 1, at },
+                        {
+                            id: 'guard',
+                            kind: 'shield',
+                            actorId: 2,
+                            at,
+                            reaction: true,
+                        },
+                    ],
+                },
+            };
+            await update(launch);
+            await page
+                .locator('canvas[data-props="spark guard"]')
+                .waitFor({ timeout: 5000 });
+            await update(launch, false);
+            await update(launch);
+            assert.equal(await page.locator('.bonus-impact').count(), 0);
+            assert.equal(await page.locator('canvas[data-props]').count(), 0);
             await page.emulateMedia({ reducedMotion: 'reduce' });
         }
         await page.evaluate(
@@ -584,7 +612,7 @@ export async function theatre(page, css, js, cache, games) {
         await page.locator('.paper-error').waitFor();
         assert.equal(await page.locator('.paper-stage').count(), 0);
         await toggle.click();
-        await page.waitForSelector('.paper canvas', { timeout: 15000 });
+        await page.waitForSelector('.paper-stage canvas', { timeout: 15000 });
         await toggle.click();
         assert.equal(await page.locator('.paper-stage').count(), 0);
     }

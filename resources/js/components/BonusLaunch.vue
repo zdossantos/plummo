@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue';
 import BonusIcon from '@/components/BonusIcon.vue';
-import BonusImpact from '@/components/BonusImpact.vue';
+import BonusStage from '@/components/BonusStage.vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import {
     BonusLaunchTracker,
@@ -13,6 +13,7 @@ import type { GameState, RoomState } from '@/types/rooms';
 
 const props = defineProps<{
     screen?: boolean;
+    theatre?: boolean;
     game: GameState | null;
     room: RoomState | null;
     serverNow: number;
@@ -69,10 +70,10 @@ function actor(id: number) {
         aria-live="polite"
         aria-atomic="false"
     >
-        <BonusImpact
-            v-for="event in screen ? selectImpactEvents(active) : []"
-            :key="'impact-' + event.id"
-            :event="event"
+        <BonusStage
+            v-if="screen"
+            :events="selectImpactEvents(active)"
+            :theatre="theatre"
             :room="room"
         />
 

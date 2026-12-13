@@ -10,6 +10,29 @@ const brass = '#ffca58',
     mint = '#51d7c3';
 const half = Math.PI / 2;
 
+export function paperGrain() {
+    // Fine paper fibres stay locked to the stage surface.
+    const fibres = new Uint8Array(128 * 128 * 4);
+    for (let i = 0; i < fibres.length; i += 4) {
+        const x = (i / 4) % 128,
+            y = Math.floor(i / 512);
+        const fibre = Math.sin(
+            ((x + 2 * Math.sin((y * Math.PI) / 32)) * Math.PI) / 4,
+        );
+        const grey =
+            223 +
+            (((i * 2654435761) >>> 24) % 27) +
+            fibre * 5 -
+            (y % 4 === 0 ? 9 : 0);
+        fibres.set([grey, grey, grey, 255], i);
+    }
+    const grain = new T.DataTexture(fibres, 128, 128);
+    grain.wrapS = grain.wrapT = T.RepeatWrapping;
+    grain.magFilter = grain.minFilter = T.LinearFilter;
+    grain.needsUpdate = true;
+    return grain;
+}
+
 // Ten folded paper facets catch the light independently as the star turns.
 export function foldedStar() {
     const points: number[] = [];

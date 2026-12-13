@@ -162,7 +162,7 @@ try {
                 const reaction = scenes % (kinds.length + 3) >= kinds.length;
                 const result = await page.evaluate(
                     async ({ kind, reaction }) => {
-                        window.mountBonus(kind, reaction);
+                        await window.mountBonus(kind, reaction);
                         const stage = document.querySelector(
                             '[data-testid="bonus-impact"]',
                         );
@@ -240,9 +240,57 @@ try {
             }
         }
     }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const cases = [...kinds, 'shield', 'soap', 'boomerang'];
+    for (const [i, kind] of cases.entries()) {
+        await page.evaluate(
+            ([kind, i, reaction]) =>
+                window.showProps([
+                    { kind, id: String(i), actorId: 1, at: 100, reaction },
+                ]),
+            [kind, i, i >= kinds.length],
+        );
+        await page.waitForSelector('canvas[data-props="' + i + '"]', {
+            timeout: 5000,
+        });
+        assert.equal(
+            await page.evaluate(() => document.elementFromPoint(25, 25)?.id),
+            'underneath',
+        );
+    }
+    await page.evaluate(() =>
+        window.showProps([
+            { kind: 'bolt', id: 'a', actorId: 1 },
+            { kind: 'shield', id: 'b', actorId: 2, reaction: true },
+        ]),
+    );
+    await page.waitForSelector('canvas[data-props="a b"]');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForSelector('.bonus-stage-reduced');
+    await page.waitForSelector('canvas[data-props]', { state: 'hidden' });
+    await page.evaluate(() => window.showProps([]));
+    await page.waitForSelector('.bonus-impact', { state: 'detached' });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.evaluate(() =>
+        window.showProps([{ kind: 'bolt', id: 'fallback', actorId: 1 }]),
+    );
+    await page
+        .locator('canvas[data-props="fallback"]')
+        .evaluate((canvas) =>
+            canvas
+                .getContext('webgl2')
+                .getExtension('WEBGL_lose_context')
+                .loseContext(),
+        );
+    await page.locator('.vfx-lightning').waitFor();
+    assert.ok(
+        (await page.locator('.vfx-lightning').boundingBox()).height > 600,
+    );
     assert.deepEqual(errors, []);
     console.log(
-        `${kinds.length} sons décodés et crédités ; ${scenes} scènes Vue vérifiées (réactions, deux formats et mouvement réduit).`,
+        `${kinds.length} sons décodés et crédités, ${cases.length} scènes 3D et ${scenes} scènes Vue vérifiées (réactions, deux formats et mouvement réduit).`,
     );
 } finally {
     await browser.close();
