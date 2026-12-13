@@ -88,6 +88,11 @@ function scenery(index: number) {
         const start = xyz.length / 3;
         const dx = Math.cos(angle),
             dz = Math.sin(angle);
+        // Keep the slight scissor wobble identical on the front and back faces.
+        if (path.length > 8)
+            path = path.map((p, i) =>
+                p.clone().multiplyScalar(1 + 0.007 * Math.sin(i * 15 + x * 42)),
+            );
         const faces = T.ShapeUtils.triangulateShape(path, []);
         const count = path.length;
         // The fold line and edge catch more light on the upper left.
@@ -124,7 +129,7 @@ function scenery(index: number) {
                 point(
                     x + p.x * w * dx + 0.003 * dz,
                     y + p.y * h + 0.008,
-                    z - p.x * w * dz - 0.004 * dx,
+                    z - p.x * w * dz - 0.007 * dx,
                     new T.Color(highlight),
                 );
                 indices.push(a, b, k, b, k, l);
@@ -383,7 +388,7 @@ export function turntable(grain: T.Texture, shadow: T.Material) {
     const world = new T.Scene(),
         camera = new T.PerspectiveCamera(30, 1, 0.05, 30);
     world.add(camera);
-    camera.position.set(0, 1.34, 3.92);
+    camera.position.set(0, 1.47, 3.92);
     camera.lookAt(0, 0.39, 1.6);
     const key = new T.DirectionalLight('#fff1cf', 2.2);
     key.position.set(-4, 7, 3);
@@ -452,16 +457,19 @@ export function turntable(grain: T.Texture, shadow: T.Material) {
                 camera.updateProjectionMatrix();
             }
             rig.draw(state, aspect, t);
-            lights.draw(
+            const indoor = lights.draw(
                 t,
                 state.set,
                 state.reveal,
                 state.seconds,
                 state.focus,
+                state.brush,
+                state.arriving,
                 winner,
                 elapsed,
                 celebrating,
             );
+            sets[current].visible = !indoor;
             renderer.render(world, camera);
         },
         dispose() {

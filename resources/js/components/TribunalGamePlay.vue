@@ -136,6 +136,7 @@ const voters = (index: number) =>
                 :motion="revealed ? 'boing' : 'idle'"
                 :motion-key="game.phase"
             />
+            <span class="robe" />
         </div>
         <h1 class="tribunal-question">{{ game.round.question }}</h1>
         <div

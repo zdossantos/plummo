@@ -125,7 +125,16 @@ export function createScene(
     // Fine paper fibres stay locked to the stage surface.
     const fibres = new Uint8Array(128 * 128 * 4);
     for (let i = 0; i < fibres.length; i += 4) {
-        const grey = 216 + (((i * 2654435761) >>> 24) % 40);
+        const x = (i / 4) % 128,
+            y = Math.floor(i / 512);
+        const fibre = Math.sin(
+            ((x + 2 * Math.sin((y * Math.PI) / 32)) * Math.PI) / 4,
+        );
+        const grey =
+            223 +
+            (((i * 2654435761) >>> 24) % 27) +
+            fibre * 5 -
+            (y % 4 === 0 ? 9 : 0);
         fibres.set([grey, grey, grey, 255], i);
     }
     const grain = new T.DataTexture(fibres, 128, 128);
@@ -341,13 +350,18 @@ export function createScene(
             cue === 'enter' &&
             !matchMedia('(prefers-reduced-motion: reduce)').matches
         ) {
-            for (const { el } of newcomers)
+            for (const { el, x, y, r } of newcomers)
                 el.animate(
                     [
                         {
-                            translate: '0 -65%',
+                            translate:
+                                width >= 1000 &&
+                                height >= 600 &&
+                                width / height >= 1.5
+                                    ? `${-x}px ${y + r - height * 0.105}px`
+                                    : '0 -65%',
                             opacity: 0,
-                            scale: '.6',
+                            scale: '.32',
                             rotate: '-12deg',
                         },
                         {
@@ -359,7 +373,12 @@ export function createScene(
                         { translate: '0 -6%', scale: '.97 1.04', offset: 0.82 },
                         { translate: '0 0', scale: '1', rotate: '0deg' },
                     ],
-                    { duration: 680, easing: 'ease-out' },
+                    {
+                        duration: 740,
+                        delay: 250,
+                        fill: 'backwards',
+                        easing: 'ease-out',
+                    },
                 );
         }
         const target = changed ?? newcomers[0];
@@ -375,6 +394,7 @@ export function createScene(
         seconds: number,
         track: number,
         focus: number,
+        brush: number,
     ) {
         stars.count = 0;
         petals.count = 0;
@@ -428,7 +448,12 @@ export function createScene(
                 cue === 'podium'
                     ? T.MathUtils.clamp((elapsed - delay) / 0.76, 0, 1)
                     : 1;
-            const lift = (1 - progress) ** 3 * h * 0.86;
+            const lift =
+                progress === 1
+                    ? 0
+                    : ((1 - progress) ** 3 * 0.86 -
+                          0.036 * Math.sin(progress * Math.PI) ** 4) *
+                      h;
             const heading =
                 Math.sin(t * 0.6 + x) * 0.06 + (1 - progress) * 0.84;
             body.rotation.y = heading;
@@ -524,6 +549,8 @@ export function createScene(
                 seconds,
                 track,
                 focus,
+                brush,
+                arriving: cue === 'enter',
                 reveal,
             },
             winner ? winner.x / height : undefined,

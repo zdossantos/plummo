@@ -270,6 +270,22 @@ export async function theatre(page, css, js, cache, games) {
                     );
                 }
                 await capture(lang + '-' + game.type);
+                assert.equal(await page.locator('.studio-shutters').count(), 0);
+                if (game.type === 'drawing') {
+                    await update({
+                        ...game,
+                        me: null,
+                        bonuses: undefined,
+                        phase: 'reveal',
+                        round: { ...game.round, word: 'Maison' },
+                    });
+                    assert.ok(
+                        await page
+                            .locator('.drawing-artist.admiring')
+                            .isVisible(),
+                    );
+                    await capture(lang + '-gallery');
+                }
                 if (game.type === 'tribunal') {
                     await update({
                         ...game,
@@ -389,6 +405,10 @@ export async function theatre(page, css, js, cache, games) {
         if (lang === 'fr') {
             await page.emulateMedia({ reducedMotion: 'no-preference' });
             await update(reveal);
+            await page.locator('.paper-stage[data-set=quiz]').waitFor();
+            await page
+                .locator('.studio-shutters')
+                .waitFor({ state: 'detached' });
             await update({
                 ...reveal,
                 phase: 'results',
@@ -424,7 +444,11 @@ export async function theatre(page, css, js, cache, games) {
             });
             await page.waitForTimeout(100);
             assert.equal(await turning.count(), 0);
-            assert.ok(await page.locator('.game-question').isVisible());
+            const shutters = page.locator('.studio-shutters');
+            assert.ok(await shutters.isVisible());
+            assert.ok(await page.locator('.podium-slot-1').isVisible());
+            await page.locator('.game-question').waitFor();
+            await shutters.waitFor({ state: 'detached' });
             await update({
                 ...games.blind,
                 id: 21,
@@ -440,6 +464,7 @@ export async function theatre(page, css, js, cache, games) {
             });
             await page.waitForTimeout(100);
             assert.equal(await turning.count(), 0);
+            assert.equal(await shutters.count(), 0);
             await page.emulateMedia({ reducedMotion: 'reduce' });
         }
         await page.evaluate(

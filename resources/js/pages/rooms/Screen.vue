@@ -6,7 +6,8 @@ import StudioStage from '@/components/StudioStage.vue';
 import MemoryStage from '@/components/MemoryStage.vue';
 import PartyShow from '@/components/PartyShow.vue';
 import PartyProgress from '@/components/PartyProgress.vue';
-import { computed, provide, ref } from 'vue';
+import { usePreferredReducedMotion, useDocumentVisibility } from '@vueuse/core';
+import { computed, provide, ref, shallowRef, watch } from 'vue';
 import ScreenSound from '@/components/ScreenSound.vue';
 import BonusLaunch from '@/components/BonusLaunch.vue';
 import { soundSettings } from '@/lib/soundscape';
@@ -44,7 +45,15 @@ provide(soundSettings, {
     media,
     blocked: audioBlocked,
 });
-const { room, game, seconds, serverNow, closed, error, connected } = useRoom(
+const {
+    room: liveRoom,
+    game: liveGame,
+    seconds,
+    serverNow,
+    closed,
+    error,
+    connected,
+} = useRoom(
     props.room.code,
     {
         room: props.room,
@@ -55,78 +64,145 @@ const { room, game, seconds, serverNow, closed, error, connected } = useRoom(
     false,
     () => soundEnabled.value && !audioBlocked.value && soundVolume.value > 0,
 );
+// Hold only the outgoing picture. Audio and the server clock stay live.
+const motion = usePreferredReducedMotion();
+const visibility = useDocumentVisibility();
+const picture = computed(() => ({
+    room: liveRoom.value,
+    game: liveGame.value,
+}));
+const outgoing = shallowRef<typeof picture.value>();
+const scene = computed(() => outgoing.value ?? picture.value);
+const shutters = ref(false);
+function scenery({ room, game }: typeof picture.value) {
+    if (room?.party?.duel) return 'duel';
+    if (game?.phase === 'results' || room?.party?.phase === 'awards')
+        return 'podium';
+    return game?.type ?? room?.party?.phase ?? 'lobby';
+}
+const canChange = computed(
+    () =>
+        theatre.value &&
+        connected.value &&
+        !closed.value &&
+        visibility.value === 'visible' &&
+        motion.value !== 'reduce',
+);
+watch(
+    [() => scenery(picture.value), canChange],
+    ([next, enabled], [old, wasEnabled], cleanup) => {
+        // The media-query event can arrive one frame after a snapshot.
+        if (
+            !enabled ||
+            !wasEnabled ||
+            next === old ||
+            shutters.value ||
+            matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+            outgoing.value = undefined;
+            shutters.value = false;
+            return;
+        }
+        outgoing.value = lastPicture;
+        shutters.value = true;
+        const swap = setTimeout(() => (outgoing.value = undefined), 310);
+        const finish = setTimeout(() => (shutters.value = false), 740);
+        cleanup(() => {
+            clearTimeout(swap);
+            clearTimeout(finish);
+        });
+    },
+);
+let lastPicture = picture.value;
+watch(picture, (value) => (lastPicture = value), { flush: 'post' });
 const { t } = useTranslations('rooms');
-const party = computed(() => room.value?.party);
+const party = computed(() => scene.value.room?.party);
 const players = computed(
-    () => room.value?.players.filter((p) => p.status === 'connected') ?? [],
+    () =>
+        scene.value.room?.players.filter((p) => p.status === 'connected') ?? [],
 );
 const guests = computed(() =>
-    players.value.filter((p) => p.id !== room.value?.chiefId),
+    players.value.filter((p) => p.id !== scene.value.room?.chiefId),
 );
 const full = computed(
-    () => !!room.value && room.value.occupied >= room.value.capacity,
+    () =>
+        !!scene.value.room &&
+        scene.value.room.occupied >= scene.value.room.capacity,
 );
 const inviting = computed(
-    () => !closed.value && !room.value?.entryLocked && !full.value,
+    () => !closed.value && !scene.value.room?.entryLocked && !full.value,
 );
 </script>
 <template>
     <Head :title="t('title')" />
     <ViewportShell
         class="display-screen"
-        :data-lobby="(!game && !party) || undefined"
+        :data-lobby="(!scene.game && !party) || undefined"
         :class="{ 'no-invitation': !inviting, paper: theatre && !closed }"
         display-only
     >
         <template #backdrop>
             <PaperTheatre
-                v-if="requested && room && !closed"
-                :room="room"
+                v-if="requested && scene.room && !closed"
+                :room="scene.room"
                 :seconds="seconds"
-                :game="game"
+                :game="scene.game"
                 :connected="connected"
                 @ready="theatre = true"
                 @failed="toggle(false, true)"
             />
         </template>
+        <div
+            v-if="shutters"
+            class="studio-shutters"
+            :class="{ opening: !outgoing }"
+            aria-hidden="true"
+        >
+            <div />
+            <div />
+        </div>
         <RoomNotice :message="error" />
         <MemoryStage
-            v-if="room && !closed"
-            :room="room"
-            :game="game"
+            v-if="liveRoom && !closed"
+            :room="liveRoom"
+            :game="liveGame"
             :server-now="serverNow"
         />
         <StudioStage
-            v-if="room && !closed"
-            :game="game"
-            :room="room"
+            v-if="scene.room && !closed"
+            :game="scene.game"
+            :room="scene.room"
             :connected="connected"
         />
         <BonusLaunch
             screen
-            :game="game"
-            :room="room"
+            :game="liveGame"
+            :room="liveRoom"
             :server-now="serverNow"
             :connected="connected"
             :closed="closed"
         />
         <template #header
-            ><span v-if="game || party || !inviting" class="screen-session"
-                ><span class="font-bold text-primary">{{ room?.code }}</span
+            ><span
+                v-if="scene.game || party || !inviting"
+                class="screen-session"
+                ><span class="font-bold text-primary">{{
+                    scene.room?.code
+                }}</span
                 ><img
-                    v-if="room && inviting"
+                    v-if="scene.room && inviting"
                     data-testid="screen-header-qr"
-                    :src="`/rooms/${room.code}/qr`"
+                    :src="`/rooms/${scene.room.code}/qr`"
                     :alt="t('qr_alt')" /></span
             ><PartyProgress
-                v-if="room && party?.phase === 'playing'"
+                v-if="scene.room && party?.phase === 'playing'"
                 :party="party"
-                :players="room.players"
+                :players="scene.room.players"
             />
             <small v-else>{{
-                room?.pointTarget === null
+                scene.room?.pointTarget === null
                     ? t('nonstop')
-                    : t('point_target', { count: room?.pointTarget ?? 0 })
+                    : t('point_target', { count: scene.room?.pointTarget ?? 0 })
             }}</small
             ><button
                 v-if="!closed"
@@ -146,20 +222,20 @@ const inviting = computed(
                 v-model:enabled="soundEnabled"
                 v-model:volume="soundVolume"
                 :theatre="theatre"
-                :room="room"
-                :game="game"
+                :room="liveRoom"
+                :game="liveGame"
                 :closed="closed"
                 :server-now="serverNow"
                 :connected="connected"
             />
             <aside
-                v-if="room && inviting && !game && !party"
+                v-if="scene.room && inviting && !scene.game && !party"
                 class="screen-join"
                 data-testid="screen-join"
             >
-                <img :src="`/rooms/${room.code}/qr`" :alt="t('qr_alt')" />
-                <div v-if="!game" class="screen-join-address">
-                    <p class="screen-code">{{ room.code }}</p>
+                <img :src="`/rooms/${scene.room.code}/qr`" :alt="t('qr_alt')" />
+                <div v-if="!scene.game" class="screen-join-address">
+                    <p class="screen-code">{{ scene.room.code }}</p>
                     <p class="screen-manual-label">{{ t('manual') }}</p>
                     <p class="screen-manual-url">{{ manualUrl }}</p>
                 </div>
@@ -171,21 +247,21 @@ const inviting = computed(
         <template v-else>
             <div class="phone-scene max-w-none" data-testid="screen-content">
                 <PartyShow
-                    v-if="party && room && party.phase !== 'playing'"
-                    :room="room"
+                    v-if="party && scene.room && party.phase !== 'playing'"
+                    :room="scene.room"
                     :party="party"
                     :server-now="serverNow"
                 />
-                <section v-else-if="!game" class="screen-lobby">
+                <section v-else-if="!scene.game" class="screen-lobby">
                     <div
-                        v-if="room && (players.length || !inviting)"
+                        v-if="scene.room && (players.length || !inviting)"
                         data-testid="screen-preparation"
                         class="screen-preparation"
                     >
                         <GameSpotlight
-                            v-if="room.gameSetup"
-                            :type="room.gameSetup.type"
-                            :data-theme-game="room.gameSetup.type"
+                            v-if="scene.room.gameSetup"
+                            :type="scene.room.gameSetup.type"
+                            :data-theme-game="scene.room.gameSetup.type"
                         />
                         <p class="font-bold text-primary">
                             {{
@@ -196,21 +272,21 @@ const inviting = computed(
                         </p>
                         <h1>
                             {{
-                                room.gameSetup
-                                    ? t(gameName(room.gameSetup.type))
+                                scene.room.gameSetup
+                                    ? t(gameName(scene.room.gameSetup.type))
                                     : t('waiting_chief')
                             }}
                         </h1>
                         <p
                             v-if="
-                                room.gameSetup &&
-                                room.gameSetup.type !== 'chain'
+                                scene.room.gameSetup &&
+                                scene.room.gameSetup.type !== 'chain'
                             "
                         >
                             {{
                                 t('setup_time', {
-                                    count: room.gameSetup.rounds,
-                                    seconds: room.gameSetup.duration,
+                                    count: scene.room.gameSetup.rounds,
+                                    seconds: scene.room.gameSetup.duration,
                                 })
                             }}
                         </p>
@@ -242,9 +318,9 @@ const inviting = computed(
                     </div>
                 </section>
                 <GamePlay
-                    v-else-if="game && room"
-                    :game="game"
-                    :room="room"
+                    v-else-if="scene.game && scene.room"
+                    :game="scene.game"
+                    :room="scene.room"
                     :seconds="seconds"
                     :server-now="serverNow"
                     :connected="connected"
@@ -253,10 +329,10 @@ const inviting = computed(
         </template>
         <template #footer
             ><PlayerDock
-                v-if="room && !closed"
+                v-if="scene.room && !closed"
                 :connected="connected"
-                :room="room"
-                :game="game"
+                :room="scene.room"
+                :game="scene.game"
                 :server-now="serverNow"
         /></template>
     </ViewportShell>

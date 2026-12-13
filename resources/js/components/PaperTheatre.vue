@@ -35,6 +35,12 @@ const countdown = computed(() => {
         return Infinity;
     return game.bonuses?.clock?.frozenValue ?? props.seconds;
 });
+const stroke = computed(() =>
+    props.game?.type === 'drawing' && props.game.phase === 'drawing'
+        ? props.game.round.canvas.at(-1)?.id
+        : undefined,
+);
+let brushStart = -Infinity;
 const sound = inject(soundSettings, undefined);
 const set = computed(() =>
     props.room.party?.duel
@@ -83,6 +89,9 @@ function paint(now: number) {
             countdown.value,
             sound?.media.value?.currentTime ?? 0,
             stageFocus(props.game),
+            reduced.value === 'reduce'
+                ? 0
+                : Math.sin(Math.PI * Math.min(1, (now - brushStart) / 330)),
         );
     } catch {
         fail();
@@ -146,7 +155,9 @@ function wake(duration = 900) {
         sceneMode.value === 'quiet' &&
         !action.value &&
         set.value !== 'duel' &&
-        set.value !== 'blind_test'
+        set.value !== 'blind_test' &&
+        set.value !== 'drawing' &&
+        set.value !== 'tribunal'
     )
         return;
     const now = performance.now();
@@ -175,7 +186,7 @@ function observePanels() {
     canvas.value
         ?.closest('.display-screen')
         ?.querySelectorAll(
-            '.drawing-scene .drawing-surface, .tribunal-lectern, .drawing-artist',
+            '.drawing-scene .drawing-surface, .tribunal-lectern, .drawing-artist, .game-timer, .tribunal-question, .game-question, .drawing-guesses, .player-cast',
         )
         .forEach((el) => panels.observe(el));
 }
@@ -215,6 +226,12 @@ onMounted(async () => {
     }
 });
 useResizeObserver(canvas, resize);
+watch(stroke, (id) => {
+    if (id === undefined || !live.value || low || reduced.value === 'reduce')
+        return;
+    brushStart = performance.now();
+    wake(390);
+});
 watch([live, reduced], () => resume());
 watch(
     () => ({
