@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.0](https://github.com/zdossantos/plummo/compare/plummo-v0.14.0...plummo-v0.15.0) (2026-12-13)
+
+
+### Features
+
+* intégrer le plateau 3D en papier et son habillage sonore ([#126](https://github.com/zdossantos/plummo/issues/126)) ([8eb4acc](https://github.com/zdossantos/plummo/commit/8eb4accde9955f7d44c6086ed8b9acf197eec549))
+* **party:** add La Connexion, live duels, encore votes and presenter reactions ([#122](https://github.com/zdossantos/plummo/issues/122)) ([14af747](https://github.com/zdossantos/plummo/commit/14af7472559df60786c9a64dee7818e17ef30352))
+* **screen:** animer les 38 bonus et malus sur le plateau 3D ([#127](https://github.com/zdossantos/plummo/issues/127)) ([2257d73](https://github.com/zdossantos/plummo/commit/2257d73fb0efe8b5e356e23aa3600a13aa4799fd))
+
+
+### Bug Fixes
+
+* simplifier les parcours et mettre en avant les modes de jeu ([#124](https://github.com/zdossantos/plummo/issues/124)) ([f207dfe](https://github.com/zdossantos/plummo/commit/f207dfeec9849f79c7b5b901cbff8a77727a0836))
+
 ## [0.14.0](https://github.com/zdossantos/plummo/compare/plummo-v0.13.0...plummo-v0.14.0) (2026-12-12)
 
 
