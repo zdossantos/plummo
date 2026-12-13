@@ -456,7 +456,7 @@ Points : une bonne réponse rapporte 30 à 100 points selon ta rapidité ; une r
     'phrase_presenting' => 'Découvrez les phrases, sans leurs auteurs',
     'phrase_vote' => 'Vote pour ta phrase préférée',
     'phrase_reveal' => 'Les auteurs et leurs points',
-    'phrase_own' => 'Ta phrase — tu peux voter pour une autre.',
+    'phrase_own' => 'Ta phrase',
     'phrase_votes' => '{count} votes · {points} points',
     'phrase_vote_saved' => 'Vote enregistré !',
     'phrase_invalid_vote' => 'Choisis une phrase de ce tour.',

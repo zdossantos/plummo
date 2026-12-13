@@ -456,7 +456,7 @@ Points: a correct answer earns 30 to 100 points depending on speed; a wrong or m
     'phrase_presenting' => 'Discover the sentences, without their authors',
     'phrase_vote' => 'Vote for your favourite sentence',
     'phrase_reveal' => 'The authors and their points',
-    'phrase_own' => 'Your sentence — choose another to vote for.',
+    'phrase_own' => 'Your sentence',
     'phrase_votes' => '{count} votes · {points} points',
     'phrase_vote_saved' => 'Vote saved!',
     'phrase_invalid_vote' => 'Choose a sentence from this round.',

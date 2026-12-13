@@ -889,16 +889,18 @@
                 height: 30px;
             }
         }
-        @container (max-width:110px) {
+        @container (max-width:115px) {
+            .bonus-icon {
+                display: none;
+            }
+            .object-label {
+                text-align: center;
+            }
             small {
                 display: none;
             }
             .object-label {
                 font-size: 12px;
-            }
-            .bonus-icon {
-                width: 24px;
-                height: 24px;
             }
         }
     }
@@ -940,7 +942,8 @@
         display: none;
     }
     .object-label {
-        font-size: 14px;
+        font-size: clamp(12px, 10cqw, 14px);
+        text-wrap: balance;
     }
     .bonus-icon {
         height: 30px;
@@ -1075,21 +1078,63 @@
         pointer-events: none;
     }
 }
-@media (orientation: landscape) and (max-height: 450px) {
-    .mobile-controller.controller-active
-        .voting-grid
-        .game-choice:has(.bluff-own)
-        .choice-face {
-        padding-bottom: 0;
-        justify-content: start;
-        padding-left: 8px;
+
+.mobile-controller.controller-active {
+    .game-choices,
+    .voting-grid {
+        margin-bottom: 8px;
     }
-    .mobile-controller.controller-active .voting-grid .bluff-own {
-        bottom: 50%;
-        transform: translate(50%, 50%);
+    .phrase-scene .game-choices:has(> :nth-child(3):last-child) {
+        @media (orientation: landscape) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        @media (orientation: portrait) {
+            > :last-child {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+    .phrase-scene form button[type='submit'] {
+        min-height: 40px;
+    }
+    @media (orientation: landscape) and (max-height: 450px) {
+        .game-play[data-mode='blind_test'] .controller-answers {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .guess-sheet .guess-tv {
+            display: none;
+        }
+        .guess-sheet .guess-paper {
+            padding: 0;
+            margin: 0;
+        }
+        .guess-sheet .guessing-progress {
+            min-height: 22px;
+        }
+        .guess-sheet .guess-feedback {
+            min-height: 20px;
+        }
+        .guess-sheet form {
+            gap: 6px;
+        }
+        .voting-grid .bluff-own {
+            bottom: 1px;
+            font-size: 10px;
+            padding: 1px 4px;
+        }
+    }
+    @media (max-height: 350px) and (orientation: landscape) {
+        &.viewport-shell .drawing-scene .drawing-toolbar {
+            display: grid;
+            grid-template-columns: repeat(2, 48px);
+            padding: 0;
+            > button {
+                grid-column: auto;
+                min-height: 40px;
+            }
+        }
     }
 }
-
 .mobile-controller.controller-active {
     .phone-bonus-footer {
         row-gap: 0;

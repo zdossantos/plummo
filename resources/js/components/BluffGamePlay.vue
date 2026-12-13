@@ -65,7 +65,13 @@ watch(
 const concealed = (index: number) =>
     has('curtain') && (props.phone ? !curtains.value.has(index) : true);
 async function vote(index: number) {
-    if (pending.value || props.busy || props.connected === false) return;
+    if (
+        revealed.value ||
+        pending.value ||
+        props.busy ||
+        props.connected === false
+    )
+        return;
     if (concealed(index)) {
         curtains.value.add(index);
         return;
@@ -223,7 +229,8 @@ const status = computed(() =>
                         :type="phone ? 'button' : undefined"
                         :disabled="
                             phone
-                                ? pending ||
+                                ? revealed ||
+                                  pending ||
                                   busy ||
                                   connected === false ||
                                   !game.me?.canVote ||

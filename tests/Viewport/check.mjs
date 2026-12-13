@@ -333,7 +333,12 @@ for (const phase of ['writing', 'drawing', 'answer', 'reveal']) {
         },
     };
 }
+games.guess = {
+    ...games.drawing,
+    me: { ...games.drawing.me, word: null, canDraw: false, canGuess: true },
+};
 const formats = [
+    [568, 320],
     [320, 568],
     [360, 640],
     [375, 667],
@@ -417,6 +422,30 @@ for (const [width, height] of formats.filter(
             `${mode} ${width}x${height}: controls outside viewport`,
         );
         if (width < 1000) {
+            const overlaps = await page.evaluate(() => {
+                const pocket = document
+                    .querySelector('.bonus-pocket')
+                    ?.getBoundingClientRect();
+                return [
+                    ...document.querySelectorAll(
+                        '.guess-sheet button, .tribunal-ballot, .controller-answers button, .phrase-scene button[type=submit]',
+                    ),
+                ]
+                    .filter((el) => {
+                        const r = el.getBoundingClientRect();
+                        return (
+                            r.width &&
+                            ((!el.disabled && r.height < 40) ||
+                                (pocket && r.bottom > pocket.top))
+                        );
+                    })
+                    .map((el) => el.className);
+            });
+            assert.deepEqual(
+                overlaps,
+                [],
+                mode + ' ' + width + ' short or covered by inventory',
+            );
             const covered = await page.evaluate(() => {
                 const menu = document
                     .querySelector('.command-trigger')
@@ -594,6 +623,14 @@ for (const [width, height] of formats.filter(
                     );
             }
             await page.locator('[data-drawing-settings]').click();
+            const drawer = page.locator('.drawing-settings-drawer');
+            await drawer.waitFor();
+            assert.ok(
+                await drawer.evaluate(
+                    (el) => el.scrollHeight <= el.clientHeight + 1,
+                ),
+                'Drawing tools must fit without scrolling',
+            );
             await page.locator('[data-drawing-color="#faf1cf"]').click();
             assert.equal(
                 await page
@@ -802,6 +839,34 @@ for (const [width, height] of formats.filter(
                         ]),
                     ),
                 );
+            await page.evaluate((g) => window.updateGame(g), {
+                ...game,
+                bonuses: {
+                    ...bonuses,
+                    effects: ['alphabet', 'jelly'].map((kind) => ({
+                        id: kind,
+                        kind,
+                        startedAt: 100,
+                        expiresAt: 110,
+                    })),
+                },
+            });
+            const letter = page.locator('.choice-letter').first();
+            assert.deepEqual(
+                await letter.evaluate((el) => [
+                    getComputedStyle(el).rotate,
+                    getComputedStyle(el).animationName,
+                ]),
+                ['180deg', 'jelly-wobble'],
+            );
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            assert.equal(
+                await letter.evaluate(
+                    (el) => getComputedStyle(el).animationName,
+                ),
+                'none',
+            );
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
             const dice = {
                 id: 'dice-test',
                 kind: 'dice',

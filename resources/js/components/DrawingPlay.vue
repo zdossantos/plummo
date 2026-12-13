@@ -422,19 +422,23 @@ watch(
                             <i :style="{ width: w * 2 + 3 + 'px' }" />
                         </button>
                     </div>
-                    <Button
-                        variant="outline"
-                        data-drawing-tool="fill"
-                        :aria-pressed="tool === 'fill'"
-                        @click="tool = tool === 'fill' ? 'brush' : 'fill'"
-                        ><PaintBucket />{{ t('drawing_tool_fill') }}</Button
-                    >
-                    <Button
-                        variant="outline"
-                        :disabled="busy || pending || !game.round.canvas.length"
-                        @click="sendDrawingAction('clear', {})"
-                        >{{ t('drawing_clear') }}</Button
-                    >
+                    <div class="drawing-actions">
+                        <Button
+                            variant="outline"
+                            data-drawing-tool="fill"
+                            :aria-pressed="tool === 'fill'"
+                            @click="tool = tool === 'fill' ? 'brush' : 'fill'"
+                            ><PaintBucket />{{ t('drawing_tool_fill') }}</Button
+                        >
+                        <Button
+                            variant="outline"
+                            :disabled="
+                                busy || pending || !game.round.canvas.length
+                            "
+                            @click="sendDrawingAction('clear', {})"
+                            >{{ t('drawing_clear') }}</Button
+                        >
+                    </div>
                     <DrawerClose as-child
                         ><Button>{{ ti('close') }}</Button></DrawerClose
                     >
@@ -557,6 +561,32 @@ watch(
     border-radius: 8px;
 }
 
+.drawing-actions {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 8px;
+}
+.drawing-actions button {
+    padding: 4px;
+}
+.drawing-settings-drawer button {
+    margin-bottom: 0;
+}
+.drawing-settings-drawer [data-slot='drawer-title'] {
+    font-size: clamp(18px, 5vw, 25px);
+}
+@media (orientation: landscape) and (max-height: 450px) {
+    .game-drawer.drawing-settings-drawer .drawing-palette {
+        grid-template-columns: repeat(8, 1fr);
+        grid-column: 1/-1;
+    }
+    .drawing-settings-drawer .widths {
+        grid-column: 1/-1;
+    }
+    .drawing-settings-drawer > div:has([data-slot='drawer-title']) {
+        grid-column: 1/-1;
+    }
+}
 .drawing-settings-drawer .drawing-palette,
 .widths {
     display: grid;

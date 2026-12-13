@@ -3540,29 +3540,26 @@
     border: 2px solid var(--paper);
     border-radius: 50%;
 }
-.drawing-settings-drawer {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 24px;
+.game-drawer.drawing-settings-drawer[data-slot='drawer-content'] {
+    height: auto;
+    padding: 14px;
+    gap: 10px;
+    overflow-y: auto;
 }
-.drawing-settings-drawer .drawing-palette {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
-}
-.drawing-settings-drawer .drawing-palette button {
-    display: grid;
-    place-items: center;
-    height: 40px;
-    border: 2px solid var(--ink);
-    border-radius: 12px;
+@media (orientation: landscape) and (max-height: 450px) {
+    .game-drawer.drawing-settings-drawer[data-slot='drawer-content'] {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        --control-height: 40px;
+        gap: 8px;
+        padding: 10px;
+    }
 }
 .drawing-settings-drawer .drawing-palette button[aria-pressed='true'] {
     outline: 3px solid var(--primary);
     outline-offset: 2px;
 }
-@media (max-height: 450px) and (min-width: 600px) {
+@media (max-height: 450px) and (orientation: landscape) {
     .controller-active.viewport-shell {
         padding: 8px 12px;
         gap: 4px;

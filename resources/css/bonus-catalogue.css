@@ -1,6 +1,6 @@
 /* Animate artwork without moving answer hitboxes. */
 .answer-upside {
-    transform: rotate(180deg);
+    rotate: 180deg;
 }
 .answer-curtain {
     position: absolute;
@@ -33,6 +33,7 @@
     font-size: 12px;
     font-weight: 900;
 }
+.mobile-controller .game-jelly .choice-letter,
 .game-jelly .text-summary,
 .game-jelly .game-question h1 {
     animation: jelly-wobble 1.8s ease-in-out infinite;
@@ -417,6 +418,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .answer-curtain,
+    .mobile-controller .game-jelly .choice-letter,
     .game-jelly .text-summary,
     .game-jelly .game-question h1,
     .bonus-visitor,

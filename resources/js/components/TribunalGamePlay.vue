@@ -609,7 +609,7 @@ const voters = (index: number) =>
         min-height: 60px;
     }
 }
-@media (max-height: 450px) and (min-width: 600px) {
+@media (max-height: 450px) and (orientation: landscape) {
     .tribunal-phone {
         gap: 6px;
     }
