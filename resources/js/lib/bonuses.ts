@@ -44,7 +44,7 @@ export class BonusReceiptTracker<
     T extends { id: string; at: number } = BonusReceipt,
 > {
     private gameId: number | null = null;
-    private seen = new Set<string>();
+    private seen = new Map<string, number>();
     private reconnecting = false;
 
     observe(
@@ -61,13 +61,17 @@ export class BonusReceiptTracker<
             this.reconnecting = true;
             return [];
         }
-        const fresh = receipts.filter(
-            (receipt) =>
-                !this.seen.has(receipt.id) &&
-                now - receipt.at >= -1 &&
-                now - receipt.at < 3,
-        );
-        for (const receipt of receipts) this.seen.add(receipt.id);
+        // Match the server replay window, including repeated events in one batch.
+        for (const [id, at] of this.seen) {
+            if (now - at >= 8) this.seen.delete(id);
+        }
+        const fresh: T[] = [];
+        for (const receipt of receipts) {
+            const age = now - receipt.at;
+            if (age < -1 || age >= 3 || this.seen.has(receipt.id)) continue;
+            this.seen.set(receipt.id, receipt.at);
+            fresh.push(receipt);
+        }
         if (this.reconnecting) {
             this.reconnecting = false;
             return [];

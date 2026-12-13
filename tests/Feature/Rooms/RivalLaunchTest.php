@@ -201,3 +201,52 @@ it('never rerolls the same fifty on a reflected copy', function () {
     $b = $game->refresh()->state['bonuses'];
     expect($b['eliminated'][$first])->toBe($removed)->and($b['traps']['reflect'][$first])->toBe($first);
 });
+
+it('converts an obsolete pending item without leaking poison on the last round', function () {
+    [$game, $first, $leader, , $room] = launchTable('shield');
+    $state = $game->state;
+    $state['number'] = 5;
+    $state['bonuses']['inventory'][$first][] = ['id' => 'two', 'kind' => 'bomb'];
+    $state['bonuses']['pending'][$first] = ['id' => 'held', 'kind' => 'jackpot', 'poisoned' => true];
+    $service = app(GameBonuses::class);
+    $game->state = $service->transition($game, $state, 'active');
+    expect($game->state['bonuses']['pending'][$first])->toBe(['id' => 'held', 'kind' => 'fifty', 'poisoned' => true])
+        ->and($service->view($game, $room->players()->findOrFail($first), false)['pending'])->toBe(['id' => 'held', 'kind' => 'fifty']);
+});
+
+it('removes traps belonging to departed players without resetting valid traps', function () {
+    [$game, $first, $leader] = launchTable('bomb');
+    $state = $game->state;
+    $state['excluded'] = [99999999];
+    $state['bonuses']['traps'] = [
+        'poison' => [$first => 99999999, $leader => $first],
+        'mine' => [99999999 => 99999999],
+        'sabotage' => [99999999 => $first],
+    ];
+    $result = app(GameBonuses::class)->transition($game, $state, 'active');
+    expect($result['bonuses']['traps'])->toBe(['poison' => [$leader => $first]]);
+});
+
+it('decodes the game state once when projecting two private cards', function () {
+    [$game, $first, , , $room] = launchTable('fifty');
+    $state = $game->state;
+    $state['bonuses']['inventory'][$first][] = ['id' => 'two', 'kind' => 'bomb'];
+    $projection = new class extends Game
+    {
+        public int $reads = 0;
+
+        public function getAttribute($key): mixed
+        {
+            if ($key === 'state') {
+                $this->reads++;
+            }
+
+            return parent::getAttribute($key);
+        }
+    };
+    $projection->setRawAttributes($game->getAttributes());
+    $projection->state = $state;
+    $view = app(GameBonuses::class)->view($projection, $room->players()->findOrFail($first), false);
+    expect(array_column($view['inventory'], 'canUse'))->toBe([true, true])
+        ->and($projection->reads)->toBe(1);
+});

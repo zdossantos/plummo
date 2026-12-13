@@ -21,6 +21,13 @@ final class RivalScoring
             return;
         }
 
+        if (isset($state['number'])) {
+            if (($state['bonuses']['settledRound'] ?? null) === $state['number']) {
+                return;
+            }
+            $state['bonuses']['settledRound'] = $state['number'];
+        }
+
         $ids = array_diff($round['participants'], $state['excluded'] ?? []);
         $scores = array_replace(array_fill_keys($ids, 0), array_intersect_key($state['scores'], array_flip($ids)));
         $base = array_intersect_key($round['awards'], $scores);

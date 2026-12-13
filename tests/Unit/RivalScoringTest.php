@@ -139,3 +139,18 @@ it('skips author trials and preserves remaining durations', function () {
     (new RivalScoring)->settle($state);
     expect($state)->toBe($original);
 });
+
+it('settles a numbered round once even when the scoring step is retried', function () {
+    $state = rivalRound([rivalry('vampire', 1, 2, 3)], [1 => 100, 2 => 30]);
+    $state['number'] = 1;
+    $scoring = new RivalScoring;
+    $scoring->settle($state);
+    $settled = $state;
+    $scoring->settle($state);
+    expect($state)->toBe($settled);
+    $state['number']++;
+    $state['round']['awards'] = [1 => 100, 2 => 30];
+    $scoring->settle($state);
+    expect($state['bonuses']['streaks'][1])->toBe(2)
+        ->and($state['bonuses']['rivals'][0]['remaining'])->toBe(1);
+});

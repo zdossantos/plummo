@@ -29,8 +29,9 @@ function fallback() {
     stop();
 }
 watch(
-    [canvas, () => props.events.slice()],
-    async ([el, events], _, cleanup) => {
+    [canvas, () => props.events.map((event) => event.id).join(' ')],
+    async ([el, ids], _, cleanup) => {
+        const events = props.events;
         if (!el) {
             stop();
             return;
@@ -53,7 +54,7 @@ watch(
                 stage = createBonusStage(el, fallback);
             }
             stage.show(events, start);
-            rendered.value = events.map((e) => e.id).join(' ');
+            rendered.value = ids;
         } catch {
             fallback();
         }
