@@ -224,6 +224,7 @@ export async function theatre(page, css, js, cache, games) {
             },
             games.phraseVoting,
             games.mini,
+            games.countReveal,
             games.tribunalVoting,
             games.bluffVoting,
             games.social,
@@ -249,6 +250,27 @@ export async function theatre(page, css, js, cache, games) {
                 'quiet',
                 game.type,
             );
+            if (game.round.trial === 'count') {
+                assert.equal(
+                    await page
+                        .locator('.mini-house')
+                        .evaluate((el) => getComputedStyle(el).visibility),
+                    'hidden',
+                );
+                assert.equal(
+                    await page.locator('.mini-house-residents svg').count(),
+                    8,
+                );
+            }
+            if (game.type === 'connection') {
+                assert.equal(
+                    await page
+                        .locator('.connection-seat')
+                        .first()
+                        .evaluate((el) => getComputedStyle(el).backgroundColor),
+                    'rgba(0, 0, 0, 0)',
+                );
+            }
             if (['blind_test', 'drawing', 'tribunal'].includes(game.type)) {
                 assert.equal(
                     await page.locator('.paper-stage').getAttribute('data-set'),

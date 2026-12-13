@@ -203,6 +203,15 @@ watch(chief, (value) => {
         }"
     >
         <RoomNotice :message="error" />
+        <BonusLaunch
+            v-if="me"
+            :player-id="me.id"
+            :game="game"
+            :room="room"
+            :server-now="serverNow"
+            :connected="connected"
+            :closed="closed"
+        />
         <PhonePointsFeedback
             v-if="me && !closed && !editing"
             :game="game"
@@ -548,13 +557,6 @@ watch(chief, (value) => {
             "
             #footer
         >
-            <BonusLaunch
-                :game="game"
-                :room="room"
-                :server-now="serverNow"
-                :connected="connected"
-                :closed="closed"
-            />
             <div class="phone-bonus-footer">
                 <GamePlummoAvatar
                     :connected="connected"

@@ -211,7 +211,7 @@ const inviting = computed(
                 :party="party"
                 :players="scene.room.players"
             />
-            <small v-else>{{
+            <small v-else-if="!scene.game || scene.room?.pointTarget != null">{{
                 scene.room?.pointTarget === null
                     ? t('nonstop')
                     : t('point_target', { count: scene.room?.pointTarget ?? 0 })

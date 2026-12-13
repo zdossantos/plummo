@@ -4212,3 +4212,129 @@
         font-size: 23px;
     }
 }
+
+.drawing-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.drawing-progress > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.drawing-progress > span:first-child {
+    flex-shrink: 0;
+    max-width: 60%;
+}
+.drawing-progress [role='status'] {
+    background: var(--mint);
+    color: var(--ink);
+    border-radius: 1em;
+    padding: 2px 8px;
+}
+.viewport-shell:not(.display-screen)
+    .phone-scene
+    :is(input:not([type='checkbox']), textarea, select) {
+    font-size: max(16px, 1rem);
+}
+.mini-writing:has(#mini-text[type='text']) {
+    margin: 0;
+    gap: 8px;
+}
+.mini-writing input {
+    min-height: 44px;
+    background: var(--card);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    padding: 8px 12px;
+}
+
+.controller-active[data-compact] .mini-writing {
+    gap: 4px;
+    margin: 0;
+}
+.controller-active[data-compact] .mini-writing label {
+    font-size: 12px;
+}
+.controller-active .bonus-launch-layer:not(.bonus-launch-layer-screen) {
+    position: absolute;
+    inset: auto 8px 8px;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+}
+.controller-active:not([data-keyboard]):has(.bonus-pocket)
+    .bonus-launch-layer:not(.bonus-launch-layer-screen) {
+    bottom: 112px;
+}
+.controller-active .bonus-launch {
+    animation-duration: 2800ms;
+    padding: 3px 10px;
+    border-width: 2px;
+    box-shadow: 0 3px var(--ink);
+    gap: 6px;
+}
+.controller-active .bonus-launch.is-mine {
+    background: var(--mint);
+    color: var(--ink);
+}
+.controller-active .bonus-launch-actor {
+    width: 34px;
+}
+.controller-active .bonus-launch-projectile {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+}
+.controller-active .bonus-launch-projectile .bonus-icon {
+    width: 30px;
+    height: 30px;
+}
+.controller-active .bonus-launch-caption {
+    line-height: 1.1;
+}
+/* A soft keyboard reduces the visual viewport without changing media queries. */
+.controller-active.viewport-shell[data-keyboard]:has(
+        .phone-scene :is(input[type='text'], textarea)
+    ) {
+    .controller-inventory,
+    .phone-status,
+    .viewport-footer {
+        display: none;
+    }
+    .phone-scene {
+        margin-bottom: 0;
+    }
+    .game-phase-bar :is(.game-pause, .game-timer) {
+        position: static;
+        width: 36px;
+        min-height: 36px;
+        height: 36px;
+    }
+    .game-panel {
+        overflow-y: auto;
+        justify-content: safe flex-start;
+    }
+    .mini-play {
+        gap: 5px;
+    }
+    .connection-rule > span {
+        display: none;
+    }
+    .mini-question {
+        font-size: 16px;
+    }
+}
+.mini-writing:has(#mini-text[type='text']) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    & > :is(input, label, p) {
+        grid-column: 1/-1;
+    }
+    & > button {
+        font-size: 15px;
+        padding-inline: 4px;
+    }
+}

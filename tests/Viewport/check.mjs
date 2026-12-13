@@ -109,6 +109,8 @@ const games = {
             tour: 1,
             word: null,
             artistId: 1,
+            guesses: [{ playerId: 2, text: null, found: true }],
+            awards: { 1: 32, 2: 100 },
             canvas: [],
             canvasHeight: 1000,
             revision: 1,
@@ -519,6 +521,12 @@ for (const [width, height] of formats.filter(
             );
         }
         if (mode === 'drawing' && width < 1000) {
+            assert.match(
+                await page
+                    .locator('.drawing-progress [role=status]')
+                    .innerText(),
+                /1.*Alex/,
+            );
             assert.ok(
                 geometry.canvas.height >=
                     Math.min(
@@ -855,6 +863,69 @@ for (const [width, height] of formats.filter(
                     );
                 }
             }
+        }
+        if (mode === 'drawing' && width === 390) {
+            const launched = {
+                ...game,
+                bonuses: {
+                    ...bonuses,
+                    launches: [
+                        { id: 'my-bolt', actorId: 1, kind: 'bolt', at: 100 },
+                    ],
+                },
+            };
+            await page.evaluate((g) => window.updateGame(g), launched);
+            assert.match(
+                await page.locator('.bonus-launch.is-mine').innerText(),
+                /You launched/,
+            );
+            const writing = {
+                ...games.mini,
+                id: 12,
+                type: 'connection',
+                phase: 'writing',
+                round: {
+                    ...games.mini.round,
+                    question: 'An animal that moves slowly',
+                    trial: 'connection',
+                    variant: 'telepathy',
+                    choices: [],
+                    participants: [1, 2],
+                },
+                me: {
+                    eligible: true,
+                    submitted: false,
+                    draft: '',
+                    authorNumber: 1,
+                },
+            };
+            await page.evaluate((g) => window.updateGame(g), writing);
+            await page.fill('#mini-text', 'Turtle');
+            await page.evaluate(() => {
+                Object.defineProperty(visualViewport, 'height', {
+                    configurable: true,
+                    get: () => 370,
+                });
+                visualViewport.dispatchEvent(new Event('resize'));
+            });
+            await page.waitForSelector('[data-keyboard]');
+            assert.equal(
+                await page.evaluate(() => document.activeElement.id),
+                'mini-text',
+            );
+            const submit = page.locator('.mini-writing button[type=submit]');
+            const box = await submit.boundingBox();
+            assert.ok(box.y >= 0 && box.y + box.height <= 370);
+            await submit.click({ trial: true });
+            await page.evaluate(() => {
+                delete visualViewport.height;
+                visualViewport.dispatchEvent(new Event('resize'));
+            });
+            await page.waitForSelector('[data-keyboard]', {
+                state: 'detached',
+            });
+            assert.equal(await page.inputValue('#mini-text'), 'Turtle');
+            await page.evaluate((g) => window.updateGame(g), game);
         }
         if (process.env.VIEWPORT_SCREENSHOTS)
             await page.screenshot({

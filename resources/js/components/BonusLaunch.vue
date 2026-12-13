@@ -13,6 +13,7 @@ import type { GameState, RoomState } from '@/types/rooms';
 
 const props = defineProps<{
     screen?: boolean;
+    playerId?: number;
     theatre?: boolean;
     game: GameState | null;
     room: RoomState | null;
@@ -44,15 +45,12 @@ watch(
         if (props.closed) return;
         for (const event of fresh) {
             active.value.push(event);
-            const timer = setTimeout(
-                () => {
-                    active.value = active.value.filter(
-                        (item) => item.id !== event.id,
-                    );
-                    timers.delete(timer);
-                },
-                props.screen ? 2800 : 1800,
-            );
+            const timer = setTimeout(() => {
+                active.value = active.value.filter(
+                    (item) => item.id !== event.id,
+                );
+                timers.delete(timer);
+            }, 2800);
             timers.add(timer);
         }
     },
@@ -78,12 +76,15 @@ function actor(id: number) {
         />
 
         <div
-            v-for="event in active"
+            v-for="event in screen ? active : selectImpactEvents(active)"
             :key="event.id"
             class="bonus-launch"
             :class="[
                 'bonus-launch-' + event.kind,
-                { 'bonus-launch-reaction': event.reaction },
+                {
+                    'bonus-launch-reaction': event.reaction,
+                    'is-mine': event.actorId === playerId,
+                },
             ]"
             data-testid="bonus-launch"
             :data-launch-id="event.id"
@@ -100,7 +101,13 @@ function actor(id: number) {
                 ><BonusIcon :kind="event.kind"
             /></span>
             <span class="bonus-launch-caption"
-                ><small>{{ actor(event.actorId)?.name }}</small
+                ><small
+                    v-if="
+                        event.actorId !== playerId ||
+                        event.reaction ||
+                        event.kind === 'soap'
+                    "
+                    >{{ actor(event.actorId)?.name }}</small
                 ><strong>{{
                     event.reaction && event.kind === 'shield'
                         ? t('bonus_shield_broken')
@@ -112,9 +119,14 @@ function actor(id: number) {
                             )
                           : event.kind === 'soap'
                             ? t('bonus_clean')
-                            : t('bonus_launched', {
-                                  name: t('bonus_' + event.kind),
-                              })
+                            : t(
+                                  event.actorId === playerId
+                                      ? 'bonus_sent_by_you'
+                                      : 'bonus_launched',
+                                  {
+                                      name: t('bonus_' + event.kind),
+                                  },
+                              )
                 }}</strong></span
             >
         </div>

@@ -119,7 +119,7 @@ test('keeps audio volume valid when the first animation timestamp precedes the f
     }
 });
 
-test('starts one continuous decoded loop and stops it when disposed', async () => {
+test('rotates the local score without overlapping tracks or restarting after disposal', async () => {
     const originalContext = globalThis.AudioContext;
     const originalFetch = globalThis.fetch;
     let starts = 0;
@@ -129,6 +129,7 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
     const source = {
         buffer: null,
         loop: false,
+        onended: null as null | (() => Promise<void>),
         connect() {},
         start() {
             starts++;
@@ -169,18 +170,28 @@ test('starts one continuous decoded loop and stops it when disposed', async () =
         await Promise.all([sound.start(), sound.start()]);
         expect(loads).toHaveLength(42);
         expect(starts).toBe(1);
-        expect(source.loop).toBe(true);
+        expect(source.loop).toBe(false);
         sound.setVolume(0, false);
         await sound.start();
         expect(starts).toBe(1);
+        await source.onended!();
+        await source.onended!();
+        expect(starts).toBe(3);
+        expect(loads.slice(-2)).toEqual([
+            '/audio/velours.mp3',
+            '/audio/confettis.mp3',
+        ]);
+        const ended = source.onended!;
         sound.close();
+        await ended();
+        expect(starts).toBe(3);
         expect(stops).toBe(1);
 
         const cancelled = new Soundscape();
         const pending = cancelled.start();
         cancelled.close();
         await pending;
-        expect(loads).toHaveLength(42);
+        expect(loads).toHaveLength(44);
         expect(loads).toContain('/audio/sfx/studio.mp3');
         expect(loads[0]).toBe('/audio/plummo-ambiance.mp3');
         expect([...signals].every((signal) => signal?.aborted)).toBe(true);

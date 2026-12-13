@@ -315,6 +315,8 @@ Points: a correct answer earns 30 to 100 points depending on speed; a wrong or m
     'drawing_choosing' => '{name} is choosing a word',
     'drawing_waiting' => 'Waiting for a second player',
     'drawing_artist' => '{name} is drawing',
+    'drawing_solved_by' => '· {name} got it!',
+    'bonus_sent_by_you' => 'You launched {name}',
     'drawing_secret' => 'Your word: {word}',
     'drawing_revealed' => 'The word was: {word}',
     'drawing_absent' => 'The artist is away. Keep guessing or vote to skip.',

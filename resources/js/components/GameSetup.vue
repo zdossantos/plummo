@@ -13,7 +13,15 @@ import {
 } from '@/lib/setup';
 import { useGameOptions } from '@/composables/useGameOptions';
 import { computed, ref, watch } from 'vue';
-import { SlidersHorizontal } from '@lucide/vue';
+import {
+    SlidersHorizontal,
+    Timer,
+    Layers,
+    Shuffle,
+    Heart,
+    Repeat,
+    Gift,
+} from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import GameModePicker from '@/components/GameModePicker.vue';
 import GameContentPicker from '@/components/GameContentPicker.vue';
@@ -256,7 +264,12 @@ watch(
                         style="grid-column: 1/-1"
                         class="setup-field font-bold"
                     >
-                        <span>{{ t('connection_variant') }}</span>
+                        <span class="flex items-center gap-1"
+                            ><Shuffle
+                                class="size-4 shrink-0"
+                                aria-hidden="true"
+                            />{{ t('connection_variant') }}</span
+                        >
                         <select
                             v-model="variant"
                             class="rounded-md border p-2"
@@ -282,7 +295,12 @@ watch(
                             v-if="gameType === 'confession'"
                             class="setup-field font-bold"
                         >
-                            <span>{{ t('confession_level') }}</span>
+                            <span class="flex items-center gap-1"
+                                ><Heart
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />{{ t('confession_level') }}</span
+                            >
                             <select
                                 v-model="intimacy"
                                 class="rounded-md border p-2"
@@ -296,7 +314,11 @@ watch(
                             </select>
                         </label>
                         <label v-else class="setup-field font-bold"
-                            ><span>{{ t(labels.count) }}</span
+                            ><span class="flex items-center gap-1"
+                                ><Layers
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />{{ t(labels.count) }}</span
                             ><input
                                 id="game-rounds"
                                 v-model.number="timing.rounds"
@@ -306,7 +328,11 @@ watch(
                                 required
                                 class="w-full" /></label
                         ><label class="setup-field font-bold"
-                            ><span>{{ t(labels.duration) }}</span
+                            ><span class="flex items-center gap-1"
+                                ><Timer
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />{{ t(labels.duration) }}</span
                             ><input
                                 id="game-duration"
                                 v-model.number="timing.duration"
@@ -390,16 +416,18 @@ watch(
                 <label
                     v-if="(configuring || recover) && usesPacks(gameType)"
                     class="flex gap-3 text-sm"
-                    ><input v-model="repeats" type="checkbox" />{{
-                        t('allow_repeats')
-                    }}</label
+                    ><input v-model="repeats" type="checkbox" /><Repeat
+                        class="size-5 shrink-0"
+                        aria-hidden="true"
+                    />{{ t('allow_repeats') }}</label
                 >
                 <label
                     v-if="configuring && connectedPlayers > 1"
                     class="flex gap-3 text-sm"
-                    ><input v-model="bonuses" type="checkbox" />{{
-                        t('bonus_enable')
-                    }}</label
+                    ><input v-model="bonuses" type="checkbox" /><Gift
+                        class="size-5 shrink-0"
+                        aria-hidden="true"
+                    />{{ t('bonus_enable') }}</label
                 >
                 <p v-if="gameType === 'tribunal'" class="text-sm">
                     {{

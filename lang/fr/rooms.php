@@ -315,6 +315,8 @@ Points : une bonne réponse rapporte 30 à 100 points selon ta rapidité ; une r
     'drawing_choosing' => '{name} choisit un mot',
     'drawing_waiting' => 'En attente d’un deuxième joueur',
     'drawing_artist' => '{name} dessine',
+    'drawing_solved_by' => '· {name} a trouvé !',
+    'bonus_sent_by_you' => 'Tu as lancé {name}',
     'drawing_secret' => 'Ton mot : {word}',
     'drawing_revealed' => 'Le mot était : {word}',
     'drawing_absent' => 'Le dessinateur est absent. Vous pouvez continuer à deviner ou voter pour passer.',

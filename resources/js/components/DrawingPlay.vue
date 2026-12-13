@@ -69,6 +69,17 @@ const palette = [
 const artist = computed(() =>
     props.room.players.find((p) => p.id === props.game.round.artistId),
 );
+const solved = computed(() => {
+    const { awards, artistId, guesses } = props.game.round;
+    const ids = Object.keys(awards)
+        .map(Number)
+        .filter((id) => id !== artistId);
+    const latest = guesses?.findLast((g) => g.found)?.playerId ?? ids.at(-1);
+    return {
+        count: ids.length,
+        name: props.room.players.find((p) => p.id === latest)?.name,
+    };
+});
 const costume = computed(() =>
     artist.value?.accessories?.filter(
         (id) =>
@@ -185,9 +196,17 @@ watch(
             </p>
             <p
                 v-if="phone && game.me?.word && !game.round.word"
-                class="text-sm font-bold"
+                class="drawing-progress text-sm font-bold"
             >
-                {{ t('drawing_secret', { word: game.me.word }) }}
+                <span>{{ t('drawing_secret', { word: game.me.word }) }}</span>
+                <span role="status" aria-atomic="true"
+                    ><Check aria-hidden="true" class="inline size-4" />{{
+                        solved.count
+                    }}
+                    <span v-if="solved.name">{{
+                        t('drawing_solved_by', { name: solved.name })
+                    }}</span></span
+                >
             </p>
             <div
                 v-if="!phone || !!game.me?.word"

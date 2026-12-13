@@ -15,7 +15,7 @@ final class ConnectionGame
     public function prepare(array &$state, string $mode, array $participants): array
     {
         if (empty($state['prompts'])) {
-            $state['prompts'] = range(1, 30);
+            $state['prompts'] = range(1, 100);
             shuffle($state['prompts']);
         }
         if ($mode === 'mixed') {

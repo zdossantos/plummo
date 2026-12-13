@@ -4,6 +4,7 @@ import GameSetup from '../../resources/js/components/GameSetup.vue';
 import GameReadiness from '../../resources/js/components/GameReadiness.vue';
 import GameRules from '../../resources/js/components/GameRules.vue';
 import GamePlay from '../../resources/js/components/GamePlay.vue';
+import BonusLaunch from '../../resources/js/components/BonusLaunch.vue';
 import BonusPocket from '../../resources/js/components/BonusPocket.vue';
 import GameControls from '../../resources/js/components/GameControls.vue';
 import ViewportShell from '../../resources/js/components/ViewportShell.vue';
@@ -24,6 +25,29 @@ window.mountLayout = (game, phone = true) => {
                     },
                     {
                         default: () => [
+                            phone
+                                ? h(BonusLaunch, {
+                                      game: current.value,
+                                      room: {
+                                          players: [
+                                              {
+                                                  id: 1,
+                                                  name: 'Camille',
+                                                  color: 'violet',
+                                              },
+                                              {
+                                                  id: 2,
+                                                  name: 'Alex',
+                                                  color: 'green',
+                                              },
+                                          ],
+                                      },
+                                      serverNow: now.value,
+                                      connected: true,
+                                      closed: false,
+                                      playerId: 1,
+                                  })
+                                : null,
                             phone
                                 ? h('div', { class: 'phone-status' }, [
                                       h(

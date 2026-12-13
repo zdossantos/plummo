@@ -157,15 +157,28 @@ const showChoices = computed(
                               : 'mini_author_text',
                     )
                 }}</label>
-                <PagedTextField
+                <input
+                    v-if="connection"
                     id="mini-text"
                     v-model="draft"
-                    :maxlength="connection ? 32 : 80"
+                    type="text"
+                    enterkeyhint="send"
+                    autocomplete="off"
+                    maxlength="32"
+                    :disabled="connected === false || submitting"
+                    @input="input"
+                />
+                <PagedTextField
+                    v-else
+                    id="mini-text"
+                    v-model="draft"
+                    :maxlength="80"
                     :disabled="connected === false || submitting"
                     @input="input"
                 />
                 <p
-                    v-if="!explicit || draft.trim()"
+                    v-if="!explicit || draft.trim() || connection"
+                    :class="{ invisible: connection && !draft.trim() }"
                     class="text-sm"
                     role="status"
                 >

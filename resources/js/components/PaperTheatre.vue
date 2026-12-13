@@ -215,7 +215,7 @@ function observePanels() {
     canvas.value
         ?.closest('.display-screen')
         ?.querySelectorAll(
-            '.drawing-scene .drawing-surface, .tribunal-lectern, .drawing-artist, .game-timer, .tribunal-question, .game-question, .drawing-guesses, .player-cast',
+            '.drawing-scene .drawing-surface, .tribunal-lectern, .drawing-artist, .game-timer, .tribunal-question, .game-question, .drawing-guesses, .player-cast, .mini-house-stage, .connection-seat, .social-card',
         )
         .forEach((el) => panels.observe(el));
 }

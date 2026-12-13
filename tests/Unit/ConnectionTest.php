@@ -29,13 +29,13 @@ it('pairs everyone once without solo players and rotates partnerships', function
     }
 });
 
-it('rotates every variant and uses each bilingual prompt once in a full mixed game', function () {
+it('rotates every variant and uses each bilingual prompt once across the full catalogue', function () {
     $game = new ConnectionGame;
     $state = [];
     $variants = $questions = [];
     $fr = require dirname(__DIR__, 2).'/lang/fr/connection.php';
     $en = require dirname(__DIR__, 2).'/lang/en/connection.php';
-    foreach (range(1, 30) as $round) {
+    foreach (range(1, 100) as $round) {
         $payload = $game->prepare($state, 'mixed', [1, 2, 3, 4]);
         expect($payload['variant'])->not->toBe($state['round']['payload']['variant'] ?? null)
             ->and($fr[$payload['question']])->not->toBeEmpty()
@@ -48,7 +48,7 @@ it('rotates every variant and uses each bilingual prompt once in a full mixed ga
             $variants = [];
         }
     }
-    expect(array_unique($questions))->toHaveCount(30);
+    expect(array_unique($questions))->toHaveCount(100);
 });
 
 it('ignores passes and only awards the two matching members of a trio', function () {

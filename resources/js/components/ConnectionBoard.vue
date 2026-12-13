@@ -46,7 +46,9 @@ const partners = computed(() =>
 <template>
     <div class="connection-rule">
         <strong>{{ t('connection_' + game.round.variant) }}</strong>
-        <span>{{ t('connection_goal_' + game.round.variant) }}</span>
+        <span v-if="game.phase !== 'reveal'">{{
+            t('connection_goal_' + game.round.variant)
+        }}</span>
         <b v-if="phone && team"
             >{{ t('connection_team', { number: team }) }} · {{ partners }}</b
         >
