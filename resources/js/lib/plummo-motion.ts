@@ -4,13 +4,17 @@ import type { GameState } from '@/types/rooms';
 export type PlummoMotion =
     | 'idle'
     | 'answer'
+    | 'miss'
     | 'points'
     | 'resume'
     | 'podium'
     | 'wiggle'
     | 'stretch'
     | 'hello'
-    | 'boing';
+    | 'boing'
+    | 'peek'
+    | 'jig'
+    | 'bow';
 export type PlummoEvent = { motion: PlummoMotion; key: string };
 export const gestureDuration = 1600;
 
@@ -74,6 +78,8 @@ export class PlummoEvents {
             const celebration = roundCelebration(game, '');
             if (celebration?.gains[playerId])
                 events.push({ motion: 'points', key: `${context}:points` });
+            else if (celebration && Object.keys(celebration.gains).length)
+                events.push({ motion: 'miss', key: `${context}:miss` });
             if (game.phase === 'resuming')
                 events.push({
                     motion: 'resume',

@@ -23,7 +23,10 @@ const { t } = useTranslations('rooms');
                 }}
             </p>
         </div>
-        <GameWinners :winners="room.ranking.slice(0, 3)" />
+        <GameWinners
+            :personalities="room.memories?.personalities"
+            :winners="room.ranking.slice(0, 3)"
+        />
         <PagedList
             v-if="room.ranking.length > 3"
             :items="room.ranking.slice(3)"

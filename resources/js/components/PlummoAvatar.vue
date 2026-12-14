@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { expressionFor, type Mood } from '@/lib/plummo-expression';
+import type { Personality } from '@/types/memories';
 import { computed, useId } from 'vue';
 import catalog from '../../../public/plummo/catalog.json';
 import rig from '../../../public/plummo/rig.json';
@@ -13,6 +15,8 @@ const props = withDefaults(
         motion?: PlummoMotion;
         motionKey?: string;
         still?: boolean;
+        mood?: Mood;
+        personality?: Personality;
     }>(),
     { color: 'violet', accessories: () => [], label: 'Plummo' },
 );
@@ -34,6 +38,11 @@ const parts = Object.fromEntries(
 const { active } = usePlummoMotion(
     () => props.motion,
     () => props.motionKey,
+    () => props.personality,
+    () =>
+        !props.still &&
+        (!props.mood || props.mood === 'neutral') &&
+        props.motion !== 'podium',
 );
 const svg = computed(() =>
     props.still
@@ -54,7 +63,13 @@ const svg = computed(() =>
     <!-- eslint-disable vue/no-v-html -- Only trusted repository SVG fragments are composed. -->
     <svg
         class="pointer-events-none overflow-visible"
-        :data-plummo-motion="active"
+        :data-plummo-motion="still || mood === 'rest' ? undefined : active"
+        :data-trait="personality"
+        :data-expression="
+            still
+                ? undefined
+                : expressionFor(mood ?? 'neutral', personality, active)
+        "
         :style="{ '--plummo-idle-delay': `${idleDelay}s` }"
         :data-plummo-key="motionKey"
         viewBox="0 0 512 512"

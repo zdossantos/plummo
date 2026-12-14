@@ -637,6 +637,7 @@ watch(chief, (value) => {
         <template v-if="me && showHud" #footer>
             <div class="phone-bonus-footer">
                 <GamePlummoAvatar
+                    :personality="room?.memories?.personalities?.[me.id]"
                     :connected="connected"
                     :game="game"
                     :player="me"

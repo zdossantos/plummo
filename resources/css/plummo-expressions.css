@@ -1,0 +1,280 @@
+[data-ink] {
+    display: none;
+}
+:is(
+        [data-expression='blush'],
+        [data-expression='beam'],
+        [data-expression='focus'],
+        [data-expression='proud'],
+        [data-expression='smirk'],
+        [data-expression='oops'],
+        [data-expression='bashful'],
+        [data-expression='dizzy'],
+        [data-expression='gasp'],
+        [data-expression='sleep'],
+        [data-expression='wow']
+    )
+    [data-plummo-part='mouth'],
+:is(
+        [data-expression='laugh'],
+        [data-expression='beam'],
+        [data-expression='bashful'],
+        [data-expression='dizzy'],
+        [data-expression='sleep']
+    )
+    [data-plummo-part^='eye-'],
+[data-expression='wink'] [data-plummo-part='eye-right'],
+[data-expression='sparkle'] [data-plummo-part^='highlight-'] {
+    display: none;
+}
+
+:is([data-expression='laugh'], [data-expression='beam']) [data-ink^='happy-'],
+[data-expression='wink'] [data-ink='happy-right'],
+[data-expression='dizzy'] [data-ink='squint'],
+[data-expression='bashful'] [data-ink='closed'],
+[data-expression='bashful'] [data-ink='flush'],
+[data-expression='bashful'] [data-ink='pout'],
+[data-expression='gasp'] [data-ink='round'],
+[data-expression='dizzy'] [data-ink='round'],
+[data-expression='sleep'] [data-ink='closed'],
+:is([data-expression='sleep'], [data-expression='wow']) [data-ink='round'],
+:is(
+        [data-expression='proud'],
+        [data-expression='smirk'],
+        [data-expression='beam']
+    )
+    [data-ink='grin'],
+:is([data-expression='blush'], [data-expression='focus']) [data-ink='small'],
+:is([data-expression='blush'], [data-expression='beam']) [data-ink='flush'],
+[data-expression='oops'] [data-ink='pout'],
+[data-expression='sparkle'] [data-ink='stars'] {
+    display: inline;
+}
+
+[data-expression='blush'] [data-plummo-part^='iris-'] {
+    translate: -6px 3px;
+}
+[data-expression='smirk'] [data-plummo-part^='iris-'] {
+    translate: 4px -6px;
+}
+:is([data-expression='smirk'], [data-expression='wink'])
+    [data-plummo-part='brow-left'] {
+    translate: 0 -12px;
+    rotate: -12deg;
+}
+[data-expression='proud'] [data-plummo-part^='iris-'] {
+    translate: 0 -8px;
+}
+:is([data-expression='oops'], [data-expression='focus'])
+    [data-plummo-part='brow-left'] {
+    translate: 0 12px;
+    rotate: 26deg;
+}
+:is([data-expression='oops'], [data-expression='focus'])
+    [data-plummo-part='brow-right'] {
+    translate: 0 12px;
+    rotate: -26deg;
+}
+[data-expression='oops'] [data-plummo-part='brow-left'] {
+    rotate: -20deg;
+}
+[data-expression='oops'] [data-plummo-part='brow-right'] {
+    rotate: 20deg;
+}
+[data-expression='oops'] [data-plummo-part^='iris-'] {
+    scale: 0.8;
+    translate: 0 6px;
+}
+:is([data-expression='gasp'], [data-expression='wow'])
+    [data-plummo-part^='brow-'] {
+    translate: 0 -14px;
+}
+[data-expression='wow'] [data-plummo-part^='iris-'] {
+    scale: 0.68;
+    translate: 0 -5px;
+}
+[data-expression='laugh'] [data-plummo-part='mouth'] {
+    scale: 1.28;
+}
+[data-expression='sleep'] [data-plummo-part^='brow-'] {
+    translate: 0 20px;
+}
+[data-expression='sleep'] [data-ink='round'] {
+    transform-origin: 251px 312px;
+    scale: 0.63;
+}
+[data-expression='gasp'] [data-plummo-part^='iris-'] {
+    scale: 0.6;
+    translate: 0 -8px;
+}
+[data-expression='gasp'] [data-ink='round'] {
+    transform-origin: 251px 312px;
+    scale: 1.3;
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-expression]
+        :is([data-plummo-part^='iris-'], [data-plummo-part^='brow-']) {
+        transition:
+            translate 0.18s ease-out,
+            rotate 0.18s ease-out,
+            scale 0.18s ease-out;
+    }
+    [data-plummo-motion='idle']:is(
+            [data-expression='smile'],
+            [data-expression='smirk'],
+            [data-expression='proud'],
+            [data-expression='blush']
+        )
+        [data-plummo-part^='iris-'] {
+        animation: plummo-glance 8s var(--plummo-idle-delay) ease-in-out
+            infinite;
+    }
+    /* Keep the star reflections aligned with open eyes between gestures. */
+    [data-plummo-motion='idle'][data-expression='sparkle']
+        [data-plummo-part^='eye-'] {
+        animation: none;
+    }
+    :is(
+            [data-plummo-motion='points'],
+            [data-plummo-motion='podium'],
+            [data-plummo-motion='bow'],
+            [data-plummo-motion='hello']
+        )
+        [data-ink='stars'] {
+        transform-origin: 255px 265px;
+        animation: plummo-twinkle 0.45s ease-in-out 3;
+    }
+    [data-plummo-motion] [data-ink='flush'] {
+        animation: plummo-rosy 0.65s ease-out;
+    }
+    [data-plummo-motion='miss'][data-expression='dizzy']
+        [data-plummo-part='body'] {
+        animation: plummo-shake 0.65s ease-in-out;
+    }
+    [data-plummo-motion='miss'][data-expression='gasp']
+        [data-plummo-part='body'] {
+        animation: plummo-boing 1s ease-in-out;
+    }
+    [data-plummo-motion='miss'][data-expression='bashful']
+        [data-plummo-part='body'] {
+        animation: plummo-curtsy 1.15s ease-in-out;
+    }
+    [data-plummo-motion='miss'][data-expression='oops']
+        [data-plummo-part='body'] {
+        animation: plummo-sigh 0.85s ease-in-out;
+    }
+    [data-plummo-motion='peek'],
+    [data-trait='shy']:is(
+        [data-plummo-motion='points'],
+        [data-plummo-motion='podium'],
+        [data-plummo-motion='hello']
+    ) {
+        --signature: plummo-curtsy;
+    }
+    [data-plummo-motion='jig'],
+    [data-trait='joker']:is(
+        [data-plummo-motion='points'],
+        [data-plummo-motion='podium'],
+        [data-plummo-motion='hello']
+    ) {
+        --signature: plummo-jig;
+    }
+    [data-plummo-motion='bow'],
+    [data-trait='star']:is(
+        [data-plummo-motion='points'],
+        [data-plummo-motion='podium'],
+        [data-plummo-motion='hello']
+    ) {
+        --signature: plummo-bow;
+    }
+    :is(
+            [data-plummo-motion='peek'],
+            [data-plummo-motion='jig'],
+            [data-plummo-motion='bow'],
+            [data-trait][data-plummo-motion='points'],
+            [data-trait][data-plummo-motion='podium'],
+            [data-trait][data-plummo-motion='hello']
+        )
+        [data-plummo-part='pose'] {
+        transform-origin: 256px 445px !important;
+        animation: var(--signature) 1.6s ease-in-out;
+    }
+    [data-plummo-motion='peek'] [data-plummo-part='arm-left'] {
+        animation: plummo-cheer 1.6s ease-in-out;
+    }
+    [data-plummo-motion='bow'] [data-plummo-part='arm-right'] {
+        animation: plummo-wave 1.6s ease-in-out;
+    }
+    [data-plummo-motion='jig'] [data-plummo-part^='foot-'] {
+        animation: plummo-step 0.8s ease-in-out 2;
+    }
+}
+@keyframes plummo-glance {
+    0%,
+    28%,
+    46%,
+    100% {
+        transform: none;
+    }
+    31%,
+    42% {
+        transform: translate(-5px, -3px);
+    }
+}
+@keyframes plummo-twinkle {
+    50% {
+        scale: 1 1.32;
+    }
+}
+@keyframes plummo-rosy {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes plummo-sigh {
+    35% {
+        transform: translateY(14px) scale(1.02, 0.92) rotate(-4deg);
+    }
+}
+@keyframes plummo-curtsy {
+    22%,
+    70% {
+        transform: rotate(-5deg) scale(1.02, 0.94);
+    }
+    45% {
+        transform: translateY(-9px) rotate(4deg);
+    }
+}
+@keyframes plummo-jig {
+    18%,
+    62% {
+        transform: translate(-9px, -15px) rotate(-9deg);
+    }
+    39%,
+    81% {
+        transform: translate(9px, -8px) rotate(9deg);
+    }
+}
+@keyframes plummo-bow {
+    16% {
+        transform: translateY(-18px) scale(0.98, 1.04);
+    }
+    43%,
+    58% {
+        transform: rotate(9deg) scale(1.06, 0.83);
+    }
+    78% {
+        transform: rotate(-3deg) scale(0.98, 1.02);
+    }
+}
+
+@keyframes plummo-shake {
+    20%,
+    60% {
+        transform: rotate(-5deg);
+    }
+    40%,
+    80% {
+        transform: rotate(5deg);
+    }
+}

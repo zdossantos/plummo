@@ -174,6 +174,20 @@ export function composeAnimatedPlummo(
             ),
         rig.parts['mouth-opening'].pivot,
     );
+    // Keep the rig mounted across snapshots. Only switch the visible ink.
+    const expressions = `
+        <g fill="none" stroke="#382259" stroke-width="9">
+            <path data-ink="squint" d="M163 240l40 18-40 15 M338 249l-39 17 39 15"/>
+            <path data-ink="happy-left" d="M160 264 Q185 227 211 263"/>
+            <path data-ink="happy-right" d="M289 271 Q315 235 341 272"/>
+            <path data-ink="closed" d="M160 253 Q183 277 211 254 M289 261 Q313 286 341 262"/>
+            <path data-ink="grin" d="M225 301 Q253 331 283 293"/>
+            <path data-ink="small" d="M234 304 Q250 322 267 305"/>
+            <path data-ink="pout" d="M230 320 Q250 296 272 319"/>
+            <ellipse data-ink="round" cx="251" cy="312" rx="14" ry="19" fill="#532044" stroke-width="4"/>
+            <path data-ink="flush" stroke="#e37889" stroke-width="5" d="M148 303l6 -10m5 12 6 -10m5 12 6 -10 M330 310l6 -10m5 12 6 -10m5 12 6 -10"/>
+            <path data-ink="stars" stroke="#fff9ce" fill="#ffda59" stroke-width="2" d="M195 242l5 14 14 5-14 5-5 15-5-15-14-5 14-5z M314 252l5 14 14 5-14 5-5 15-5-15-14-5 14-5z"/>
+        </g>`;
     const face = group(
         'face',
         piece('brow-left') +
@@ -182,7 +196,8 @@ export function composeAnimatedPlummo(
             eye('right') +
             piece('cheek-left') +
             piece('cheek-right') +
-            mouth,
+            mouth +
+            expressions,
     );
     // Moving arms are painted last; their objects and reflections share the pivot.
     const pose = group(

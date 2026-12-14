@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { moodFor } from '@/lib/plummo-expression';
 import { computed } from 'vue';
 import type { Personality } from '@/types/memories';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
@@ -10,22 +11,30 @@ const props = defineProps<{
     connected: boolean;
     personality?: Personality;
 }>();
+const online = computed(
+    () => props.connected && props.player.status === 'connected',
+);
 const event = useGamePlummoMotion(
     () => props.game,
     () => props.player.id,
-    () => props.connected,
+    () => online.value,
 );
-const pose = computed(() => {
-    if (!props.personality || !props.connected) return;
-    if (!props.game) return 'hello';
-    const { phase, round } = props.game;
-    if (
-        phase !== 'reveal' ||
-        !Object.values(round.awards).some((points) => points > 0)
-    )
-        return;
-    return round.awards[props.player.id] > 0 ? 'win' : 'miss';
-});
+const mood = computed(() =>
+    moodFor(
+        props.game,
+        props.player.id,
+        online.value ? 'connected' : 'disconnected',
+    ),
+);
+const pose = computed(() =>
+    !online.value
+        ? undefined
+        : !props.game
+          ? 'hello'
+          : mood.value === 'win' || mood.value === 'miss'
+            ? mood.value
+            : undefined,
+);
 </script>
 <template>
     <PlummoAvatar
@@ -33,6 +42,8 @@ const pose = computed(() => {
         :accessories="player.accessories"
         :label="player.name"
         :motion="event.motion"
+        :mood="mood"
+        :personality="personality"
         :data-personality="pose && personality"
         :data-pose="pose"
         :motion-key="event.key"

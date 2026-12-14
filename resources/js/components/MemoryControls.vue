@@ -9,6 +9,7 @@ import {
     DrawerDescription,
     DrawerClose,
 } from '@/components/ui/drawer';
+import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import MemoryRecap from '@/components/MemoryRecap.vue';
 import MemoryPhoto from '@/components/MemoryPhoto.vue';
 import { postParty } from '@/lib/party';
@@ -35,6 +36,7 @@ const open = ref(false);
 const skip = computed(
     () => props.room.chiefId === props.me.id && !!playing.value,
 );
+const choices = ['classic', 'shy', 'joker', 'star'] as const;
 const selected = computed(
     () => memory.value?.personalities?.[props.me.id] ?? 'classic',
 );
@@ -98,13 +100,9 @@ async function replay() {
                     </legend>
                     <div class="grid grid-cols-2 gap-2">
                         <Button
-                            v-for="choice in [
-                                'classic',
-                                'shy',
-                                'joker',
-                                'star',
-                            ]"
+                            v-for="choice in choices"
                             :key="choice"
+                            class="min-h-12 gap-1 px-1 py-1 has-[>svg]:px-1"
                             :variant="
                                 selected === choice ? 'default' : 'outline'
                             "
@@ -114,7 +112,18 @@ async function replay() {
                                     personality: choice,
                                 })
                             "
-                            >{{ t(choice) }}</Button
+                            ><PlummoAvatar
+                                aria-hidden="true"
+                                class="size-10 shrink-0"
+                                :color="me.color"
+                                :accessories="me.accessories"
+                                :personality="
+                                    choice === 'classic' ? undefined : choice
+                                "
+                                :motion="
+                                    choice === selected ? 'hello' : undefined
+                                "
+                            />{{ t(choice) }}</Button
                         >
                     </div>
                 </fieldset>

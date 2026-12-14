@@ -16,13 +16,18 @@ const motions: PlummoMotion[] = [
     'idle',
     'answer',
     'points',
+    'miss',
     'resume',
     'podium',
     'wiggle',
     'stretch',
     'hello',
     'boing',
+    'peek',
+    'jig',
+    'bow',
 ];
+const personalities = [undefined, 'shy', 'joker', 'star'] as const;
 const motion = ref<PlummoMotion>('idle');
 const sequence = ref(0);
 const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -59,6 +64,9 @@ function shuffle() {
                         :color="plummo.color"
                         :accessories="plummo.accessories"
                         :motion="motion"
+                        :personality="
+                            personalities[index % personalities.length]
+                        "
                         :motion-key="String(sequence)"
                     />
                 </button>

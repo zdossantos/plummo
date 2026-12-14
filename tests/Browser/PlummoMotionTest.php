@@ -23,7 +23,7 @@ it('animates a confirmed response once and suppresses old gestures after reconne
         confirmReadyPhone($other, $room);
         $phone->page()->locator('button:has-text("Start game")')->click(['noWaitAfter' => true]);
         $phone->assertSee('Quiz · 1 / 5');
-        $phone->assertPresent('.phone-game-plummo [data-plummo-part="iris-left"]');
+        $phone->assertPresent('.phone-game-plummo[data-expression="focus"] [data-plummo-part="iris-left"]');
         $screen->assertSee('Quiz · Question 1 / 5')->assertSee('Camille')->assertSee('Alex');
         copy(Screenshot::path($phone->page()->screenshot(true, 'plummo-motion-phone')), '/tmp/plummo-motion-phone.png');
         copy(Screenshot::path($screen->page()->screenshot(true, 'plummo-motion-screen')), '/tmp/plummo-motion-screen.png');
@@ -36,7 +36,7 @@ it('animates a confirmed response once and suppresses old gestures after reconne
         $phone->page()->locator('.game-choice > button:first-child')->nth(1)->click(['noWaitAfter' => true]);
         $phone->assertSee('Answer saved');
         $phone->page()->evaluate('() => new Promise(resolve => setTimeout(resolve, 2600))');
-        // Spontaneous gestures can start as soon as the answer animation ends.
+        $phone->assertPresent('.phone-game-plummo[data-expression="focus"]');
         $gestures = $phone->page()->evaluate('() => window.plummoGestures');
         expect(array_keys($gestures, 'answer', true))->toHaveCount(1);
         expect($gestures[array_search('answer', $gestures, true) + 1] ?? null)->toBe('idle');
