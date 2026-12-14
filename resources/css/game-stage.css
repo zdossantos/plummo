@@ -403,26 +403,34 @@
     }
 }
 
-/* Keep simultaneous effects in the player strip. Their captions already
-   include a static item icon, including with reduced motion enabled. */
+/* Keep the impact layer at viewport size and anchor its artwork below the answers. */
 .display-screen:has(.tv-stage) .bonus-launch-layer-screen {
     inset: auto 0 1dvh;
     gap: 1vw;
     flex-wrap: nowrap;
     align-items: end;
-    .bonus-stage-reduced {
-        display: none;
+    .bonus-stage {
+        scale: none;
+        translate: none;
+        --lane: -36vw;
     }
-    .bonus-stage,
+    .bonus-stage + .bonus-stage {
+        --lane: 36vw;
+    }
+    .bonus-stage-reduced {
+        top: auto;
+        bottom: 1dvh;
+        left: calc(50% + var(--lane));
+        translate: -50% 0;
+        width: 9dvh;
+        padding: 1dvh;
+        border-radius: 2dvh;
+    }
+    .bonus-stage-scene,
     .bonus-props {
         transform-origin: center bottom;
         scale: 0.16;
-        translate: -36vw 0;
-        bottom: 0;
-        top: auto;
-    }
-    .bonus-stage + .bonus-stage {
-        translate: 36vw 0;
+        translate: var(--lane, -36vw) 0;
     }
     .bonus-launch {
         max-width: 46vw;
