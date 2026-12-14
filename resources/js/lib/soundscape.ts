@@ -100,7 +100,11 @@ export class Soundscape {
         this.music = source;
     }
     private lastPop = -Infinity;
-    pop(pan: number, trait?: import('@/types/memories').Personality) {
+    pop(
+        pan: number,
+        trait?: import('@/types/memories').Personality,
+        preview = false,
+    ) {
         const ctx = this.context,
             at = ctx.currentTime;
         if (
@@ -108,9 +112,13 @@ export class Soundscape {
             this.ducked ||
             this.quiet ||
             !this.volume ||
-            at - this.lastPop < 0.9
+            (!preview && at - this.lastPop < 0.9)
         )
             return;
+        // A user-triggered preview should be audible even on the first frame
+        // of the normal 80 ms fade-in. Keep the same volume and mute controls.
+        if (preview)
+            this.stage.gain.setTargetAtTime(this.volume * 0.52, at, 0.003);
         this.lastPop = at;
         const note = ctx.createOscillator(),
             gain = ctx.createGain(),
@@ -124,7 +132,8 @@ export class Soundscape {
         note.frequency.exponentialRampToValueAtTime(pitch * 1.52, at + 0.026);
         note.frequency.exponentialRampToValueAtTime(pitch * 0.64, at + 0.116);
         gain.gain.setValueAtTime(0, at);
-        gain.gain.linearRampToValueAtTime(0.22, at + 0.008);
+        gain.gain.linearRampToValueAtTime(0.42, at + 0.012);
+        gain.gain.linearRampToValueAtTime(0.28, at + 0.064);
         gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.135);
         stereo.pan.value = pan;
         note.connect(gain).connect(stereo).connect(this.stage);
