@@ -99,7 +99,7 @@ header a {
     width: 48px;
     height: 48px;
     background: #ffffff16;
-    border-radius: 16px;
+    border-radius: var(--button-radius);
     color: var(--cream);
 }
 .profile-form {
@@ -119,7 +119,7 @@ header a {
 .profile-form button {
     width: 100%;
     min-height: 54px;
-    border-radius: 19px;
+    border-radius: var(--button-radius);
     background: var(--gold);
     color: var(--ink);
     font-size: 20px;

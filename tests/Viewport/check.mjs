@@ -1,3 +1,4 @@
+import { assertButtonShape } from './buttonShape.mjs';
 import { theatre } from './theatre.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -376,6 +377,47 @@ for (const [width, height] of formats.filter(
         // Compare geometry using the same font metrics before and after each effect.
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(100);
+        if (
+            [
+                'quiz',
+                'blind',
+                'phraseVoting',
+                'bluffVoting',
+                'affinity',
+                'social',
+            ].includes(mode)
+        )
+            await assertButtonShape(page, '.choice-face, .social-card');
+        if (mode === 'chainanswer' && width === 320) {
+            await page.evaluate((g) => window.updateGame(g), {
+                ...game,
+                me: { ...game.me, previous: null },
+            });
+            assert.equal(
+                await page.locator('.chain-stage form p').textContent(),
+                translations.rooms.chain_missing,
+            );
+            await page.evaluate((g) => window.updateGame(g), game);
+        }
+        if (mode === 'chaindrawing' && width <= 360) {
+            const scene = page.locator('.chain-stage');
+            const board = scene.locator('.touch-none');
+            const send = scene.locator('button[type="submit"]');
+            assert.ok((await board.boundingBox()).width >= width * 0.55);
+            assert.ok(
+                await send.evaluate(
+                    (el) =>
+                        el.getBoundingClientRect().bottom <=
+                        el.closest('.chain-stage').getBoundingClientRect()
+                            .bottom +
+                            1,
+                ),
+            );
+            const summary = scene.locator('summary');
+            await summary.click();
+            assert.ok(await scene.locator('details:not([open])').count());
+            await summary.click();
+        }
         const geometry = await page.evaluate(() => {
             const canvas = document
                 .querySelector('[data-testid="drawing-board"]')
@@ -1271,6 +1313,10 @@ for (const language of ['fr', 'en']) {
                     .waitFor();
                 await page.evaluate(() => document.fonts.ready);
                 await page.waitForTimeout(100);
+                await assertButtonShape(
+                    page,
+                    chief ? '[data-lobby-options]' : '[data-game-rules]',
+                );
                 const inside = () =>
                     page.evaluate(() => ({
                         overflow:

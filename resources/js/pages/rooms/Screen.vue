@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { initialHomePath } from '@/lib/home-mode';
 import PaperTheatre from '@/components/PaperTheatre.vue';
 import GameSpotlight from '@/components/GameSpotlight.vue';
@@ -137,6 +138,8 @@ const players = computed(
 const guests = computed(() =>
     players.value.filter((p) => p.id !== scene.value.room?.chiefId),
 );
+const waiting = computed(() => guests.value.filter((p) => !p.ready).length);
+const offline = computed(() => !closed.value && !connected.value);
 const full = computed(
     () =>
         !!scene.value.room &&
@@ -150,6 +153,13 @@ const inviting = computed(
     <Head :title="t('title')" />
     <ViewportShell
         class="display-screen"
+        :data-disconnected="offline || undefined"
+        :data-check-sound="
+            (!scene.game &&
+                scene.room?.gameSetup?.type === 'blind_test' &&
+                (!soundEnabled || audioBlocked || !soundVolume)) ||
+            undefined
+        "
         :data-lobby="(!scene.game && !party) || undefined"
         :class="{ 'no-invitation': !inviting, paper: theatre && !closed }"
         display-only
@@ -174,7 +184,7 @@ const inviting = computed(
             <div @animationend.self="panelFinished" />
             <div @animationend.self="panelFinished" />
         </div>
-        <RoomNotice :message="error" />
+        <RoomNotice :message="error || (offline ? t('screen_offline') : '')" />
         <MemoryStage
             v-if="liveRoom && !closed"
             :room="liveRoom"
@@ -220,6 +230,7 @@ const inviting = computed(
             }}</small
             ><button
                 v-if="!closed"
+                v-button-shape
                 class="paper-toggle"
                 type="button"
                 :aria-pressed="requested"
@@ -227,7 +238,12 @@ const inviting = computed(
                 :title="t('paper')"
                 @click="toggle(!requested)"
             >
-                {{ t('paper_button') }}
+                <span :class="{ selected: !requested }">{{
+                    t('screen_flat')
+                }}</span>
+                <span :class="{ selected: requested }">{{
+                    t('paper_button')
+                }}</span>
             </button>
             <small v-if="unavailable" class="paper-error" role="status">{{
                 t('paper_error')
@@ -260,6 +276,12 @@ const inviting = computed(
         </template>
         <div v-if="closed" class="game-panel justify-center text-center">
             <h1 class="text-4xl">{{ t('closed') }}</h1>
+            <div class="mt-6 flex justify-center gap-4">
+                <Button as="a" href="/host">{{ t('screen_new') }}</Button
+                ><Button as="a" variant="secondary" href="/guide">{{
+                    t('screen_guide')
+                }}</Button>
+            </div>
         </div>
         <template v-else>
             <div class="phone-scene max-w-none" data-testid="screen-content">
@@ -309,10 +331,14 @@ const inviting = computed(
                         </p>
                         <p v-if="guests.length" role="status">
                             {{
-                                t('ready_count', {
-                                    count: guests.filter((p) => p.ready).length,
-                                    total: guests.length,
-                                })
+                                t(
+                                    waiting === 0
+                                        ? 'screen_ready'
+                                        : waiting === 1
+                                          ? 'screen_last'
+                                          : 'screen_wait',
+                                    { count: waiting },
+                                )
                             }}
                         </p>
                     </div>
@@ -322,7 +348,7 @@ const inviting = computed(
                         </p>
                         <h1>{{ t('screen_title') }}</h1>
                         <p class="my-4 text-lg text-muted-foreground">
-                            {{ t('invite') }}
+                            {{ t('screen_invite') }}
                         </p>
                         <Button
                             as="a"
@@ -330,7 +356,7 @@ const inviting = computed(
                             variant="ghost"
                             href="/join"
                             data-testid="join-room"
-                            >{{ t('join_room') }}</Button
+                            >{{ t('screen_switch') }}</Button
                         >
                     </div>
                 </section>
@@ -357,3 +383,4 @@ const inviting = computed(
     </ViewportShell>
 </template>
 <style src="../../../css/theatre.css"></style>
+<style src="../../../css/game-stage.css"></style>

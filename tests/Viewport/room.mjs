@@ -3,6 +3,10 @@ export function useRoom(code, initial) {
     const room = ref(initial.room),
         game = ref(initial.game),
         connected = ref(true);
+    const closed = ref(false);
+    window.closeRoom = () => {
+        closed.value = true;
+    };
     const seconds = ref(30);
     const serverNow = ref(100);
     window.countdown = (remaining) => {
@@ -20,7 +24,7 @@ export function useRoom(code, initial) {
         connected,
         seconds,
         serverNow,
-        closed: ref(false),
+        closed,
         error: ref(null),
     };
 }

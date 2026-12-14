@@ -1,3 +1,5 @@
+import { assertButtonShape } from './buttonShape.mjs';
+import { readability } from './readability.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 export async function theatre(page, css, js, cache, games) {
@@ -168,6 +170,14 @@ export async function theatre(page, css, js, cache, games) {
                 ([r, g, c]) => window.snapshot(r, g, c),
                 [r, game, connected],
             );
+        await readability(page, update, games);
+        await toggle.click();
+        await readability(page, update, games);
+        await update(null);
+        await toggle.click();
+        await page.waitForSelector('.paper .paper-stage canvas', {
+            timeout: 15000,
+        });
         const participants = cast.map((p) => p.id);
         const party = {
             id: 'a',
@@ -212,6 +222,11 @@ export async function theatre(page, css, js, cache, games) {
         });
         await page.locator('[data-testid=duel]').waitFor();
         assert.equal(await page.locator('[data-duelist]').count(), 2);
+        assert.equal(
+            await page.locator('[data-duelist] .cast-star:visible').count(),
+            0,
+        );
+        assert.equal(await page.locator('.faceoff figure:visible').count(), 2);
         await capture(lang + '-duel');
         const variants = [
             games.blind,
@@ -226,11 +241,19 @@ export async function theatre(page, css, js, cache, games) {
             games.mini,
             games.countReveal,
             games.tribunalVoting,
+            games.bluffWriting,
             games.bluffVoting,
             games.social,
+            { ...games.affinity, phase: 'selecting' },
             games.affinity,
+            {
+                ...games.affinity,
+                phase: 'reveal',
+                round: { ...games.affinity.round, solution: 2 },
+            },
             games.impostor,
             games.chainwriting,
+            games.chainreveal,
             ...['connection', 'confession'].map((type) => ({
                 ...games.mini,
                 type,
@@ -238,7 +261,7 @@ export async function theatre(page, css, js, cache, games) {
                     ...games.mini.round,
                     trial: type === 'connection' ? 'connection' : 'author',
                     participants,
-                    teams: [[1, 2]],
+                    teams: type === 'connection' ? [] : [[1, 2]],
                     text: null,
                 },
             })),
@@ -261,6 +284,73 @@ export async function theatre(page, css, js, cache, games) {
                     await page.locator('.mini-house-residents svg').count(),
                     8,
                 );
+            }
+            if (game.type === 'affinity') {
+                await assertButtonShape(page, '.social-card');
+                const portrait = await page
+                    .locator('.affinity-portrait')
+                    .boundingBox();
+                assert.ok(portrait && portrait.width > 100);
+                const cards = await page
+                    .locator('.social-card')
+                    .evaluateAll((elements) =>
+                        elements.map((el) =>
+                            el.getBoundingClientRect().toJSON(),
+                        ),
+                    );
+                assert.equal(cards.length, 4);
+                for (const card of cards)
+                    assert.ok(
+                        card.right <= portrait.x ||
+                            card.left >= portrait.x + portrait.width,
+                    );
+                assert.deepEqual(
+                    await page
+                        .locator('.social-card.leader .affinity-answer')
+                        .allTextContents(),
+                    game.phase === 'reveal' ? ['Écosse'] : [],
+                );
+            }
+            if (game === games.bluffWriting) {
+                await page.locator('.bluff-wait h2').waitFor();
+                assert.equal(
+                    await page.locator('.bluff-cast:visible').count(),
+                    0,
+                );
+            }
+            if (game === games.phraseVoting) {
+                const centers = await page
+                    .locator('.phrase-scene .game-choice')
+                    .evaluateAll((cards) =>
+                        cards.map((card) => {
+                            const b = card.getBoundingClientRect();
+                            return b.x + b.width / 2;
+                        }),
+                    );
+                assert.equal(centers.length, 3);
+                assert.ok(
+                    Math.abs(centers[2] - (centers[0] + centers[1]) / 2) < 2,
+                );
+            }
+            if (game === games.chainreveal)
+                assert.equal(
+                    await page.locator('.chain-strip article:visible').count(),
+                    4,
+                );
+            if (['connection', 'social', 'impostor'].includes(game.type)) {
+                const seats = page.locator(
+                    game.type === 'connection'
+                        ? '.connection-seat'
+                        : '.social-card',
+                );
+                const rows = await seats.evaluateAll((cards) =>
+                    cards.map((card) =>
+                        Math.round(card.getBoundingClientRect().top),
+                    ),
+                );
+                assert.equal(rows.length, 8);
+                assert.equal(new Set(rows).size, 2, game.type);
+                assert.equal(rows.filter((y) => y === rows[0]).length, 4);
             }
             if (game.type === 'connection') {
                 assert.equal(
@@ -422,10 +512,34 @@ export async function theatre(page, css, js, cache, games) {
                 game.type,
             );
         }
+        await page.evaluate(
+            ([room, g]) => window.snapshot(room, g),
+            [
+                {
+                    ...r,
+                    players: r.players.map((p, i) => ({
+                        ...p,
+                        name: 'Alexandrine' + i,
+                    })),
+                },
+                quiz,
+            ],
+        );
+        const labels = await page
+            .locator('[data-desk] .player-name')
+            .allTextContents();
+        assert.equal(new Set(labels).size, 8);
+        labels.forEach((name, i) => assert.ok(name.includes('e' + i)));
+        await update(quiz, false);
+        assert.ok(await page.locator('.room-notice').isVisible());
+        assert.equal(await page.locator('.game-timer:visible').count(), 0);
         await update(quiz);
+        assert.equal(await page.locator('.room-notice').count(), 0);
+        assert.ok(await page.locator('.game-timer').isVisible());
         await page.locator('.game-question').waitFor();
         assert.equal(await page.locator('[data-desk]').count(), 8);
         assert.equal(await page.locator('[data-desk][data-flap]').count(), 0);
+        await assertButtonShape(page, '.game-choice .choice-face');
         await capture(lang + '-quiz');
         await page.evaluate(() => window.countdown(4));
         const suspense = page.locator('.paper-stage[data-suspense]');
@@ -458,6 +572,7 @@ export async function theatre(page, css, js, cache, games) {
             8,
         );
         await capture(lang + '-reveal');
+        assert.ok(await page.locator('.solution-label').isVisible());
         await update(reveal, false);
         await update(reveal);
         assert.equal(
@@ -474,10 +589,23 @@ export async function theatre(page, css, js, cache, games) {
         });
         assert.equal(await page.locator('[data-winner]').count(), 8);
         assert.equal(
-            await page.locator('.paper .podium-place[data-rank="1"]').count(),
-            3,
+            await page
+                .locator('.paper .shared-ranking [data-rank="1"]')
+                .count(),
+            8,
         );
         await capture(lang + '-ties');
+        for (const scores of [
+            { 1: 90, 2: 90 },
+            { 1: 90, 2: 90, 3: 90 },
+            { 1: 90, 2: 80, 3: 70, 4: 70 },
+        ]) {
+            await update({ ...reveal, phase: 'results', scores });
+            assert.equal(
+                await page.locator('.shared-ranking [data-rank]').count(),
+                Object.keys(scores).length,
+            );
+        }
         const scores = {
             1: 21,
             2: 37,
@@ -628,6 +756,20 @@ export async function theatre(page, css, js, cache, games) {
             await page.waitForFunction(() => window.bonusStarts === 2, null, {
                 timeout: 3000,
             });
+            const bottom = await page
+                .locator('.game-choice')
+                .evaluateAll((cards) =>
+                    Math.max(
+                        ...cards.map((el) => el.getBoundingClientRect().bottom),
+                    ),
+                );
+            const notices = await page
+                .locator('.bonus-launch')
+                .evaluateAll((nodes) =>
+                    nodes.map((el) => el.getBoundingClientRect().top),
+                );
+            assert.equal(notices.length, 2);
+            assert.ok(notices.every((y) => y >= bottom));
             await update(launch, false);
             await update(launch);
             assert.equal(await page.locator('.bonus-impact').count(), 0);
@@ -682,4 +824,8 @@ export async function theatre(page, css, js, cache, games) {
     await toggle.click();
     await page.locator('.paper-error').waitFor();
     assert.equal(await page.locator('.paper-stage').count(), 0);
+
+    await page.evaluate(() => window.closeRoom());
+    for (const href of ['/host', '/guide'])
+        assert.ok(await page.locator('a[href="' + href + '"]').isVisible());
 }

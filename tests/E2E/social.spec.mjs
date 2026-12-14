@@ -292,7 +292,9 @@ test('Broken telephone routes private drawings clockwise and recovers from a mis
                 i === 0
                     ? 'Nothing came through? Improvise!'
                     : 'E2E-scene-' + (i - 1);
-            await expect(chain(page).locator('form p')).toHaveText(prompt);
+            await expect(
+                chain(page).locator('form details[open] > div'),
+            ).toHaveText(prompt);
         }),
     );
     await noPublicChain(tv, 'drawing');
@@ -318,7 +320,7 @@ test('Broken telephone routes private drawings clockwise and recovers from a mis
     await noPublicChain(tv, 'drawing');
     await Promise.all(
         seats.map((page, i) =>
-            expect(chain(page).locator('form p')).toHaveText(
+            expect(chain(page).locator('form details[open] > div')).toHaveText(
                 'E2E-caption-' + ((i + 3) % 4),
             ),
         ),

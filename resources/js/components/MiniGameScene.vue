@@ -122,6 +122,11 @@ const actorX = computed(() => {
                         stroke-width="7"
                     />
                     <path
+                        d="M115 36L138 32L153 161Q145 170 111 172L126 156Z"
+                        fill="var(--edge)"
+                        opacity=".32"
+                    />
+                    <path
                         d="M45 40L37 153M61 42L55 159"
                         fill="none"
                         stroke="var(--paper)"
@@ -139,8 +144,8 @@ const actorX = computed(() => {
                         stroke-width="7"
                     />
                     <path
-                        d="M28 164Q90 189 151 164"
-                        fill="none"
+                        d="M26 153Q90 175 154 153L155 165Q90 189 25 165Z"
+                        fill="var(--paper)"
                         stroke="var(--edge)"
                         stroke-width="7"
                     />

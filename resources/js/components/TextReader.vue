@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { useElementSize, useMediaQuery } from '@vueuse/core';
 import {
@@ -160,6 +161,7 @@ watch(parts, () => {
         <DrawerTrigger as-child
             ><button
                 v-if="truncated || force"
+                v-button-shape
                 v-bind="$attrs"
                 type="button"
                 class="text-reader-trigger"
@@ -227,7 +229,7 @@ watch(parts, () => {
                 </component>
             </TabsRoot>
             <DrawerClose as-child
-                ><button type="button" class="game-action">
+                ><button v-button-shape type="button" class="game-action">
                     {{ t('close') }}
                 </button></DrawerClose
             >

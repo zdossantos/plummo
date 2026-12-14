@@ -578,7 +578,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         }),
         8,
     );
-    const badge = shop.batch(foldedStar(), 1);
+    const badge = shop.batch(foldedStar(), 16);
     function wings(open: number) {
         const sill = -0.084;
         arch(0, sill, -0.234, 0.334, 0.382, 0.085, walnut);
@@ -856,7 +856,10 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         pivot.updateMatrix();
     }
     let cottage: Panel | undefined;
-    let receivers: (Panel & { matched: boolean })[] = [];
+    let receivers: (Panel & { matched: boolean; spy: boolean })[] = [];
+    let stageItems: (Panel & { active: boolean })[] = [];
+    let paper: Panel | undefined;
+    let showRelay = false;
     function house({ x, y, w, h }: Panel) {
         const size = Math.min(w, h) * 0.86;
         pivot.scale.setScalar(size);
@@ -918,75 +921,467 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         pivot.scale.setScalar(1);
         pivot.matrix.identity();
     }
-    function switchboard(connection: boolean) {
-        for (const { x, y, w, h, matched } of receivers) {
-            const r = Math.min(w * 0.067, h * 0.28);
-            const tint = matched ? mint : brass;
-            // Each player's signal lamp sits on a separate socket.
-            place(x, y, -0.012, 0.05, -Math.sign(x) * 0.04);
-            enamel(0, -0.005, -0.02, w, h, 0.05, walnut);
+    function portraits() {
+        const colors = [
+            '#fc817c',
+            '#62daca',
+            '#a996ff',
+            '#ffbf58',
+            '#79caff',
+            '#fa91be',
+            '#9cd780',
+            '#ff9860',
+        ];
+        for (const [i, { x, y, w, h, matched }] of receivers.entries()) {
+            const d = Math.min(w * 0.8, h * 0.82);
+            const trim = matched ? '#ffae22' : colors[i % colors.length];
+            const base = -h * 0.31;
+            place(x, y, -0.008, 0, -x * 0.09);
+            const cy = h * 0.1;
+            drum(0, cy, -0.025, d, 0.052, d, plum, Math.PI / 2);
+            drum(0, cy, 0, d * 0.96, 0.012, d * 0.96, trim, Math.PI / 2);
+            ring(
+                0,
+                cy,
+                0.006,
+                d * 0.99,
+                d * 0.99,
+                0.13,
+                matched ? cream : brass,
+            );
+            ring(0, cy, 0.009, d * 0.8, d * 0.8, 0.055, trim);
+            for (let k = -4; k <= 4; k++) {
+                const angle = k * 0.43;
+                const r = d * 0.043;
+                bulb(
+                    Math.sin(angle) * d * 0.445,
+                    cy + Math.cos(angle) * d * 0.445,
+                    0.016,
+                    r,
+                    r,
+                    r,
+                    matched ? '#fffbd3' : cream,
+                );
+            }
+            enamel(0, base - 0.009, -0.002, w * 0.96, h * 0.32, 0.04, walnut);
             enamel(
                 0,
-                0,
-                0,
-                w * 0.99,
-                h * 0.94,
-                0.022,
-                matched ? '#abefd3' : '#ffedcd',
+                base,
+                0.012,
+                w * 0.95,
+                h * 0.31,
+                0.023,
+                matched ? brass : trim,
             );
-            if (!connection) {
-                for (const side of [-1, 1]) {
-                    const pin = side * w * 0.46;
-                    drum(
-                        pin,
-                        0,
-                        0.017,
-                        r * 0.85,
-                        0.016,
-                        r * 0.85,
-                        wood,
-                        Math.PI / 2,
-                    );
-                    jewel(
-                        pin,
-                        0,
-                        0.03,
-                        r * 0.59,
-                        r * 0.59,
-                        r * 0.53,
-                        matched ? mint : brass,
-                    );
-                }
-                continue;
-            }
-            const left = -w * 0.5 + r * 1.35;
-            drum(left, 0, 0.016, r * 2.35, 0.018, r * 2.35, plum, Math.PI / 2);
-            ring(left, 0, 0.027, r * 2.17, r * 2.17, r, tint);
-            for (const i of [-1, 0, 1]) {
-                const a = w * 0.454,
-                    b = i * r * 0.54;
-                drum(
-                    a,
-                    b,
-                    0.017,
-                    r * 0.41,
-                    0.018,
-                    r * 0.41,
-                    walnut,
-                    Math.PI / 2,
-                );
-                bulb(
-                    a,
-                    b,
-                    0.03,
-                    r * 0.28,
-                    r * 0.28,
-                    r * 0.28,
-                    matched ? mint : i === 1 ? cherry : brass,
+            enamel(
+                0,
+                base,
+                0.023,
+                w * 0.9,
+                h * 0.255,
+                0.009,
+                matched ? '#502045' : '#fff4d5',
+            );
+            for (const side of [-1, 1]) {
+                const r = d * (matched ? 0.185 : 0.086);
+                badge(
+                    side * d * 0.49,
+                    cy - d * 0.17,
+                    0.023,
+                    r,
+                    r,
+                    r,
+                    matched ? '#fff589' : trim,
+                    0,
+                    0,
+                    -side * 0.22,
                 );
             }
         }
         pivot.matrix.identity();
+    }
+    function televisions() {
+        for (const { x, y, w, h, matched } of receivers) {
+            const trim = matched ? '#84ffd5' : '#59d9db';
+            place(x, y, -0.012, 0.025, -x * 0.075);
+            // Sloped feet, lacquered shell, recessed glass and a tuning dial.
+            for (const side of [-1, 1]) {
+                enamel(
+                    side * w * 0.31,
+                    -h * 0.43,
+                    -0.02,
+                    w * 0.16,
+                    h * 0.16,
+                    0.04,
+                    plum,
+                    0,
+                    0,
+                    side * 0.17,
+                );
+            }
+            enamel(0, 0, -0.021, w, h * 0.91, 0.06, '#152343');
+            enamel(
+                0,
+                h * 0.025,
+                0.006,
+                w * 0.985,
+                h * 0.89,
+                0.024,
+                matched ? '#ffcb52' : trim,
+            );
+            enamel(
+                -w * 0.058,
+                h * 0.025,
+                0.018,
+                w * 0.815,
+                h * 0.79,
+                0.016,
+                '#182042',
+            );
+            enamel(
+                -w * 0.058,
+                h * 0.025,
+                0.026,
+                w * 0.77,
+                h * 0.71,
+                0.008,
+                matched ? '#14665c' : '#284669',
+            );
+            const knob = Math.min(w * 0.093, h * 0.18);
+            const dx = w * 0.413;
+            drum(dx, h * 0.14, 0.021, knob, 0.019, knob, plum, Math.PI / 2);
+            ring(dx, h * 0.14, 0.032, knob, knob, knob, brass);
+            box(
+                dx,
+                h * 0.14,
+                0.034,
+                knob * 0.14,
+                knob * 0.63,
+                0.006,
+                cream,
+                0,
+                0,
+                -0.7,
+            );
+            for (let k = 0; k < 4; k++)
+                enamel(
+                    dx,
+                    -h * (0.04 + k * 0.053),
+                    0.019,
+                    w * 0.076,
+                    h * 0.025,
+                    0.007,
+                    '#153f56',
+                );
+            bulb(
+                dx,
+                h * 0.31,
+                0.021,
+                knob * 0.43,
+                knob * 0.43,
+                knob * 0.43,
+                matched ? mint : '#ff7252',
+            );
+        }
+        pivot.matrix.identity();
+    }
+    const heartShape = new T.Shape()
+        .moveTo(0, -0.46)
+        .bezierCurveTo(-0.12, -0.33, -0.5, -0.1, -0.5, 0.17)
+        .bezierCurveTo(-0.5, 0.46, -0.17, 0.54, 0, 0.32)
+        .bezierCurveTo(0.17, 0.54, 0.5, 0.46, 0.5, 0.17)
+        .bezierCurveTo(0.5, -0.1, 0.12, -0.33, 0, -0.46);
+    const heart = shop.batch(
+        new T.ExtrudeGeometry(heartShape, {
+            depth: 0.07,
+            bevelSize: 0.028,
+            bevelThickness: 0.03,
+            bevelSegments: 3,
+            curveSegments: 18,
+        }),
+        10,
+    );
+    let portrait: Panel | undefined;
+    function affinity({ x, y, w, h }: Panel) {
+        const d = Math.min(w, h);
+        place(x, y, 0);
+        heart(0, -0.012, -0.066, d * 1.04, d * 1.04, d, '#71204c');
+        heart(0, 0, -0.04, d * 1.025, d * 1.025, d, '#ffcc61');
+        heart(0, 0, -0.013, d * 0.94, d * 0.94, d, '#fa4675');
+        heart(0, 0.005, 0.009, d * 0.83, d * 0.83, d, '#ff88a0');
+        for (const s of [-1, 1]) {
+            badge(
+                s * d * 0.43,
+                -d * 0.24,
+                0.01,
+                d * 0.084,
+                d * 0.084,
+                0.05,
+                brass,
+                0,
+                0,
+                s * 0.19,
+            );
+            badge(
+                s * d * 0.29,
+                -d * 0.37,
+                0.01,
+                d * 0.043,
+                d * 0.043,
+                0.025,
+                cream,
+            );
+            heart(
+                s * d * 0.49,
+                d * 0.42,
+                0,
+                d * 0.12,
+                d * 0.12,
+                d * 0.13,
+                '#ff7194',
+                0,
+                0,
+                -s * 0.3,
+            );
+        }
+        pivot.matrix.identity();
+    }
+    function suspectFiles() {
+        for (const { x, y, w, h, spy } of receivers) {
+            place(x, y, -0.013, 0.025, -x * 0.07);
+            const tint = spy ? '#f35763' : '#34788a';
+            enamel(0, 0, -0.018, w, h * 0.92, 0.038, ink);
+            enamel(0, 0, 0.001, w * 0.975, h * 0.9, 0.014, tint);
+            box(0, -h * 0.02, 0.009, w * 0.88, h * 0.79, 0.008, '#fff3d4');
+            box(
+                0,
+                h * 0.085,
+                0.016,
+                w * 0.8,
+                h * 0.51,
+                0.007,
+                spy ? '#ffad86' : '#b4d7d2',
+            );
+            for (let k = -1; k <= 1; k++)
+                box(
+                    0,
+                    h * (0.08 + k * 0.145),
+                    0.021,
+                    w * 0.79,
+                    0.0025,
+                    0.001,
+                    spy ? cherry : '#74a8b7',
+                );
+            enamel(0, h * 0.388, 0.02, w * 0.29, h * 0.12, 0.02, walnut);
+            enamel(0, h * 0.41, 0.031, w * 0.23, h * 0.073, 0.01, brass);
+        }
+        pivot.matrix.identity();
+    }
+    function displayCases() {
+        for (const { x, y, w, h } of stageItems) {
+            place(x, y, -0.01, 0, -x * 0.055);
+            const crowd = stageItems.length > 4;
+            const size = Math.min(w, h);
+            enamel(0, 0, -0.02, w, h, 0.05, '#271a41');
+            enamel(0, 0, 0, w * 0.97, h * 0.95, 0.012, '#57b5b1');
+            enamel(0, 0, 0.01, w * 0.91, h * 0.86, 0.011, '#23345a');
+            const cx = crowd ? -w * 0.11 : 0;
+            const cy = crowd ? 0 : h * 0.075;
+            drum(
+                cx,
+                cy,
+                0.016,
+                size * 0.78,
+                0.006,
+                size * 0.78,
+                '#464677',
+                half,
+            );
+            ring(cx, cy, 0.02, size * 0.8, size * 0.8, 0.025, '#816c95');
+            for (const s of [-1, 1])
+                jewel(s * w * 0.437, h * 0.38, 0.017, 0.01, 0.01, 0.01, brass);
+        }
+        pivot.matrix.identity();
+    }
+    function relay() {
+        for (const [i, { x, y, w, h, active }] of stageItems.entries()) {
+            const next = stageItems[i + 1];
+            if (next) {
+                const mid = (x + next.x) / 2;
+                box(mid, y, -0.024, next.x - x, 0.022, 0.02, walnut);
+                box(mid, y, -0.012, next.x - x, 0.009, 0.008, brass);
+                jewel(mid, y, 0, 0.026, 0.026, 0.026, cream);
+            }
+            const d = Math.min(w, h);
+            drum(x, y, -0.022, d * 1.14, 0.043, d * 1.14, ink, half);
+            drum(x, y, 0.001, d, 0.012, d, active ? brass : '#fff6d8', half);
+            ring(x, y, 0.007, d * 1.09, d * 1.09, 0.08, active ? cherry : mint);
+            if (active)
+                for (let k = 0; k < 12; k++) {
+                    const angle = (k * Math.PI) / 6;
+                    bulb(
+                        x + Math.sin(angle) * d * 0.49,
+                        y + Math.cos(angle) * d * 0.49,
+                        0.017,
+                        0.01,
+                        0.01,
+                        0.01,
+                        cream,
+                    );
+                }
+        }
+    }
+    function album() {
+        for (const { x, y, w, h } of stageItems) {
+            place(x, y, -0.01, 0, -x * 0.055);
+            enamel(0, -0.007, -0.021, w, h, 0.045, walnut);
+            enamel(0, 0, 0, w * 0.98, h * 0.98, 0.017, '#ffedcd');
+            enamel(0, h * 0.382, 0.01, w * 0.94, h * 0.19, 0.01, '#28576a');
+            for (let k = -2; k <= 2; k++)
+                ring(k * w * 0.16, h * 0.502, 0.02, 0.026, 0.037, 0.05, brass);
+        }
+        pivot.matrix.identity();
+    }
+    function stationery({ x, y, w, h }: Panel, letter: boolean) {
+        const d = Math.min(w, h);
+        place(x, y, -0.02, 0.04, -0.16);
+        if (letter) {
+            enamel(0, 0, -0.02, w, h * 0.84, 0.056, walnut);
+            box(0, 0, 0.012, w * 0.96, h * 0.8, 0.02, '#ffe8b7');
+            for (const s of [-1, 1]) {
+                const angle = Math.atan2(h * 0.38, w * 0.48);
+                box(
+                    s * w * 0.24,
+                    h * 0.15,
+                    0.025,
+                    Math.hypot(w * 0.48, h * 0.38),
+                    0.009,
+                    0.008,
+                    honey,
+                    0,
+                    0,
+                    s * angle,
+                );
+                box(
+                    s * w * 0.29,
+                    -h * 0.26,
+                    0.024,
+                    w * 0.44,
+                    0.005,
+                    0.006,
+                    honey,
+                    0,
+                    0,
+                    -s * angle,
+                );
+            }
+            drum(0, -h * 0.05, 0.037, d * 0.33, 0.028, d * 0.33, cherry, half);
+            ring(0, -h * 0.05, 0.052, d * 0.3, d * 0.3, 0.05, '#a92855');
+            badge(0, -h * 0.05, 0.06, d * 0.105, d * 0.105, 0.042, brass);
+        } else {
+            enamel(0, 0, -0.019, w * 0.84, h, 0.048, '#1d6773');
+            box(0, 0, 0.01, w * 0.75, h * 0.9, 0.023, '#fff6d2');
+            for (let i = -2; i <= 2; i++) {
+                ring(
+                    -w * 0.376,
+                    i * h * 0.16,
+                    0.024,
+                    0.044,
+                    0.026,
+                    0.05,
+                    brass,
+                );
+                box(0, i * h * 0.15, 0.023, w * 0.56, 0.004, 0.002, '#a6b1c2');
+            }
+            box(w * 0.29, 0, 0.044, 0.03, h * 0.96, 0.03, brass, 0, 0, -0.43);
+            box(
+                w * 0.29 + h * 0.2,
+                h * 0.43,
+                0.044,
+                0.032,
+                0.036,
+                0.032,
+                cherry,
+                0,
+                0,
+                -0.43,
+            );
+            box(
+                w * 0.29 - h * 0.21,
+                -h * 0.46,
+                0.044,
+                0.014,
+                0.03,
+                0.014,
+                ink,
+                0,
+                0,
+                -0.43,
+            );
+        }
+        for (const s of [-1, 1]) {
+            badge(
+                s * w * 0.71,
+                s * h * 0.21,
+                0.01,
+                0.042,
+                0.042,
+                0.04,
+                brass,
+                0,
+                0,
+                s * 0.23,
+            );
+            badge(s * w * 0.85, -s * h * 0.12, 0, 0.022, 0.022, 0.025, cream);
+        }
+        pivot.matrix.identity();
+    }
+    function bluffCards({ x, y, w, h }: Panel) {
+        const d = Math.min(h, 0.15);
+        for (const s of [-1, 1]) {
+            for (let i = 0; i < 2; i++) {
+                pivot.position.set(
+                    x + s * (w / 2 + d * (0.8 - i * 0.36)),
+                    y + d * (0.11 - i * 0.13),
+                    -0.04 + i * 0.028,
+                );
+                pivot.rotation.set(0.05, -s * 0.16, -s * (0.55 - i * 0.36));
+                pivot.updateMatrix();
+                enamel(0, -0.006, -0.01, d, d * 1.35, 0.025, ink);
+                enamel(0, 0, 0.005, d, d * 1.35, 0.014, cream);
+                enamel(
+                    0,
+                    0,
+                    0.014,
+                    d * 0.86,
+                    d * 1.21,
+                    0.008,
+                    i ? cherry : mint,
+                );
+                if (i) badge(0, 0, 0.021, d * 0.31, d * 0.31, 0.04, brass);
+            }
+        }
+        pivot.matrix.identity();
+    }
+    function faceoff() {
+        for (const [i, { x, y, w, h }] of stageItems.entries()) {
+            const d = Math.min(w, h) * 1.12;
+            const tint = i ? mint : '#ff7993';
+            drum(x, y, -0.023, d, 0.042, d, plum, half);
+            ring(x, y, 0, d, d, 0.13, tint);
+            for (let k = -4; k <= 4; k++) {
+                const a = k * 0.52;
+                bulb(
+                    x + d * 0.45 * Math.sin(a),
+                    y + d * 0.45 * Math.cos(a),
+                    0.015,
+                    0.009,
+                    0.009,
+                    0.009,
+                    cream,
+                );
+            }
+        }
     }
     function courtroom() {
         const span = camera.aspect / 2;
@@ -1358,7 +1753,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             const node = root.querySelector(selector);
             return node?.clientWidth ? measure(node) : undefined;
         }
-        sign = locate('.tribunal-question, .game-question');
+        sign = locate('.tribunal-question, .game-question, .bluff-wait h2');
         correct = locate('.game-choice.correct');
         cottage = locate('.mini-house-stage');
         receivers = Array.from(
@@ -1366,8 +1761,21 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             (el) => ({
                 ...measure(el),
                 matched: el.matches('.is-match, .leader'),
+                spy: el.matches('.spy'),
             }),
         );
+        stageItems = Array.from(
+            root.querySelectorAll(
+                '.mini-cast-member, .relay span, .chain-strip article, .faceoff:not(.crowd) figure > svg',
+            ),
+            (el) => ({
+                ...measure(el),
+                active: el.classList.contains('active'),
+            }),
+        );
+        showRelay = !!root.querySelector('.chain-stage .relay');
+        portrait = locate('.affinity-portrait');
+        paper = locate('.secret-paper');
         clock = locate('.game-timer');
         notebook = locate('.drawing-guesses');
         seats = Array.from(
@@ -1435,12 +1843,23 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             }
             if (inCourt) courtroom();
             if (set === 'mini_games' && cottage) house(cottage);
-            if (
-                set &&
-                receivers.length &&
-                ['connection', 'social', 'affinity', 'impostor'].includes(set)
-            )
-                switchboard(set === 'connection');
+            if (set === 'connection') televisions();
+            if (set === 'social') portraits();
+            if (set === 'affinity' && portrait) affinity(portrait);
+            if (sign && set === 'bluff') bluffCards(sign);
+            if (set === 'impostor') suspectFiles();
+            if (set === 'mini_games' && stageItems.length) displayCases();
+            if (set === 'chain' && stageItems.length) {
+                if (showRelay) relay();
+                else album();
+            }
+            if (paper && (set === 'mini_games' || set === 'confession'))
+                stationery(paper, set === 'confession');
+            if (set === 'duel' && stageItems.length) {
+                faceoff();
+                for (const { x, y, w } of desks)
+                    badge(x, y + 0.107, 0, w * 0.18, w * 0.18, 0.04, brass);
+            }
             if (sign && (isQuiz || music || set === 'tribunal'))
                 hanging(sign, set === 'tribunal');
             if (set === 'drawing' || set === 'tribunal')

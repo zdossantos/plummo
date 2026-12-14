@@ -316,6 +316,21 @@ const send = (pick: number) =>
         var(--card);
     border-radius: 1.5em;
 }
+.wall:not(:has(.crowd)) {
+    width: min(78%, 110dvh);
+    border: 0.3dvh solid #ffffff36;
+    box-shadow: 0 0.7dvh var(--edge);
+}
+.wall .faceoff:not(.crowd) figure {
+    width: 33%;
+}
+.wall .faceoff:not(.crowd) strong {
+    background: var(--primary);
+    color: var(--ink);
+    border-radius: 50%;
+    line-height: 3em;
+    transform: rotate(-8deg);
+}
 .wall {
     font-size: clamp(16px, min(2vw, 3dvh), 36px);
 }

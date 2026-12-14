@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Eye, EyeOff } from '@lucide/vue';
+import { vButtonShape } from '@/lib/buttonShape';
+import { Eye, EyeOff, Search, Heart, UsersRound } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { computed, ref, watch } from 'vue';
 
@@ -35,6 +36,11 @@ const reveal = computed(() => props.game.phase === 'reveal');
 const interactive = computed(() => props.phone && props.game.me?.canVote);
 const player = (id: number | null) =>
     props.room.players.find((p) => p.id === id);
+const subject = computed(() =>
+    props.game.type === 'affinity' && !props.phone
+        ? player(round.value.subject)
+        : undefined,
+);
 function identity(id: number | null) {
     const person = player(id);
     return person
@@ -45,13 +51,23 @@ const headline = computed(() => {
     const { type, phase } = props.game;
     if (type === 'social') return round.value.question;
     if (type === 'affinity') {
-        const name = identity(round.value.subject);
+        const name = subject.value?.name ?? identity(round.value.subject);
+        if (
+            !props.phone &&
+            reveal.value &&
+            round.value.solution !== null &&
+            round.value.choices[round.value.solution]
+        )
+            return t('screen_choice', {
+                name,
+                choice: round.value.choices[round.value.solution],
+            });
         if (reveal.value) return t('affinity_reveal', { name });
         if (phase === 'selecting')
             return interactive.value
                 ? t('affinity_pick')
                 : t('affinity_selecting', { name });
-        return t('affinity_guess', { name });
+        return t(props.phone ? 'affinity_guess' : 'screen_guess', { name });
     }
     if (reveal.value)
         return t('impostor_reveal', {
@@ -88,6 +104,7 @@ const options = computed(() => {
 <template>
     <section
         class="social-stage"
+        :data-mode="game.type"
         :class="{ compact: phone }"
         :data-testid="game.type + '-play'"
     >
@@ -114,9 +131,27 @@ const options = computed(() => {
             >
         </div>
         <template v-else>
-            <h1 v-if="!phone || game.type !== 'social'">{{ headline }}</h1>
+            <h1 v-if="!phone || game.type !== 'social'">
+                <component
+                    :is="
+                        game.type === 'affinity'
+                            ? Heart
+                            : game.type === 'impostor'
+                              ? Search
+                              : UsersRound
+                    "
+                    v-if="!phone"
+                    class="mode-icon"
+                    aria-hidden="true"
+                />
+                {{
+                    !phone && game.type === 'affinity'
+                        ? round.question
+                        : headline
+                }}
+            </h1>
             <p v-if="!phone && game.type === 'affinity'">
-                {{ round.question }}
+                {{ headline }}
             </p>
             <p v-if="phone && game.me?.word && game.type !== 'impostor'">
                 {{ t('impostor_word') }} ·
@@ -140,6 +175,7 @@ const options = computed(() => {
                 <button
                     v-for="o in options"
                     :key="o.index"
+                    v-button-shape
                     :data-color="o.index"
                     type="button"
                     class="social-card"
@@ -170,10 +206,28 @@ const options = computed(() => {
                             :motion="reveal && o.winner ? 'podium' : 'idle'"
                             class="social-avatar"
                         />
-                        <span class="candidate">{{
+                        <Search
+                            v-if="reveal && o.spy"
+                            aria-hidden="true"
+                            class="shrink-0"
+                        />
+                        <span
+                            v-if="game.type === 'affinity' && !phone"
+                            class="candidate affinity-label"
+                        >
+                            <span class="affinity-letter">{{
+                                String.fromCharCode(65 + o.index)
+                            }}</span
+                            ><span class="affinity-separator"> · </span
+                            ><span
+                                class="affinity-answer"
+                                :class="{ 'long-choice': o.choice.length > 26 }"
+                                >{{ o.choice }}</span
+                            >
+                        </span>
+                        <span v-else class="candidate">{{
                             game.type === 'affinity'
-                                ? String.fromCharCode(65 + o.index) +
-                                  (phone ? '' : ' · ' + o.choice)
+                                ? String.fromCharCode(65 + o.index)
                                 : phone && o.person
                                   ? o.person.name
                                   : o.choice
@@ -185,6 +239,20 @@ const options = computed(() => {
                         >
                     </template>
                 </button>
+                <div
+                    v-if="subject"
+                    class="affinity-portrait"
+                    aria-hidden="true"
+                >
+                    <b class="subject-seat">{{
+                        round.candidates.indexOf(subject.id) + 1
+                    }}</b
+                    ><PlummoAvatar
+                        :color="subject.color"
+                        :accessories="subject.accessories"
+                        :mood="reveal ? 'win' : 'neutral'"
+                    />
+                </div>
             </div>
             <p v-if="reveal && game.type === 'social' && !round.winners.length">
                 {{ t('social_neutral') }}
@@ -199,6 +267,10 @@ const options = computed(() => {
     </section>
 </template>
 <style scoped>
+.affinity-portrait {
+    display: none;
+}
+
 .social-stage {
     display: flex;
     flex-direction: column;
@@ -229,7 +301,7 @@ h1 {
     gap: 0.45em;
     background: var(--card);
     border: 2px solid var(--border);
-    border-radius: 1em;
+    border-radius: var(--button-radius);
     padding: 0.35em;
     min-height: 3em;
     font-weight: 800;
@@ -307,5 +379,32 @@ h1 {
     .compact p {
         max-height: 1.5em;
     }
+}
+
+.mode-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    color: var(--primary);
+    vertical-align: -0.1em;
+    margin-right: 0.2em;
+}
+.compact[data-mode='affinity'] .candidate {
+    font-size: clamp(22px, 6vmin, 44px);
+}
+.social-stage:not(.compact) .candidate {
+    font-size: 1.16em;
+    line-height: 1.05;
+}
+.social-stage:not(.compact) .social-options {
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+}
+.social-stage:not(.compact) .social-card {
+    min-height: 0;
+}
+.social-stage:not(.compact) .social-avatar {
+    max-height: 100%;
+    width: 8dvh;
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { ref } from 'vue';
 
 import TextReader from '@/components/TextReader.vue';
@@ -100,8 +101,9 @@ function title(content: Content) {
                 }}</Button>
             </form>
             <Link
+                v-button-shape
                 href="/admin/contents/create"
-                class="self-end rounded-xl bg-primary px-5 py-2 text-primary-foreground"
+                class="self-end rounded-[var(--button-radius)] bg-primary px-5 py-2 text-primary-foreground"
                 >{{ t('new_content') }}</Link
             >
         </div>

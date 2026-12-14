@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import {
     Check,
     SendHorizontal,
@@ -346,6 +347,7 @@ watch(
                 <button
                     v-for="(value, i) in [black, paint ? pink : selected]"
                     :key="i"
+                    v-button-shape
                     type="button"
                     :aria-pressed="tool === 'brush' && effectiveColor === value"
                     :aria-label="t('drawing_color', { number: i + 1 })"
@@ -354,6 +356,7 @@ watch(
                     <i :style="{ background: value }" />
                 </button>
                 <button
+                    v-button-shape
                     type="button"
                     data-drawing-settings
                     :aria-label="t('drawing_settings')"
@@ -362,6 +365,7 @@ watch(
                     <Palette />
                 </button>
                 <button
+                    v-button-shape
                     type="button"
                     data-drawing-tool="erase"
                     :aria-pressed="tool === 'erase'"
@@ -371,6 +375,7 @@ watch(
                     <Eraser />
                 </button>
                 <button
+                    v-button-shape
                     type="button"
                     :aria-label="t('drawing_undo')"
                     :disabled="busy || pending || !game.round.canvas.length"
@@ -402,6 +407,7 @@ watch(
                                 ? [black, pink]
                                 : palette"
                             :key="value"
+                            v-button-shape
                             type="button"
                             :aria-label="
                                 t('drawing_color', { number: index + 1 })
@@ -428,6 +434,7 @@ watch(
                         <button
                             v-for="w in [2, 4, 8, 12]"
                             :key="w"
+                            v-button-shape
                             type="button"
                             :aria-label="t('drawing_width') + ' ' + w"
                             :aria-pressed="width === w"
@@ -615,7 +622,7 @@ watch(
     width: 100%;
     height: clamp(44px, 7vh, 62px);
     border: 2px solid #211234;
-    border-radius: 16px;
+    border-radius: var(--button-radius);
     box-shadow: 0 3px #211234;
 }
 .widths button {
@@ -638,7 +645,7 @@ watch(
 .drawing-toolbar > button {
     background: #fff6de;
     color: #281739;
-    border-radius: 16px;
+    border-radius: var(--button-radius);
     box-shadow: 0 4px #160e24;
 }
 .drawing-toolbar > button[aria-pressed='true'] {

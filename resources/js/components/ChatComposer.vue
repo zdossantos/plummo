@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { reactions } from '@/lib/roomEnergy';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -68,8 +69,9 @@ async function submit(text = message.value) {
             <button
                 v-for="emoji in reactions"
                 :key="emoji"
+                v-button-shape
                 type="button"
-                class="rounded-xl bg-primary/10 py-2 text-2xl active:scale-90 disabled:opacity-40"
+                class="rounded-[var(--button-radius)] bg-primary/10 py-2 text-2xl active:scale-90 disabled:opacity-40"
                 :disabled="sending || busy || !connected || remaining > 0"
                 @click="submit(emoji)"
             >

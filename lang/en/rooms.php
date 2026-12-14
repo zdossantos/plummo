@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'screen_offline' => 'Screen offline · Reconnecting…',
+    'screen_invite' => 'Scan with your phone. The first person to join hosts the game.',
+    'screen_switch' => 'Join another room',
+    'screen_new' => 'Open a new room',
+    'screen_guide' => 'View guide',
+    'screen_chief' => 'Host',
+    'screen_wait' => 'Waiting for {count} players',
+    'screen_last' => 'Waiting for 1 player',
+    'screen_ready' => 'Everyone is ready!',
+    'screen_pause' => '{name} can resume on their phone.',
+    'screen_tie' => '{count} tied for first · {score} points',
+    'screen_votes' => 'Court · Vote now {number}/{total}',
+    'screen_story' => 'Story {number} of {total}',
+    'screen_guess' => 'What will {name} choose?',
+    'screen_choice' => '{name} chose {choice}',
+    'screen_flat' => '2D',
     'cast_title' => 'Make my Plummo react',
     'cast_hint' => 'Hold your Plummo to celebrate or swipe up to jump. Reactions are public.',
     'cast_to' => 'To',

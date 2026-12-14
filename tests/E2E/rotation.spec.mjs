@@ -116,10 +116,19 @@ for (const [type, min] of Object.entries(minimum)) {
                     await expect(
                         tv.locator('.game-results-scene'),
                     ).toBeVisible();
-                    const top = tv.locator('.podium-name');
-                    await expect(top).toHaveCount(
-                        type === 'chain' ? 0 : Math.min(size, 3),
+                    const scores = Object.values(game.scores).sort(
+                        (a, b) => b - a,
                     );
+                    expect(scores).toHaveLength(size);
+                    const cutoff = scores[Math.min(size, 3) - 1];
+                    const count =
+                        type === 'chain'
+                            ? 0
+                            : scores.filter((score) => score >= cutoff).length;
+                    const selector =
+                        '.podium-name, .shared-ranking .ranked-name';
+                    const top = tv.locator(selector);
+                    await expect(top).toHaveCount(count);
                     const names = await top.allTextContents();
                     await Promise.all(
                         screens.map(async (p) => {
@@ -129,8 +138,8 @@ for (const [type, min] of Object.entries(minimum)) {
                             await expect(
                                 p.locator(
                                     p === tv
-                                        ? '.podium-name'
-                                        : '.final-ranking li:nth-child(-n+3) .truncate',
+                                        ? selector
+                                        : `.final-ranking li:nth-child(-n+${count}) .truncate`,
                                 ),
                             ).toHaveText(names);
                         }),

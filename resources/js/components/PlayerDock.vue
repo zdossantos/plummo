@@ -33,6 +33,23 @@ const desks = computed(
         ['quiz', 'blind_test'].includes(props.game.type) &&
         ['answer', 'reveal'].includes(props.game.phase),
 );
+// Keep both ends and a unique seat even when eight similar names share the stage.
+const segments =
+    Intl.Segmenter &&
+    new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+function deskName(name: string, index: number) {
+    const letters = segments
+        ? Array.from(segments.segment(name), (part) => part.segment)
+        : Array.from(name);
+    return (
+        index +
+        1 +
+        ' · ' +
+        (letters.length > 8
+            ? letters.slice(0, 4).join('') + '…' + letters.slice(-2).join('')
+            : name)
+    );
+}
 function response(id: number) {
     const g = props.game;
     if (
@@ -107,6 +124,12 @@ onUnmounted(() => clearTimeout(timer));
 <template>
     <section
         class="player-cast"
+        :class="{
+            'cast-summary':
+                game &&
+                ['connection', 'social', 'impostor'].includes(game.type) &&
+                !['results', 'paused', 'resuming'].includes(game.phase),
+        }"
         :aria-label="t('players')"
         data-testid="player-dock"
     >
@@ -151,14 +174,26 @@ onUnmounted(() => clearTimeout(timer));
             >
                 {{ player.chat.message }}
             </p>
-            <p class="player-name">
-                {{ player.name
+            <p class="player-name" :title="player.name">
+                {{ desks ? deskName(player.name, index) : player.name
                 }}<span v-if="player.id === room.chiefId" class="text-primary">
                     ♛</span
                 >
             </p>
             <p
                 v-if="
+                    !player.score &&
+                    !game &&
+                    !room.party &&
+                    player.id === room.chiefId &&
+                    player.status === 'connected'
+                "
+                class="player-score"
+            >
+                {{ t('screen_chief') }}
+            </p>
+            <p
+                v-else-if="
                     !player.score &&
                     !game &&
                     !room.party &&

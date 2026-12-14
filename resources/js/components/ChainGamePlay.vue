@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
+import { PencilLine, Paintbrush, MessageCircle } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ChainDrawing from '@/components/ChainDrawing.vue';
 import { Button } from '@/components/ui/button';
@@ -80,7 +82,7 @@ function submit() {
         <template v-if="game.phase === 'reveal'">
             <h1>
                 {{
-                    t('chain_reveal', {
+                    t(phone ? 'chain_reveal' : 'screen_story', {
                         number: game.round.index + 1,
                         total: game.round.participants.length,
                     })
@@ -104,7 +106,29 @@ function submit() {
             </div>
         </template>
         <template v-else>
-            <h1>{{ t('chain_' + game.phase) }}</h1>
+            <div v-if="!phone" class="relay" aria-hidden="true">
+                <span
+                    v-for="(icon, index) in [
+                        PencilLine,
+                        Paintbrush,
+                        MessageCircle,
+                        Paintbrush,
+                    ]"
+                    :key="index"
+                    :class="{ active: index + 1 === game.round.number }"
+                    ><component :is="icon"
+                /></span>
+            </div>
+            <h1
+                v-if="
+                    !phone ||
+                    !drawing ||
+                    !game.me?.eligible ||
+                    game.me.submitted
+                "
+            >
+                {{ t('chain_' + game.phase) }}
+            </h1>
             <p v-if="phone && !game.me?.eligible">{{ t('social_wait') }}</p>
             <p v-else-if="phone && game.me?.submitted" role="status">
                 {{ t('chain_done') }}
@@ -114,8 +138,14 @@ function submit() {
                     v-if="game.me.previous?.strokes.length"
                     :strokes="game.me.previous.strokes"
                 />
+                <details v-else-if="drawing" :key="game.round.number" open>
+                    <summary>{{ t('chain_drawing') }}</summary>
+                    <div>
+                        {{ game.me.previous?.text || t('chain_missing') }}
+                    </div>
+                </details>
                 <p v-else-if="game.round.number > 1">
-                    {{ game.me.previous?.text || t('chain_missing') }}
+                    {{ t('chain_missing') }}
                 </p>
                 <template v-if="drawing">
                     <ChainDrawing
@@ -131,6 +161,7 @@ function submit() {
                     <p v-if="full" role="status">{{ t('chain_limit') }}</p>
                     <div class="flex justify-center gap-3">
                         <button
+                            v-button-shape
                             type="button"
                             class="min-h-10 underline"
                             :disabled="busy || !strokes.length"
@@ -139,6 +170,7 @@ function submit() {
                             {{ t('chain_undo') }}
                         </button>
                         <button
+                            v-button-shape
                             type="button"
                             class="min-h-10 underline"
                             :disabled="busy || !strokes.length"
@@ -243,12 +275,78 @@ article p {
     }
 }
 @media (max-height: 680px) and (orientation: portrait) {
-    .compact form p {
-        max-height: 3em;
-        overflow: auto;
-    }
     .compact form svg {
-        width: min(27vh, 90%);
+        width: min(34dvh, 90%);
     }
+}
+
+details {
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    padding: 0;
+}
+summary {
+    cursor: pointer;
+    color: var(--primary);
+    padding: 0.4em;
+}
+@media (orientation: portrait) {
+    .compact form:has(.touch-none) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.35rem;
+        font-size: clamp(14px, 4vw, 16px);
+    }
+    .compact form :is(details, svg, p) {
+        grid-column: 1/-1;
+    }
+    .compact form:has(.touch-none) > div {
+        gap: 0.28rem;
+    }
+    .compact form:has(.touch-none) button {
+        padding-inline: 0.25rem;
+        white-space: normal;
+        line-height: 1.05;
+        font-size: inherit;
+    }
+}
+@media (min-height: 681px) and (orientation: portrait) {
+    .compact form .touch-none {
+        width: min(42dvh, 96%);
+    }
+}
+.relay {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4vw;
+    margin: 7dvh auto;
+    color: var(--ink);
+}
+.relay span {
+    display: grid;
+    place-items: center;
+    position: relative;
+    width: min(11vw, 15dvh);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: 0 0.5dvh var(--edge);
+}
+.relay span + span::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    width: 4vw;
+    border-top: 0.65dvh dashed var(--paper);
+}
+.relay svg {
+    width: 54%;
+    height: 54%;
+}
+.relay .active {
+    background: var(--primary);
+    outline: 0.5dvh solid var(--paper);
+    outline-offset: 0.6dvh;
 }
 </style>

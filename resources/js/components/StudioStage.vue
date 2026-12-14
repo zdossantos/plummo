@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, onUnmounted, watch } from 'vue';
+import { ref, onUnmounted, watch } from 'vue';
 import {
-    Clapperboard,
     Music,
     Palette,
     Cable,
@@ -41,16 +40,11 @@ const icons = {
     chain: Pencil,
     mini_games: Gamepad2,
 };
-const scene = ref<'opening' | 'game'>();
-const icon = computed(() =>
-    scene.value === 'game' && props.game
-        ? icons[props.game.type]
-        : Clapperboard,
-);
+const visible = ref(false);
 let timer: ReturnType<typeof setTimeout>;
 function clear() {
     clearTimeout(timer);
-    scene.value = undefined;
+    visible.value = false;
 }
 watch(
     () =>
@@ -71,33 +65,24 @@ watch(
     },
 );
 useStudio(props, (cue) => {
-    if (cue !== 'opening' && cue !== 'game') return;
+    if (cue !== 'game') return;
     clear();
-    scene.value = cue;
-    timer = setTimeout(clear, cue === 'opening' ? 2200 : 1350);
+    visible.value = true;
+    timer = setTimeout(clear, 1350);
 });
 onUnmounted(clear);
 </script>
 <template>
     <div
-        v-if="scene"
-        class="studio-ident"
-        :class="scene"
+        v-if="visible && game"
+        class="studio-ident game"
         :data-mode="game?.type"
         aria-hidden="true"
     >
-        <component :is="icon" />
+        <component :is="icons[game.type]" />
         <div>
-            <small>{{ t(scene) }}</small>
-            <strong>{{
-                party(
-                    scene === 'opening'
-                        ? room.party?.mode === 'coop'
-                            ? 'coop'
-                            : 'title'
-                        : 'games.' + game?.type,
-                )
-            }}</strong>
+            <small>{{ t('game') }}</small>
+            <strong>{{ party('games.' + game.type) }}</strong>
         </div>
     </div>
 </template>
@@ -124,11 +109,6 @@ onUnmounted(clear);
     max-width: 65vw;
     line-height: 1.1;
 }
-.opening {
-    top: 40%;
-    font-size: clamp(1rem, 3vmin, 2.4rem);
-    background: linear-gradient(115deg, #442689, #271c4b);
-}
 svg {
     background: #ffe287;
     color: #271c4b;
@@ -153,9 +133,6 @@ strong {
 @media (prefers-reduced-motion: no-preference) {
     .studio-ident {
         animation: ident 1.35s both;
-    }
-    .opening {
-        animation-duration: 2.2s;
     }
     svg {
         animation: spin 0.52s ease-out;

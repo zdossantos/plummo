@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { computed, ref, watch } from 'vue';
 import {
     Drawer,
@@ -142,7 +143,9 @@ function up(e: PointerEvent) {
             <p v-if="wait" role="status">
                 {{ t('chat_wait', { count: wait }) }}
             </p>
-            <DrawerClose class="p-3 font-bold">{{ t('cancel') }}</DrawerClose>
+            <DrawerClose v-button-shape class="p-3 font-bold">{{
+                t('cancel')
+            }}</DrawerClose>
         </DrawerContent></Drawer
     >
 </template>

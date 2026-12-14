@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import type { PrimitiveProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import type { ButtonVariants } from '.';
@@ -19,6 +20,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 <template>
     <Primitive
+        v-button-shape
         data-slot="button"
         :data-variant="variant"
         :data-size="size"

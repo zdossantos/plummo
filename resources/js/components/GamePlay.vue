@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
+import { vFitText } from '@/lib/fitText';
 import crown from '../../../public/plummo/accessories/crown.svg?inline';
 import { Timer, Paintbrush, Gamepad2, LockKeyhole } from '@lucide/vue';
 import BonusEffects from '@/components/BonusEffects.vue';
@@ -53,6 +55,8 @@ const artistName = computed(() => {
 });
 const roundLabel = computed(() => {
     const { type } = props.game;
+    if (!props.phone && type === 'tribunal' && props.game.phase === 'voting')
+        return 'screen_votes';
     if (type === 'mini_games') return 'mini_round';
     if (type === 'blind_test') return 'blind_round';
     return type + '_round';
@@ -108,14 +112,28 @@ const choices = computed(() =>
               props.game.round.choices,
               effects.value,
               props.serverNow ?? Date.now() / 1000,
-          )
+          ).map(({ choice, index }) => {
+              const separator = choice.indexOf(' — ');
+              const hidden = effects.value.some(
+                  (effect) => effect.kind === 'artist',
+              );
+              const text =
+                  hidden && separator >= 0
+                      ? choice.slice(0, separator)
+                      : choice;
+              const split =
+                  props.game.type === 'blind_test' && !hidden && separator >= 0
+                      ? separator + 3
+                      : 0;
+              return {
+                  index,
+                  text,
+                  artist: text.slice(0, split),
+                  title: text.slice(split),
+              };
+          })
         : [],
 );
-function choiceText(choice: string) {
-    return effects.value.some((effect) => effect.kind === 'artist')
-        ? choice.split(' — ')[0]!
-        : choice;
-}
 const revealed = computed(
     () =>
         ['quiz', 'blind_test'].includes(props.game.type) &&
@@ -142,6 +160,14 @@ const ranking = computed(() => {
             return { ...p, rank };
         });
 });
+const leaders = computed(() => ranking.value.filter((p) => p.rank === 1));
+const placed = computed(() => ranking.value.filter((p) => p.rank <= 3));
+const tiedPlaces = computed(() =>
+    placed.value.some((p, i) => p.rank === placed.value[i - 1]?.rank),
+);
+const host = computed(() =>
+    props.room.players.find((p) => p.id === props.room.chiefId),
+);
 function stopGame() {
     if (window.confirm(t('confirm_stop'))) emit('control', 'stop');
 }
@@ -242,6 +268,22 @@ const quizStatus = computed(() => {
                     {{ game.round.number }} / {{ game.round.total }}</template
                 >
             </p>
+            <p
+                v-else-if="
+                    !phone &&
+                    game.phase === 'reveal' &&
+                    revealed &&
+                    'correct' in game.round &&
+                    game.round.correct !== null
+                "
+                class="solution-label"
+                role="status"
+            >
+                ✓
+                {{
+                    t('quiz_solution', { correct: letter(game.round.correct) })
+                }}
+            </p>
             <p v-else-if="game.type === 'chain' && game.phase === 'reveal'">
                 {{ t('chain_name') }}
             </p>
@@ -332,7 +374,10 @@ const quizStatus = computed(() => {
             v-if="game.phase === 'paused'"
             class="my-auto text-center text-3xl font-black"
         >
-            {{ t('game_paused') }}
+            <span>{{ t('game_paused') }}</span>
+            <small v-if="!phone && host" class="block mt-4 text-xl">{{
+                t('screen_pause', { name: host.name })
+            }}</small>
         </h1>
         <div
             v-else-if="game.phase === 'resuming'"
@@ -393,21 +438,48 @@ const quizStatus = computed(() => {
             <template v-else>
                 <h1 class="text-2xl">{{ t('game_results') }}</h1>
                 <p
-                    v-if="ranking.filter((p) => p.rank === 1).length === 1"
+                    v-if="leaders.length === 1"
                     class="results-congratulations text-summary"
                 >
                     {{
                         t('game_winners', {
-                            names: ranking
-                                .filter((p) => p.rank === 1)
-                                .map((p) => p.name)
-                                .join(', '),
+                            names: leaders[0].name,
                         })
                     }}
                 </p>
+                <p v-else-if="leaders.length" class="results-congratulations">
+                    {{
+                        t('screen_tie', {
+                            count: leaders.length,
+                            score: leaders[0].score,
+                        })
+                    }}
+                </p>
+                <div v-if="tiedPlaces" class="shared-ranking" role="status">
+                    <div
+                        v-for="player in placed"
+                        :key="player.id"
+                        :data-rank="player.rank"
+                        data-testid="winner-avatar"
+                    >
+                        <PlummoAvatar
+                            :label="player.name"
+                            :color="player.color"
+                            :accessories="player.accessories"
+                            mood="win"
+                        />
+                        <strong
+                            >{{ player.rank }} ·
+                            <span class="ranked-name">{{
+                                player.name
+                            }}</span></strong
+                        ><span>{{ player.score }} {{ t('score') }}</span>
+                    </div>
+                </div>
                 <GameWinners
+                    v-else
                     :personalities="room.memories?.personalities"
-                    :winners="ranking.slice(0, 3)"
+                    :winners="placed"
                     :motion-key="`${game.id}:results`"
                 />
                 <p v-if="game.targetReached" class="text-sm">
@@ -461,7 +533,10 @@ const quizStatus = computed(() => {
             v-else-if="game.type === 'quiz' || game.type === 'blind_test'"
         >
             <div v-if="!phone" class="game-question">
-                <h1 class="text-summary text-xl lg:text-3xl">
+                <h1
+                    v-fit-text="question"
+                    class="text-summary text-xl lg:text-3xl"
+                >
                     {{ question }}
                 </h1>
             </div>
@@ -475,8 +550,9 @@ const quizStatus = computed(() => {
                 name="answer"
             >
                 <div
-                    v-for="{ choice, index } in choices"
+                    v-for="{ index, text, artist, title } in choices"
                     :key="index"
+                    v-button-shape
                     class="game-choice"
                     :data-answer="index"
                     :style="
@@ -544,9 +620,7 @@ const quizStatus = computed(() => {
                     <p
                         v-else
                         class="choice-face font-bold"
-                        :data-short="
-                            choiceText(choice).length <= 24 || undefined
-                        "
+                        :data-short="text.length <= 24 || undefined"
                     >
                         <AnswerTexture :variant="index % 8" />
                         <span
@@ -556,9 +630,14 @@ const quizStatus = computed(() => {
                             }"
                             >{{ letter(index) }}</span
                         ><span
+                            v-fit-text="text"
                             class="text-summary"
                             :class="{ 'answer-upside': hasEffect('alphabet') }"
-                            >{{ choiceText(choice) }}</span
+                            ><span
+                                v-if="artist"
+                                class="answer-artist font-medium"
+                                >{{ artist }}</span
+                            >{{ title }}</span
                         >
                     </p>
                     <div
