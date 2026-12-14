@@ -1388,21 +1388,105 @@
     }
 
     .paper:has(.paper-stage[data-set='affinity']) .social-stage:not(.compact) {
+        h1 {
+            font-size: clamp(22px, 4.2dvh, 60px);
+            text-wrap: balance;
+        }
+        .mode-icon {
+            display: none;
+        }
+        h1 + p {
+            color: #fff3b3;
+            font-size: 1.2em;
+            text-shadow: 0 0.23dvh 0.4dvh #2a0d33;
+        }
         .social-options {
+            position: relative;
             flex: 1;
             container-type: size;
-            width: min(94%, 135dvh);
+            width: min(96%, 163dvh);
             align-self: center;
-            gap: 4% 3%;
+            gap: 7% 29%;
+            grid-auto-rows: 37%;
+            align-content: center;
+        }
+        .affinity-portrait {
+            display: grid;
+            place-items: center;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: min(23cqw, 82cqh);
+            aspect-ratio: 1;
+            svg {
+                width: 68%;
+                height: 68%;
+                margin-bottom: 9%;
+                filter: drop-shadow(0 0.75dvh 0.4dvh #74204c70);
+            }
         }
         .social-card {
-            padding: 4cqh 8cqw 0;
-            border: none;
-            font-size: min(2.2cqw, 6.6cqh);
-            color: #341e43;
-        }
-        .social-card.leader {
-            color: #fff09d;
+            --tint: var(--primary);
+            &[data-color='1'] {
+                --tint: var(--mint);
+            }
+            &[data-color='2'] {
+                --tint: var(--pink);
+            }
+            &[data-color='3'] {
+                --tint: var(--purple);
+            }
+            border: 0.42dvh solid #462049;
+            border-radius: 20cqh;
+            background: linear-gradient(#fffdf1, #ffefd8);
+            color: #341840;
+            box-shadow:
+                inset 0 -0.7dvh #ebc8af,
+                0 0.65dvh #421b42,
+                0 1.4dvh 1.2dvh #39163555;
+            padding: 0 2.8cqw 0 1cqw;
+            gap: 1cqw;
+            font-size: min(2cqw, 7.4cqh);
+            .affinity-label {
+                display: contents;
+            }
+            .affinity-separator {
+                display: none;
+            }
+            .affinity-answer {
+                flex: 1;
+                min-width: 0;
+                text-wrap: balance;
+            }
+            .long-choice {
+                font-size: min(1.6cqw, 6.1cqh);
+            }
+            .affinity-letter {
+                display: grid;
+                place-items: center;
+                margin: 0;
+                flex: none;
+                width: min(6.5cqw, 25cqh);
+                aspect-ratio: 1;
+                border-radius: 50%;
+                background: var(--tint);
+                box-shadow:
+                    inset 0 0.45dvh #ffffff99,
+                    inset 0 -0.65dvh #49154a30,
+                    0 0.32dvh #41163e55;
+            }
+            &.leader {
+                background: linear-gradient(#733376, #401945);
+                border-color: #ffdc73;
+                color: #fff4ab;
+                box-shadow:
+                    0 0 2dvh #ffc73ec9,
+                    0 0.65dvh #7f3946;
+                .affinity-letter {
+                    color: #301938;
+                }
+            }
         }
     }
     .paper:has(.paper-stage[data-set='impostor'])
@@ -1574,7 +1658,6 @@
             .arena.wall
         )
         .paper-stage:is(
-            [data-set='affinity'],
             [data-set='impostor'],
             [data-set='mini_games'],
             [data-set='chain'],
@@ -1595,5 +1678,21 @@
             transparent 69%,
             #23103599 82%
         );
+    }
+
+    .paper:has(.social-options) .paper-stage[data-set='affinity']::after {
+        background:
+            radial-gradient(
+                ellipse at 50% 54%,
+                transparent 11%,
+                #49144644 47%,
+                #240e3680 84%
+            ),
+            linear-gradient(
+                #260f43bc 32%,
+                transparent 51%,
+                transparent 68%,
+                #29113577 82%
+            );
     }
 }

@@ -243,7 +243,13 @@ export async function theatre(page, css, js, cache, games) {
             games.bluffWriting,
             games.bluffVoting,
             games.social,
+            { ...games.affinity, phase: 'selecting' },
             games.affinity,
+            {
+                ...games.affinity,
+                phase: 'reveal',
+                round: { ...games.affinity.round, solution: 2 },
+            },
             games.impostor,
             games.chainwriting,
             games.chainreveal,
@@ -276,6 +282,31 @@ export async function theatre(page, css, js, cache, games) {
                 assert.equal(
                     await page.locator('.mini-house-residents svg').count(),
                     8,
+                );
+            }
+            if (game.type === 'affinity') {
+                const portrait = await page
+                    .locator('.affinity-portrait')
+                    .boundingBox();
+                assert.ok(portrait && portrait.width > 100);
+                const cards = await page
+                    .locator('.social-card')
+                    .evaluateAll((elements) =>
+                        elements.map((el) =>
+                            el.getBoundingClientRect().toJSON(),
+                        ),
+                    );
+                assert.equal(cards.length, 4);
+                for (const card of cards)
+                    assert.ok(
+                        card.right <= portrait.x ||
+                            card.left >= portrait.x + portrait.width,
+                    );
+                assert.deepEqual(
+                    await page
+                        .locator('.social-card.leader .affinity-answer')
+                        .allTextContents(),
+                    game.phase === 'reveal' ? ['Écosse'] : [],
                 );
             }
             if (game === games.bluffWriting) {

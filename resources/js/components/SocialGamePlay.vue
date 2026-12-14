@@ -35,6 +35,11 @@ const reveal = computed(() => props.game.phase === 'reveal');
 const interactive = computed(() => props.phone && props.game.me?.canVote);
 const player = (id: number | null) =>
     props.room.players.find((p) => p.id === id);
+const subject = computed(() =>
+    props.game.type === 'affinity' && !props.phone
+        ? player(round.value.subject)
+        : undefined,
+);
 function identity(id: number | null) {
     const person = player(id);
     return person
@@ -193,10 +198,24 @@ const options = computed(() => {
                             v-if="reveal && o.spy"
                             aria-hidden="true"
                             class="shrink-0"
-                        /><span class="candidate">{{
+                        />
+                        <span
+                            v-if="game.type === 'affinity' && !phone"
+                            class="candidate affinity-label"
+                        >
+                            <span class="affinity-letter">{{
+                                String.fromCharCode(65 + o.index)
+                            }}</span
+                            ><span class="affinity-separator"> · </span
+                            ><span
+                                class="affinity-answer"
+                                :class="{ 'long-choice': o.choice.length > 26 }"
+                                >{{ o.choice }}</span
+                            >
+                        </span>
+                        <span v-else class="candidate">{{
                             game.type === 'affinity'
-                                ? String.fromCharCode(65 + o.index) +
-                                  (phone ? '' : ' · ' + o.choice)
+                                ? String.fromCharCode(65 + o.index)
                                 : phone && o.person
                                   ? o.person.name
                                   : o.choice
@@ -208,6 +227,17 @@ const options = computed(() => {
                         >
                     </template>
                 </button>
+                <div
+                    v-if="subject"
+                    class="affinity-portrait"
+                    aria-hidden="true"
+                >
+                    <PlummoAvatar
+                        :color="subject.color"
+                        :accessories="subject.accessories"
+                        :mood="reveal ? 'win' : 'neutral'"
+                    />
+                </div>
             </div>
             <p v-if="reveal && game.type === 'social' && !round.winners.length">
                 {{ t('social_neutral') }}
@@ -222,6 +252,10 @@ const options = computed(() => {
     </section>
 </template>
 <style scoped>
+.affinity-portrait {
+    display: none;
+}
+
 .social-stage {
     display: flex;
     flex-direction: column;

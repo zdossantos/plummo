@@ -1085,41 +1085,64 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         }
         pivot.matrix.identity();
     }
-    function suitcases() {
-        const colors = ['#ffc754', '#6fe4c3', '#ff9fb2', '#a8c0ff'];
-        for (const [i, { x, y, w, h, matched }] of receivers.entries()) {
-            const tint = matched ? mint : colors[i % 4];
-            place(x, y, -0.012, 0, -x * 0.07);
-            // Handle, leather shell and two brass buckles.
-            enamel(0, h * 0.36, -0.022, w * 0.26, h * 0.26, 0.044, walnut);
-            enamel(0, h * 0.35, 0.002, w * 0.19, h * 0.15, 0.012, ink);
-            enamel(0, -h * 0.055, -0.024, w, h * 0.84, 0.055, ink);
-            enamel(0, -h * 0.04, 0, w * 0.98, h * 0.8, 0.02, tint);
-            enamel(
+    const heartShape = new T.Shape()
+        .moveTo(0, -0.46)
+        .bezierCurveTo(-0.12, -0.33, -0.5, -0.1, -0.5, 0.17)
+        .bezierCurveTo(-0.5, 0.46, -0.17, 0.54, 0, 0.32)
+        .bezierCurveTo(0.17, 0.54, 0.5, 0.46, 0.5, 0.17)
+        .bezierCurveTo(0.5, -0.1, 0.12, -0.33, 0, -0.46);
+    const heart = shop.batch(
+        new T.ExtrudeGeometry(heartShape, {
+            depth: 0.07,
+            bevelSize: 0.028,
+            bevelThickness: 0.03,
+            bevelSegments: 3,
+            curveSegments: 18,
+        }),
+        10,
+    );
+    let portrait: Panel | undefined;
+    function affinity({ x, y, w, h }: Panel) {
+        const d = Math.min(w, h);
+        place(x, y, 0);
+        heart(0, -0.012, -0.066, d * 1.04, d * 1.04, d, '#71204c');
+        heart(0, 0, -0.04, d * 1.025, d * 1.025, d, '#ffcc61');
+        heart(0, 0, -0.013, d * 0.94, d * 0.94, d, '#fa4675');
+        heart(0, 0.005, 0.009, d * 0.83, d * 0.83, d, '#ff88a0');
+        for (const s of [-1, 1]) {
+            badge(
+                s * d * 0.43,
+                -d * 0.24,
+                0.01,
+                d * 0.084,
+                d * 0.084,
+                0.05,
+                brass,
                 0,
-                -h * 0.045,
-                0.012,
-                w * 0.72,
-                h * 0.54,
-                0.008,
-                matched ? ink : '#fff5da',
+                0,
+                s * 0.19,
             );
-            for (const s of [-1, 1]) {
-                const a = s * w * 0.42;
-                enamel(a, -h * 0.045, 0.012, w * 0.056, h * 0.78, 0.013, wood);
-                enamel(a, h * 0.025, 0.022, w * 0.083, h * 0.21, 0.014, brass);
-                enamel(
-                    a,
-                    h * 0.025,
-                    0.031,
-                    w * 0.046,
-                    h * 0.092,
-                    0.005,
-                    walnut,
-                );
-                jewel(a, -h * 0.29, 0.023, 0.014, 0.014, 0.014, brass);
-            }
-            if (matched) badge(0, h * 0.34, 0.025, 0.035, 0.035, 0.04, brass);
+            badge(
+                s * d * 0.29,
+                -d * 0.37,
+                0.01,
+                d * 0.043,
+                d * 0.043,
+                0.025,
+                cream,
+            );
+            heart(
+                s * d * 0.49,
+                d * 0.42,
+                0,
+                d * 0.12,
+                d * 0.12,
+                d * 0.13,
+                '#ff7194',
+                0,
+                0,
+                -s * 0.3,
+            );
         }
         pivot.matrix.identity();
     }
@@ -1751,6 +1774,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             }),
         );
         showRelay = !!root.querySelector('.chain-stage .relay');
+        portrait = locate('.affinity-portrait');
         paper = locate('.secret-paper');
         clock = locate('.game-timer');
         notebook = locate('.drawing-guesses');
@@ -1821,7 +1845,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             if (set === 'mini_games' && cottage) house(cottage);
             if (set === 'connection') televisions();
             if (set === 'social') portraits();
-            if (set === 'affinity') suitcases();
+            if (set === 'affinity' && portrait) affinity(portrait);
             if (sign && set === 'bluff') bluffCards(sign);
             if (set === 'impostor') suspectFiles();
             if (set === 'mini_games' && stageItems.length) displayCases();
