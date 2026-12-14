@@ -164,6 +164,42 @@ export async function theatre(page, css, js, cache, games) {
                 );
             await capture(lang + '-' + n);
         }
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.evaluate((room) => window.snapshot(room), {
+            ...lobby(8),
+            gameSetup: null,
+            players: cast.map((p) => ({
+                ...p,
+                chat: {
+                    message: '😀'.repeat(80),
+                    expiresAt: Number.MAX_SAFE_INTEGER,
+                },
+            })),
+        });
+        const bubbles = page.locator('.chat-bubble');
+        assert.equal(await bubbles.count(), 8);
+        const gaps = await bubbles.evaluateAll((nodes) => {
+            for (const node of nodes)
+                node.parentElement.dataset.act = 'welcome';
+            // Sample the jump at its apex, independent of runner speed.
+            for (const animation of document.getAnimations()) {
+                if (animation.animationName !== 'cast-hop') continue;
+                animation.pause();
+                animation.currentTime = 325;
+            }
+            return nodes.map(
+                (node) =>
+                    node.parentElement
+                        .querySelector('.cast-star')
+                        .getBoundingClientRect().top -
+                    node.getBoundingClientRect().bottom,
+            );
+        });
+        assert.ok(
+            gaps.every((gap) => gap >= 0),
+            'Lobby chat overlaps an avatar',
+        );
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         const r = lobby(8);
         const update = (game, connected = true) =>
             page.evaluate(
