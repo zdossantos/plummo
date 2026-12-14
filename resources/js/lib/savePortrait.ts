@@ -1,4 +1,17 @@
 import type { Ref } from 'vue';
+// Detached SVGs have no access to the page's expression stylesheet.
+function serialize(photo: SVGSVGElement) {
+    const copy = photo.cloneNode(true) as SVGSVGElement;
+    const selector = '[data-ink],[data-plummo-part]';
+    const parts = copy.querySelectorAll<SVGElement>(selector);
+    photo.querySelectorAll(selector).forEach((part, i) => {
+        const style = getComputedStyle(part);
+        parts[i].style.display = style.display;
+        for (const property of ['translate', 'rotate', 'scale'] as const)
+            parts[i].style[property] = style[property];
+    });
+    return new XMLSerializer().serializeToString(copy);
+}
 export async function savePortrait(
     portrait: Ref<SVGSVGElement | undefined>,
     shareFailed: Ref<boolean>,
@@ -7,7 +20,7 @@ export async function savePortrait(
 ) {
     shareFailed.value = false;
     if (!portrait.value) return;
-    const xml = new XMLSerializer().serializeToString(portrait.value);
+    const xml = serialize(portrait.value);
     const image = new Image();
     const link = document.createElement('a');
     link.download = filename + '.svg';
@@ -25,11 +38,7 @@ export async function savePortrait(
                 const blob = await new Promise<Blob | null>((resolve) =>
                     canvas.toBlob(resolve, 'image/png'),
                 );
-                if (
-                    !portrait.value ||
-                    new XMLSerializer().serializeToString(portrait.value) !==
-                        xml
-                )
+                if (!portrait.value || serialize(portrait.value) !== xml)
                     return;
                 if (blob) {
                     const files = [
@@ -60,9 +69,5 @@ export async function savePortrait(
         shareFailed.value = true;
         return;
     }
-    if (
-        portrait.value &&
-        new XMLSerializer().serializeToString(portrait.value) === xml
-    )
-        link.click();
+    if (portrait.value && serialize(portrait.value) === xml) link.click();
 }

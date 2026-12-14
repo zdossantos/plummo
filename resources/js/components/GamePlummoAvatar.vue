@@ -10,6 +10,9 @@ const props = defineProps<{
     player: Player;
     connected: boolean;
     personality?: Personality;
+    face?: string;
+    directed?: boolean;
+    gear?: string[];
 }>();
 const online = computed(
     () => props.connected && props.player.status === 'connected',
@@ -39,7 +42,9 @@ const pose = computed(() =>
 <template>
     <PlummoAvatar
         :color="player.color"
-        :accessories="player.accessories"
+        :accessories="gear ?? player.accessories"
+        :face="face"
+        :directed="directed"
         :label="player.name"
         :motion="event.motion"
         :mood="mood"
@@ -47,7 +52,8 @@ const pose = computed(() =>
         :data-personality="pose && personality"
         :data-pose="pose"
         :motion-key="event.key"
-    />
+        ><slot
+    /></PlummoAvatar>
 </template>
 
 <style scoped>

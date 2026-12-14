@@ -11,7 +11,7 @@ import BonusLaunch from '@/components/BonusLaunch.vue';
 import { showPocket } from '@/lib/bonuses';
 import BonusPocket from '@/components/BonusPocket.vue';
 import BonusReception from '@/components/BonusReception.vue';
-import GamePlummoAvatar from '@/components/GamePlummoAvatar.vue';
+import PlummoRemote from '@/components/PlummoRemote.vue';
 import ChatComposer from '@/components/ChatComposer.vue';
 import {
     Drawer,
@@ -636,12 +636,15 @@ watch(chief, (value) => {
         </Drawer>
         <template v-if="me && showHud" #footer>
             <div class="phone-bonus-footer">
-                <GamePlummoAvatar
-                    :personality="room?.memories?.personalities?.[me.id]"
-                    :connected="connected"
+                <PlummoRemote
+                    :room="room"
                     :game="game"
-                    :player="me"
-                    class="phone-game-plummo"
+                    :me="me"
+                    :connected="connected"
+                    :busy="busy"
+                    :can-chat="canChat"
+                    :server-now="serverNow"
+                    :send="(values) => request('chat', 'POST', values)"
                 />
                 <span class="controller-name truncate">{{ me.name }}</span>
                 <div v-if="game" class="phone-feedback">

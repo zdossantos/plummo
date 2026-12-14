@@ -99,6 +99,38 @@ export class Soundscape {
         source.start();
         this.music = source;
     }
+    private lastPop = -Infinity;
+    pop(pan: number, trait?: import('@/types/memories').Personality) {
+        const ctx = this.context,
+            at = ctx.currentTime;
+        if (
+            ctx.state !== 'running' ||
+            this.ducked ||
+            this.quiet ||
+            !this.volume ||
+            at - this.lastPop < 0.9
+        )
+            return;
+        this.lastPop = at;
+        const note = ctx.createOscillator(),
+            gain = ctx.createGain(),
+            stereo = ctx.createStereoPanner();
+        const pitch =
+            { classic: 510, shy: 640, joker: 390, star: 760 }[
+                trait ?? 'classic'
+            ] *
+            (1 + pan * 0.08);
+        note.frequency.setValueAtTime(pitch, at);
+        note.frequency.exponentialRampToValueAtTime(pitch * 1.52, at + 0.026);
+        note.frequency.exponentialRampToValueAtTime(pitch * 0.64, at + 0.116);
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(0.22, at + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.135);
+        stereo.pan.value = pan;
+        note.connect(gain).connect(stereo).connect(this.stage);
+        note.start(at);
+        note.stop(at + 0.14);
+    }
     setVolume(volume: number, ducked: boolean, quiet = false) {
         if ((volume <= 0 && this.volume > 0) || (quiet && !this.quiet))
             this.stopCues();

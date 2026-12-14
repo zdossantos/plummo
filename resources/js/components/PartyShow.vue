@@ -298,6 +298,9 @@ const title = computed(() => {
                         >
                             <PlummoAvatar
                                 :label="person.name"
+                                :personality="
+                                    room.memories?.personalities?.[person.id]
+                                "
                                 :color="person.color"
                                 :accessories="person.accessories"
                             />
@@ -350,6 +353,14 @@ const title = computed(() => {
                         <b>{{ row.rank }}</b>
                         <PlummoAvatar
                             :label="row.name"
+                            :personality="
+                                room.memories?.personalities?.[row.id]
+                            "
+                            :mood="
+                                party.phase === 'awards' && row.rank === 1
+                                    ? 'win'
+                                    : 'neutral'
+                            "
                             :color="row.color"
                             :accessories="row.accessories"
                         />

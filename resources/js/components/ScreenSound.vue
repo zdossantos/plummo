@@ -24,6 +24,7 @@ const props = defineProps<{
     connected: boolean;
 }>();
 const emit = defineEmits<{
+    act: [cue: import('@/lib/presenterAct').Act];
     'update:enabled': [value: boolean];
     'update:volume': [value: number];
 }>();
@@ -41,6 +42,14 @@ const {
     available,
     unlock,
 } = usePresenter(props);
+watch(
+    line,
+    (value) => {
+        if (value && !props.game && !props.closing)
+            emit('act', { act: 'cheer' });
+    },
+    { flush: 'post' },
+);
 const wing = ref<InstanceType<typeof PresenterWing>>();
 let sound: Soundscape | undefined;
 const launches = new BonusLaunchTracker();
@@ -159,6 +168,17 @@ onUnmounted(() => {
     media.value?.pause();
     sound?.close();
 });
+function pop(pan: number, trait?: import('@/types/memories').Personality) {
+    if (
+        audible.value &&
+        !props.closing &&
+        !quiet.value &&
+        !blind.value &&
+        !line.value
+    )
+        sound?.pop(pan, trait);
+}
+defineExpose({ pop });
 </script>
 <template>
     <PresenterWing
@@ -169,6 +189,7 @@ onUnmounted(() => {
         :game="game"
         :connected="connected"
         :quiet="!line && level !== 'off'"
+        @act="emit('act', $event)"
     />
     <audio ref="media" src="/audio/plummo-ambiance.mp3" preload="auto" />
     <div v-if="!closed" class="sound-controls">

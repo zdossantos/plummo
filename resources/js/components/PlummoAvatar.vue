@@ -15,6 +15,8 @@ const props = withDefaults(
         motion?: PlummoMotion;
         motionKey?: string;
         still?: boolean;
+        face?: string;
+        directed?: boolean;
         mood?: Mood;
         personality?: Personality;
     }>(),
@@ -41,6 +43,7 @@ const { active } = usePlummoMotion(
     () => props.personality,
     () =>
         !props.still &&
+        !props.directed &&
         (!props.mood || props.mood === 'neutral') &&
         props.motion !== 'podium',
 );
@@ -63,19 +66,24 @@ const svg = computed(() =>
     <!-- eslint-disable vue/no-v-html -- Only trusted repository SVG fragments are composed. -->
     <svg
         class="pointer-events-none overflow-visible"
-        :data-plummo-motion="still || mood === 'rest' ? undefined : active"
+        :data-plummo-motion="
+            still || directed || mood === 'rest' ? undefined : active
+        "
         :data-trait="personality"
         :data-expression="
             still
                 ? undefined
-                : expressionFor(mood ?? 'neutral', personality, active)
+                : (face ??
+                  expressionFor(mood ?? 'neutral', personality, active))
         "
         :style="{ '--plummo-idle-delay': `${idleDelay}s` }"
         :data-plummo-key="motionKey"
         viewBox="0 0 512 512"
         role="img"
         :aria-label="label"
-        v-html="svg"
-    />
+    >
+        <g v-html="svg" />
+        <slot />
+    </svg>
     <!-- eslint-enable vue/no-v-html -->
 </template>

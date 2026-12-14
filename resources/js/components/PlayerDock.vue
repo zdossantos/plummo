@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useCast } from '@/composables/useCast';
+import type { Personality } from '@/types/memories';
+import CastInk from './CastInk.vue';
+import CastLink from './CastLink.vue';
 import catalog from '../../../public/plummo/catalog.json';
 import { ready } from '@/lib/theatre';
 import { ovation } from '@/lib/roomEnergy';
@@ -15,6 +19,11 @@ const props = defineProps<{
     serverNow: number;
     connected: boolean;
 }>();
+const emit = defineEmits<{ pop: [pan: number, trait?: Personality] }>();
+const { members, scene, presenter } = useCast(props, (pan, trait) =>
+    emit('pop', pan, trait),
+);
+defineExpose({ presenter });
 const { t } = useTranslations('rooms');
 const desks = computed(
     () =>
@@ -100,9 +109,12 @@ onUnmounted(() => clearTimeout(timer));
         data-testid="player-dock"
     >
         <article
-            v-for="player in room.players"
+            v-for="(player, index) in room.players"
             :key="player.id"
             :data-dock-player="player.id"
+            :data-act="members.get(player.id)?.act"
+            :data-costume="members.get(player.id)?.costume"
+            :data-stage-phase="game?.phase"
             :data-desk="
                 desks || room.party?.duel?.pair.includes(player.id) || undefined
             "
@@ -111,6 +123,8 @@ onUnmounted(() => clearTimeout(timer));
                 room.party?.duel?.pair.includes(player.id) || undefined
             "
             :style="{
+                '--seat': index,
+                '--look': members.get(player.id)?.facing ?? 0,
                 '--plume': catalog.colors.find((c) => c.id === player.color)
                     ?.light,
             }"
@@ -168,12 +182,21 @@ onUnmounted(() => clearTimeout(timer));
                     :connected="connected"
                 />
                 <GamePlummoAvatar
-                    class="relative z-10"
+                    class="relative z-10 cast-star"
+                    :face="members.get(player.id)?.face"
+                    :gear="members.get(player.id)?.gear"
+                    :directed="!!members.get(player.id)?.act"
                     :game="game"
                     :player="player"
                     :personality="room.memories?.personalities?.[player.id]"
                     :connected="connected"
-                />
+                    ><CastInk
+                        :costume="members.get(player.id)?.costume"
+                        :letter="response(player.id)"
+                        :blocked="members.get(player.id)?.blocked"
+                        :act="members.get(player.id)?.act"
+                        :crown="members.get(player.id)?.crown"
+                /></GamePlummoAvatar>
                 <p
                     v-if="gains[player.id]"
                     class="points-rise absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-primary px-2 py-1 text-sm font-black whitespace-nowrap text-primary-foreground"
@@ -183,6 +206,20 @@ onUnmounted(() => clearTimeout(timer));
                 </p>
             </div>
         </article>
+        <CastLink
+            v-if="
+                scene?.target &&
+                [
+                    'pass',
+                    'link',
+                    'five',
+                    'buddies',
+                    'love',
+                    'overtake',
+                ].includes(scene.kind)
+            "
+            :scene="scene"
+        />
     </section>
 </template>
 <style scoped>

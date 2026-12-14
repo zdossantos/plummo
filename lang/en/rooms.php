@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'cast_title' => 'Make my Plummo react',
+    'cast_hint' => 'Hold your Plummo to celebrate or swipe up to jump. Reactions are public.',
+    'cast_to' => 'To',
+    'cast_all' => 'Everyone',
+    'cast_laugh' => 'Laugh',
+    'cast_tease' => 'Tease',
+    'cast_love' => 'Send a heart',
+    'cast_clap' => 'Clap',
+    'cast_shock' => 'Gasp',
+    'cast_cry' => 'Cry',
+    'cast_dance' => 'Dance',
+    'cast_five' => 'High five',
+    'cast_party' => 'Celebrate',
+    'cast_jump' => 'Jump',
     'profile_style' => 'Customize my Plummo',
     'style_done' => 'Done',
     'ready_personal' => 'You’re ready',
