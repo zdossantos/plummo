@@ -221,6 +221,11 @@ export async function theatre(page, css, js, cache, games) {
         });
         await page.locator('[data-testid=duel]').waitFor();
         assert.equal(await page.locator('[data-duelist]').count(), 2);
+        assert.equal(
+            await page.locator('[data-duelist] .cast-star:visible').count(),
+            0,
+        );
+        assert.equal(await page.locator('.faceoff figure:visible').count(), 2);
         await capture(lang + '-duel');
         const variants = [
             games.blind,
@@ -235,11 +240,13 @@ export async function theatre(page, css, js, cache, games) {
             games.mini,
             games.countReveal,
             games.tribunalVoting,
+            games.bluffWriting,
             games.bluffVoting,
             games.social,
             games.affinity,
             games.impostor,
             games.chainwriting,
+            games.chainreveal,
             ...['connection', 'confession'].map((type) => ({
                 ...games.mini,
                 type,
@@ -271,7 +278,33 @@ export async function theatre(page, css, js, cache, games) {
                     8,
                 );
             }
-            if (['connection', 'social'].includes(game.type)) {
+            if (game === games.bluffWriting) {
+                await page.locator('.bluff-wait h2').waitFor();
+                assert.equal(
+                    await page.locator('.bluff-cast:visible').count(),
+                    0,
+                );
+            }
+            if (game === games.phraseVoting) {
+                const centers = await page
+                    .locator('.phrase-scene .game-choice')
+                    .evaluateAll((cards) =>
+                        cards.map((card) => {
+                            const b = card.getBoundingClientRect();
+                            return b.x + b.width / 2;
+                        }),
+                    );
+                assert.equal(centers.length, 3);
+                assert.ok(
+                    Math.abs(centers[2] - (centers[0] + centers[1]) / 2) < 2,
+                );
+            }
+            if (game === games.chainreveal)
+                assert.equal(
+                    await page.locator('.chain-strip article:visible').count(),
+                    4,
+                );
+            if (['connection', 'social', 'impostor'].includes(game.type)) {
                 const seats = page.locator(
                     game.type === 'connection'
                         ? '.connection-seat'

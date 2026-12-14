@@ -215,7 +215,7 @@ function observePanels() {
     canvas.value
         ?.closest('.display-screen')
         ?.querySelectorAll(
-            '.drawing-scene .drawing-surface, .tribunal-lectern, .drawing-artist, .game-timer, .tribunal-question, .game-question, .drawing-guesses, .player-cast, .mini-house-stage, .connection-seat, .social-card',
+            '.drawing-scene .drawing-surface, .tribunal-lectern, .drawing-artist, .game-timer, .tribunal-question, .game-question, .drawing-guesses, .player-cast, .mini-house-stage, .connection-seat, .social-card, .secret-paper, .bluff-wait h2, .mini-cast-member, .relay span, .chain-strip article, .faceoff:not(.crowd) figure > svg',
         )
         .forEach((el) => panels.observe(el));
 }
