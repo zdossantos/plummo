@@ -1,3 +1,4 @@
+import { readability } from './readability.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 export async function theatre(page, css, js, cache, games) {
@@ -168,6 +169,14 @@ export async function theatre(page, css, js, cache, games) {
                 ([r, g, c]) => window.snapshot(r, g, c),
                 [r, game, connected],
             );
+        await readability(page, update, games);
+        await toggle.click();
+        await readability(page, update, games);
+        await update(null);
+        await toggle.click();
+        await page.waitForSelector('.paper .paper-stage canvas', {
+            timeout: 15000,
+        });
         const participants = cast.map((p) => p.id);
         const party = {
             id: 'a',

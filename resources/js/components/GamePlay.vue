@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vFitText } from '@/lib/fitText';
 import crown from '../../../public/plummo/accessories/crown.svg?inline';
 import { Timer, Paintbrush, Gamepad2, LockKeyhole } from '@lucide/vue';
 import BonusEffects from '@/components/BonusEffects.vue';
@@ -108,14 +109,28 @@ const choices = computed(() =>
               props.game.round.choices,
               effects.value,
               props.serverNow ?? Date.now() / 1000,
-          )
+          ).map(({ choice, index }) => {
+              const separator = choice.indexOf(' — ');
+              const hidden = effects.value.some(
+                  (effect) => effect.kind === 'artist',
+              );
+              const text =
+                  hidden && separator >= 0
+                      ? choice.slice(0, separator)
+                      : choice;
+              const split =
+                  props.game.type === 'blind_test' && !hidden && separator >= 0
+                      ? separator + 3
+                      : 0;
+              return {
+                  index,
+                  text,
+                  artist: text.slice(0, split),
+                  title: text.slice(split),
+              };
+          })
         : [],
 );
-function choiceText(choice: string) {
-    return effects.value.some((effect) => effect.kind === 'artist')
-        ? choice.split(' — ')[0]!
-        : choice;
-}
 const revealed = computed(
     () =>
         ['quiz', 'blind_test'].includes(props.game.type) &&
@@ -461,7 +476,10 @@ const quizStatus = computed(() => {
             v-else-if="game.type === 'quiz' || game.type === 'blind_test'"
         >
             <div v-if="!phone" class="game-question">
-                <h1 class="text-summary text-xl lg:text-3xl">
+                <h1
+                    v-fit-text="question"
+                    class="text-summary text-xl lg:text-3xl"
+                >
                     {{ question }}
                 </h1>
             </div>
@@ -475,7 +493,7 @@ const quizStatus = computed(() => {
                 name="answer"
             >
                 <div
-                    v-for="{ choice, index } in choices"
+                    v-for="{ index, text, artist, title } in choices"
                     :key="index"
                     class="game-choice"
                     :data-answer="index"
@@ -544,9 +562,7 @@ const quizStatus = computed(() => {
                     <p
                         v-else
                         class="choice-face font-bold"
-                        :data-short="
-                            choiceText(choice).length <= 24 || undefined
-                        "
+                        :data-short="text.length <= 24 || undefined"
                     >
                         <AnswerTexture :variant="index % 8" />
                         <span
@@ -556,9 +572,13 @@ const quizStatus = computed(() => {
                             }"
                             >{{ letter(index) }}</span
                         ><span
+                            v-fit-text="text"
                             class="text-summary"
                             :class="{ 'answer-upside': hasEffect('alphabet') }"
-                            >{{ choiceText(choice) }}</span
+                            ><span v-if="artist" class="font-medium">{{
+                                artist
+                            }}</span
+                            >{{ title }}</span
                         >
                     </p>
                     <div

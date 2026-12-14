@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vFitText } from '@/lib/fitText';
 import { computed, ref, watch } from 'vue';
 import { Gavel, Mic, Check } from '@lucide/vue';
 import DrawingBoard from '@/components/DrawingBoard.vue';
@@ -131,32 +132,36 @@ const voters = (index: number) =>
         :class="{ 'tribunal-phone': phone }"
         data-testid="tribunal-play"
     >
-        <div
-            v-if="!phone && !game.round.exhibit"
-            class="court-judge"
-            aria-hidden="true"
+        <h1
+            v-if="!phone"
+            v-fit-text="game.round.question"
+            class="tribunal-question"
         >
-            <PlummoAvatar
-                color="violet"
-                :accessories="['round-glasses', 'bow-tie']"
-                :motion="revealed ? 'boing' : 'idle'"
-                :motion-key="game.phase"
-            />
-            <span class="robe" />
-        </div>
+            {{ game.round.question }}
+        </h1>
         <PlummoAvatar
             v-if="phone && !revealed && !game.me?.canVote"
             :accessories="['microphone']"
             class="story-hero"
         />
-        <h1 v-if="!phone" class="tribunal-question">
-            {{ game.round.question }}
-        </h1>
         <div
             v-if="!phone || revealed || game.me?.canVote"
             class="tribunal-stage"
             :class="{ 'tribunal-stage-voting': game.phase === 'voting' }"
         >
+            <div
+                v-if="!phone && !game.round.exhibit"
+                class="court-judge"
+                aria-hidden="true"
+            >
+                <PlummoAvatar
+                    color="violet"
+                    :accessories="['round-glasses', 'bow-tie']"
+                    :motion="revealed ? 'boing' : 'idle'"
+                    :motion-key="game.phase"
+                />
+                <span class="robe" />
+            </div>
             <svg
                 v-if="!phone"
                 class="tribunal-scenery"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
-import { Eye } from '@lucide/vue';
+import { Eye, Mail, NotebookPen } from '@lucide/vue';
 import GameSpotlight from '@/components/GameSpotlight.vue';
 import ConnectionBoard from '@/components/ConnectionBoard.vue';
 import MiniGameScene from '@/components/MiniGameScene.vue';
@@ -57,12 +57,6 @@ function choose(index: number) {
     }
     emit('answer', index);
 }
-const authors = computed(() =>
-    props.game.round.participants.map((id, index) => ({
-        player: props.room.players.find((p) => p.id === id),
-        number: index + 1,
-    })),
-);
 const title = computed(() =>
     props.game.round.trial === 'author' &&
     props.game.phase !== 'writing' &&
@@ -132,19 +126,6 @@ const showChoices = computed(
         >
             {{ t('mini_your_number', { number: game.me.authorNumber }) }}
         </p>
-        <div
-            v-if="!connection && !phone && game.phase === 'writing'"
-            class="mini-author-roster"
-        >
-            <div v-for="author in authors" :key="author.number">
-                <PlummoAvatar
-                    v-if="author.player"
-                    :color="author.player.color"
-                    :accessories="author.player.accessories"
-                />
-                <strong>{{ author.number }} · {{ author.player?.name }}</strong>
-            </div>
-        </div>
         <template v-if="game.phase === 'waiting'">
             <p class="mini-watching" role="status">
                 {{ t(connection ? 'connection_waiting' : 'mini_waiting') }}
@@ -275,7 +256,11 @@ const showChoices = computed(
                 }}</strong>
             </div>
             <div v-else-if="!connection || phone" class="mini-watching">
+                <div v-if="!phone" class="secret-paper" aria-hidden="true">
+                    <Mail v-if="explicit" /><NotebookPen v-else />
+                </div>
                 <PlummoAvatar
+                    v-else
                     color="honey"
                     :accessories="['wizard-hat']"
                     motion="idle"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vFitText } from '@/lib/fitText';
 import { useRoundDraft } from './useRoundDraft';
 
 import RoundTextField from '@/components/RoundTextField.vue';
@@ -29,14 +30,20 @@ const {
 } = useRoundDraft(props);
 const author = (id?: number) =>
     props.room.ranking.find((player) => player.id === id);
+function suffix(text: string) {
+    const prefix = props.game.round.prompt + ' ';
+    return text.startsWith(prefix) ? text.slice(prefix.length) : text;
+}
 </script>
 <template>
     <div
         v-show="!['paused', 'resuming'].includes(game.phase)"
         class="phrase-scene"
+        :class="{ composing: game.phase === 'writing' }"
     >
         <h1
             v-if="!phone"
+            v-fit-text="game.round.prompt"
             class="text-summary text-xl leading-tight lg:text-3xl"
         >
             {{ game.round.prompt }}
@@ -106,7 +113,9 @@ const author = (id?: number) =>
                     :key="entry.id"
                     class="rounded-2xl bg-accent/30 p-3 text-xl font-bold"
                 >
-                    <span class="text-summary">{{ entry.text }}</span>
+                    <span v-fit-text="entry.text" class="text-summary">{{
+                        suffix(entry.text)
+                    }}</span>
                 </blockquote></template
             >
         </template>
@@ -159,9 +168,12 @@ const author = (id?: number) =>
                         <span class="choice-letter">{{
                             String.fromCharCode(65 + index)
                         }}</span
-                        ><span v-if="!phone" class="text-summary">{{
-                            entry.text
-                        }}</span>
+                        ><span
+                            v-if="!phone"
+                            v-fit-text="entry.text"
+                            class="text-summary"
+                            >{{ suffix(entry.text) }}</span
+                        >
                         <div
                             v-if="entry.author !== undefined"
                             class="flex items-center gap-1"

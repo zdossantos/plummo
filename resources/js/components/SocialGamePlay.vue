@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, EyeOff } from '@lucide/vue';
+import { Eye, EyeOff, Search, Heart, UsersRound } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { computed, ref, watch } from 'vue';
 
@@ -88,6 +88,7 @@ const options = computed(() => {
 <template>
     <section
         class="social-stage"
+        :data-mode="game.type"
         :class="{ compact: phone }"
         :data-testid="game.type + '-play'"
     >
@@ -114,9 +115,27 @@ const options = computed(() => {
             >
         </div>
         <template v-else>
-            <h1 v-if="!phone || game.type !== 'social'">{{ headline }}</h1>
+            <h1 v-if="!phone || game.type !== 'social'">
+                <component
+                    :is="
+                        game.type === 'affinity'
+                            ? Heart
+                            : game.type === 'impostor'
+                              ? Search
+                              : UsersRound
+                    "
+                    v-if="!phone"
+                    class="mode-icon"
+                    aria-hidden="true"
+                />
+                {{
+                    !phone && game.type === 'affinity'
+                        ? round.question
+                        : headline
+                }}
+            </h1>
             <p v-if="!phone && game.type === 'affinity'">
-                {{ round.question }}
+                {{ headline }}
             </p>
             <p v-if="phone && game.me?.word && game.type !== 'impostor'">
                 {{ t('impostor_word') }} ·
@@ -170,7 +189,11 @@ const options = computed(() => {
                             :motion="reveal && o.winner ? 'podium' : 'idle'"
                             class="social-avatar"
                         />
-                        <span class="candidate">{{
+                        <Search
+                            v-if="reveal && o.spy"
+                            aria-hidden="true"
+                            class="shrink-0"
+                        /><span class="candidate">{{
                             game.type === 'affinity'
                                 ? String.fromCharCode(65 + o.index) +
                                   (phone ? '' : ' · ' + o.choice)
@@ -307,5 +330,32 @@ h1 {
     .compact p {
         max-height: 1.5em;
     }
+}
+
+.mode-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    color: var(--primary);
+    vertical-align: -0.1em;
+    margin-right: 0.2em;
+}
+.compact[data-mode='affinity'] .candidate {
+    font-size: clamp(22px, 6vmin, 44px);
+}
+.social-stage:not(.compact) .candidate {
+    font-size: 1.16em;
+    line-height: 1.05;
+}
+.social-stage:not(.compact) .social-options {
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+}
+.social-stage:not(.compact) .social-card {
+    min-height: 0;
+}
+.social-stage:not(.compact) .social-avatar {
+    max-height: 100%;
+    width: 8dvh;
 }
 </style>

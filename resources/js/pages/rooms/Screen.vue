@@ -357,3 +357,4 @@ const inviting = computed(
     </ViewportShell>
 </template>
 <style src="../../../css/theatre.css"></style>
+<style src="../../../css/game-stage.css"></style>

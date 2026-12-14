@@ -1,0 +1,200 @@
+/* The display has no scrolling or pointer. Leave room for the player dock. */
+.display-screen .tv-stage {
+    .game-question h1,
+    .phrase-scene > h1,
+    .tribunal-question,
+    .bluff-question h1 {
+        display: block;
+        overflow-wrap: anywhere;
+        line-height: 1.1;
+        max-height: 18dvh;
+        overflow: hidden;
+    }
+    .phrase-scene > h1,
+    .bluff-question h1 {
+        max-height: 14dvh;
+    }
+    .game-choice.muted {
+        opacity: 0.78;
+        filter: saturate(0.45);
+    }
+    .game-choice.correct:has(.choice-letter) > .choice-face {
+        padding-right: 3.5dvh;
+    }
+    .game-choice.correct .choice-letter {
+        box-shadow: 0 0 0 3px var(--mint);
+    }
+    .game-choice.correct .choice-face::after {
+        content: '✓';
+        position: absolute;
+        right: 0.4em;
+        top: 0.2em;
+        color: var(--ink);
+        font-weight: 900;
+    }
+    .game-choice:has(.choice-letter) > .choice-face {
+        padding: 0.5dvh 1dvh 0.5dvh 5.6dvh;
+        line-height: 1.12;
+    }
+    .game-choice .choice-letter {
+        top: 50%;
+        translate: 0 -50%;
+        left: 0.8dvh;
+        width: 3.8dvh;
+        height: 3.8dvh;
+        font-size: 2dvh;
+    }
+    .choice-face > .text-summary,
+    .bluff-choice-text {
+        width: 100%;
+        min-height: 0;
+        overflow: hidden;
+        line-height: 1.12;
+    }
+    .bluff-play {
+        gap: 0.6dvh;
+    }
+    .bluff-question h1 {
+        text-wrap: wrap;
+    }
+    .bluff-choices:has(.bluff-identities) .game-choice .choice-face {
+        padding-bottom: 3.6dvh;
+    }
+    .bluff-identities {
+        bottom: 0.3dvh;
+    }
+    .bluff-identities svg {
+        width: 3dvh;
+        height: 3dvh;
+    }
+    .bluff-wait {
+        min-height: 0;
+        gap: 1dvh;
+    }
+    .bluff-cast svg {
+        max-height: 14dvh;
+    }
+    .phrase-scene.composing {
+        justify-content: center;
+        text-align: center;
+    }
+    .phrase-scene.composing > h1 {
+        background: var(--paper);
+        color: var(--ink);
+        border-radius: 1rem;
+        max-height: 32dvh;
+        padding: 2dvh 3vw;
+        margin: 0 auto 2dvh;
+        max-width: 85%;
+        box-shadow:
+            0 0.7dvh var(--primary),
+            0 1.2dvh var(--edge);
+        text-shadow: none;
+    }
+    .social-card:disabled {
+        opacity: 1;
+    }
+}
+.display-screen .tv-stage .mini-result {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 1em;
+    padding: 0.1em 0.8em;
+    align-self: center;
+    line-height: 1.12;
+    box-shadow: 0 0.2em var(--edge);
+}
+.display-screen:not(.paper) .tv-stage {
+    .drawing-artist {
+        display: block;
+        flex: 0 0 12%;
+        align-self: center;
+        filter: drop-shadow(0 0.6dvh var(--edge));
+    }
+    .drawing-surface {
+        box-shadow:
+            0 0 0 0.6dvh #e7ae65,
+            0 1.3dvh 0 #7f422f;
+    }
+    .drawing-guesses {
+        background:
+            repeating-linear-gradient(
+                transparent 0 4dvh,
+                #643c5526 4dvh 4.2dvh
+            ),
+            var(--paper);
+        border-radius: 1dvh;
+        padding: 1.4dvh;
+        color: var(--ink);
+        box-shadow: 0 0.7dvh var(--edge);
+    }
+    .drawing-guess.found {
+        color: #116754;
+        border-color: #228d78;
+    }
+    &[data-mode='blind_test'] .game-question h1::before {
+        content: '';
+        display: inline-block;
+        width: 1em;
+        height: 0.85em;
+        background: repeating-linear-gradient(
+            90deg,
+            var(--mint) 0 13%,
+            transparent 13% 20%
+        );
+        clip-path: polygon(
+            0 40%,
+            20% 40%,
+            20% 10%,
+            40% 10%,
+            40% 55%,
+            60% 55%,
+            60% 0,
+            80% 0,
+            80% 32%,
+            100% 32%,
+            100% 100%,
+            0 100%
+        );
+        margin-right: 0.35em;
+        vertical-align: middle;
+    }
+    &.game-results-scene:has(.podium) > h1 {
+        text-align: center;
+        font-size: 4dvh;
+        line-height: 1.1;
+    }
+    &.game-results-scene:has(.podium) > p {
+        text-align: center;
+        font-size: 2.6dvh;
+        line-height: 1.1;
+    }
+    .drawing-guesses h2 {
+        color: var(--ink);
+    }
+    .podium-place {
+        max-width: 20vw;
+    }
+    .podium-place > svg,
+    .podium-empty {
+        height: 17dvh;
+    }
+    .podium-step {
+        box-shadow:
+            inset 0 1dvh #ffffff40,
+            0 0.7dvh var(--edge);
+    }
+    .podium-step strong {
+        font-size: 4.7dvh;
+    }
+    .podium-name,
+    .podium-step > span {
+        font-size: 2.4dvh;
+    }
+    .podium-place[data-rank='1'] strong::before,
+    .podium-place[data-rank='1'] strong::after {
+        content: '✦';
+        margin: 0 0.35em;
+        font-size: 0.7em;
+    }
+}

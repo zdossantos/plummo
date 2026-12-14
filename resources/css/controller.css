@@ -1652,6 +1652,7 @@
     }
     .controller-story,
     .tribunal-phone:has(.story-hero) {
+        padding-bottom: 6dvh;
         display: flex;
         flex-direction: column;
         justify-content: center;

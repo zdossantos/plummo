@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vFitText } from '@/lib/fitText';
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
 import AnswerTexture from '@/components/AnswerTexture.vue';
@@ -113,7 +114,7 @@ const status = computed(() =>
         data-testid="bluff-play"
     >
         <div v-if="!phone" class="bluff-question">
-            <h1>{{ question }}</h1>
+            <h1 v-fit-text="question">{{ question }}</h1>
         </div>
         <template v-if="game.phase === 'writing'">
             <form
@@ -248,6 +249,7 @@ const status = computed(() =>
                         >
                         <strong
                             v-if="!phone"
+                            v-fit-text="choice"
                             class="bluff-choice-text"
                             :class="{
                                 invisible: concealed(index),
@@ -472,11 +474,12 @@ const status = computed(() =>
 }
 .bluff-phone .bluff-presentation .choice-letter {
     position: absolute;
-    top: 8px;
-    left: 8px;
-    font-size: 24px;
-    width: 36px;
-    height: 36px;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    font-size: min(16vw, 12dvh);
+    width: 1.65em;
+    height: 1.65em;
 }
 .bluff-phone .bluff-presentation .bluff-choice-text {
     font-size: clamp(20px, 5vw, 30px);

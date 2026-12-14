@@ -829,8 +829,8 @@
         position: absolute;
         left: 50%;
         translate: -50% 0;
-        bottom: 48%;
-        width: 16dvh;
+        top: 2%;
+        width: min(16dvh, 45cqh);
     }
     .paper .court-judge svg {
         width: 100%;

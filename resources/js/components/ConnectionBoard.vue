@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UsersRound, Brain, Sparkles, Handshake } from '@lucide/vue';
 import { computed } from 'vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
@@ -11,8 +12,17 @@ const props = defineProps<{
 }>();
 const { t } = useTranslations('rooms');
 const seats = computed(() => {
-    const { participants, teams = [], responses, awards } = props.game.round;
-    return (teams.length ? teams.flat() : participants).flatMap((id) => {
+    const {
+        participants,
+        teams = [],
+        links = [],
+        responses,
+        awards,
+    } = props.game.round;
+    const order = teams.length
+        ? teams.flat()
+        : [...new Set([...links.flat(), ...participants])];
+    return order.flatMap((id) => {
         const player = props.room.players.find((p) => p.id === id);
         return player
             ? [
@@ -68,7 +78,21 @@ const result = computed(() => {
 </script>
 <template>
     <div class="connection-rule">
-        <strong>{{ t('connection_' + game.round.variant) }}</strong>
+        <strong
+            ><component
+                :is="
+                    {
+                        duo: UsersRound,
+                        telepathy: Brain,
+                        original: Sparkles,
+                        unanimous: Handshake,
+                    }[game.round.variant]
+                "
+                v-if="!phone && game.round.variant"
+                aria-hidden="true"
+                class="inline-block mr-2"
+            />{{ t('connection_' + game.round.variant) }}</strong
+        >
         <span v-if="game.phase !== 'reveal'">{{
             t('connection_goal_' + game.round.variant)
         }}</span>
@@ -212,10 +236,14 @@ const result = computed(() => {
     text-wrap: balance;
     overflow-wrap: anywhere;
     font-weight: 800;
-    font-size: min(1.85cqw, 4.6cqh);
+    font-size: min(2.1cqw, 5cqh);
 }
 .connection-score {
-    color: var(--primary);
+    color: var(--ink);
+    background: var(--mint);
+    border-radius: 1em;
+    padding: 0.15em 0.35em;
+    font-variant-numeric: tabular-nums;
 }
 .connection-caption small {
     font-size: 0.72em;
