@@ -4,7 +4,7 @@
 }
 .paper-toggle {
     border: 2px solid currentColor;
-    border-radius: 1em;
+    border-radius: var(--button-radius);
     font-weight: 900;
     padding: 0.28em 0.62em;
     cursor: pointer;
@@ -547,7 +547,6 @@
         height: 3.6dvh;
     }
     .paper .game-choices .choice-face {
-        border-radius: 2.6dvh;
         border-width: 3px;
     }
     .paper:not([data-lobby]) .viewport-footer .player-cast {
@@ -926,7 +925,7 @@
         text-shadow: none;
         background: #331937;
         padding: 0.1em 0.6em;
-        border-radius: 1em;
+        border-radius: var(--button-radius);
     }
 }
 
@@ -1438,7 +1437,6 @@
                 --tint: var(--purple);
             }
             border: 0.42dvh solid #462049;
-            border-radius: 20cqh;
             background: linear-gradient(#fffdf1, #ffefd8);
             color: #341840;
             box-shadow:

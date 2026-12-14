@@ -501,7 +501,7 @@ const voters = (index: number) =>
 .tribunal-winning .tribunal-camp {
     background: var(--paper);
     padding: 2px 10px;
-    border-radius: 20px;
+    border-radius: var(--button-radius);
 }
 .tribunal-voters {
     height: 36px;
@@ -585,7 +585,7 @@ const voters = (index: number) =>
 }
 .tribunal-phone .tribunal-lectern {
     border-width: 2px;
-    border-radius: 14px;
+    border-radius: var(--button-radius);
     padding: 8px;
     box-shadow: 0 5px 0 var(--edge);
     font-size: 13px;

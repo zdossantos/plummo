@@ -192,7 +192,7 @@ const crops: Record<string, string> = {
 }
 .pl-title button {
     background: #ffffff16;
-    border-radius: 16px;
+    border-radius: var(--button-radius);
 }
 .profileHero {
     display: grid;
@@ -276,7 +276,7 @@ const crops: Record<string, string> = {
 }
 .pl-slots button {
     font-size: 16px;
-    border-radius: 13px;
+    border-radius: var(--button-radius);
     gap: 4px;
     min-height: 44px;
 }
@@ -291,7 +291,7 @@ const crops: Record<string, string> = {
     border-radius: 50%;
 }
 .pl-items button {
-    border-radius: 14px;
+    border-radius: var(--button-radius);
     min-height: 48px;
     background: #ffffff16;
 }

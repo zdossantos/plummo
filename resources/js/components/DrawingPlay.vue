@@ -615,7 +615,7 @@ watch(
     width: 100%;
     height: clamp(44px, 7vh, 62px);
     border: 2px solid #211234;
-    border-radius: 16px;
+    border-radius: var(--button-radius);
     box-shadow: 0 3px #211234;
 }
 .widths button {
@@ -638,7 +638,7 @@ watch(
 .drawing-toolbar > button {
     background: #fff6de;
     color: #281739;
-    border-radius: 16px;
+    border-radius: var(--button-radius);
     box-shadow: 0 4px #160e24;
 }
 .drawing-toolbar > button[aria-pressed='true'] {

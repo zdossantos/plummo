@@ -286,7 +286,7 @@ h1 {
     gap: 0.45em;
     background: var(--card);
     border: 2px solid var(--border);
-    border-radius: 1em;
+    border-radius: var(--button-radius);
     padding: 0.35em;
     min-height: 3em;
     font-weight: 800;
