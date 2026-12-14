@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/zdossantos/plummo/compare/plummo-v0.17.0...plummo-v0.17.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **rooms:** améliorer La Connexion, le retour au salon, les projecteurs et le duel à deux ([#137](https://github.com/zdossantos/plummo/issues/137)) ([1328595](https://github.com/zdossantos/plummo/commit/1328595a2c351aa99da7342ee13f1f3d16582a99))
+
 ## [0.17.0](https://github.com/zdossantos/plummo/compare/plummo-v0.16.0...plummo-v0.17.0) (2026-12-14)
 
 
