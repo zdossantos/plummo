@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/zdossantos/plummo/compare/plummo-v0.16.0...plummo-v0.17.0) (2026-12-14)
+
+
+### Features
+
+* animate Plummos with expressive gestures and wordless reactions ([#135](https://github.com/zdossantos/plummo/issues/135)) ([3ba6ce0](https://github.com/zdossantos/plummo/commit/3ba6ce04cbbd2fe55b93b023729dd645398c2353))
+
 ## [0.16.0](https://github.com/zdossantos/plummo/compare/plummo-v0.15.2...plummo-v0.16.0) (2026-12-13)
 
 
