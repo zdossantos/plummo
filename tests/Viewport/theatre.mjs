@@ -1,3 +1,4 @@
+import { assertButtonShape } from './buttonShape.mjs';
 import { readability } from './readability.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -227,20 +228,6 @@ export async function theatre(page, css, js, cache, games) {
         );
         assert.equal(await page.locator('.faceoff figure:visible').count(), 2);
         await capture(lang + '-duel');
-        const assertAnswerRadius = async (selector) => {
-            const radii = await page
-                .locator(selector)
-                .evaluateAll((buttons) =>
-                    buttons.map(
-                        (button) => getComputedStyle(button).borderRadius,
-                    ),
-                );
-            assert.ok(radii.length > 0);
-            assert.deepEqual(
-                [...new Set(radii)],
-                [`${page.viewportSize().height * 0.02}px`],
-            );
-        };
         const variants = [
             games.blind,
             {
@@ -299,7 +286,7 @@ export async function theatre(page, css, js, cache, games) {
                 );
             }
             if (game.type === 'affinity') {
-                await assertAnswerRadius('.social-card');
+                await assertButtonShape(page, '.social-card');
                 const portrait = await page
                     .locator('.affinity-portrait')
                     .boundingBox();
@@ -529,7 +516,7 @@ export async function theatre(page, css, js, cache, games) {
         await page.locator('.game-question').waitFor();
         assert.equal(await page.locator('[data-desk]').count(), 8);
         assert.equal(await page.locator('[data-desk][data-flap]').count(), 0);
-        await assertAnswerRadius('.game-choice .choice-face');
+        await assertButtonShape(page, '.game-choice .choice-face');
         await capture(lang + '-quiz');
         await page.evaluate(() => window.countdown(4));
         const suspense = page.locator('.paper-stage[data-suspense]');

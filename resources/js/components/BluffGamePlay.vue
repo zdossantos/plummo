@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { vFitText } from '@/lib/fitText';
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
@@ -204,6 +205,7 @@ const status = computed(() =>
                 <div
                     v-for="{ choice, index } in order"
                     :key="game.round.entries[index]!.id"
+                    v-button-shape
                     class="game-choice"
                     :data-answer="index"
                     :data-color="index"

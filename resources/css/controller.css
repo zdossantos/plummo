@@ -1434,7 +1434,7 @@
         flex: none;
         gap: 10px;
         border: none;
-        border-radius: 18px;
+        border-radius: var(--button-radius);
         background: #fff6de;
         color: #221333;
         box-shadow: none;

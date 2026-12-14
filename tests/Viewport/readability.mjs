@@ -1,3 +1,4 @@
+import { assertButtonShape } from './buttonShape.mjs';
 import assert from 'node:assert/strict';
 
 export async function readability(page, update, games) {
@@ -41,6 +42,7 @@ export async function readability(page, update, games) {
         [games.tribunal, { question }],
         [games.countReveal, {}],
         [games.social, {}],
+        [games.affinity, {}],
     ];
     for (const [game, fields] of cases) {
         await update({
@@ -105,6 +107,15 @@ export async function readability(page, update, games) {
             }
             return [...new Set(issues)];
         });
+        if (game.type === 'affinity') {
+            await assertButtonShape(page, '.social-card');
+            const letters = await page
+                .locator('.affinity-letter')
+                .evaluateAll((els) =>
+                    els.map((el) => getComputedStyle(el).backgroundColor),
+                );
+            assert.equal(new Set(letters).size, 4);
+        }
         if (game.type === 'social')
             assert.equal(await page.locator('.social-card:visible').count(), 8);
         if (game.round.trial === 'count')

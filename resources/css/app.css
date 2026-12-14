@@ -494,10 +494,6 @@
     bottom: 0;
     pointer-events: none;
 }
-/* Scale answer buttons with the stage, independently of text and round phase. */
-.display-screen :is(.game-choices, .social-options) {
-    --button-radius: clamp(14px, 2dvh, 28px);
-}
 .game-choices {
     flex: 1;
     min-height: 0;
@@ -1803,7 +1799,7 @@
     height: 24px;
     padding: 2px 6px !important;
     border-width: 1px !important;
-    border-radius: 6px !important;
+    border-radius: var(--button-radius) !important;
     box-shadow: 0 2px 0 var(--edge) !important;
     background: var(--paper);
     color: var(--ink);
@@ -3737,7 +3733,7 @@
         padding: 0;
         margin-bottom: 0;
         border: 2px solid var(--ink);
-        border-radius: 14px;
+        border-radius: var(--button-radius);
         box-shadow: 0 4px 0 var(--ink);
         display: grid;
         place-items: center;
@@ -3797,7 +3793,6 @@
     height: auto;
     padding: 8px 14px !important;
     border-width: 2px !important;
-    border-radius: var(--button-radius) !important;
     font-size: 14px;
 }
 [data-game-rules].text-reader-trigger svg {

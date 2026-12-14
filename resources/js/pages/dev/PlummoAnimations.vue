@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useMediaQuery } from '@vueuse/core';
@@ -78,6 +79,7 @@ function shuffle() {
                 <button
                     v-for="option in motions"
                     :key="option"
+                    v-button-shape
                     type="button"
                     class="game-action"
                     :aria-pressed="motion === option"
@@ -85,7 +87,12 @@ function shuffle() {
                 >
                     {{ t('motion_lab.' + option) }}
                 </button>
-                <button type="button" class="game-action" @click="shuffle">
+                <button
+                    v-button-shape
+                    type="button"
+                    class="game-action"
+                    @click="shuffle"
+                >
                     <Shuffle aria-hidden="true" />{{ t('motion_lab.shuffle') }}
                 </button>
             </div>

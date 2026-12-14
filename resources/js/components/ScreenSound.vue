@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { computed, inject, onUnmounted, ref, watch } from 'vue';
 import { Volume2, VolumeX } from '@lucide/vue';
 import { useDocumentVisibility } from '@vueuse/core';
@@ -198,6 +199,7 @@ defineExpose({ pop });
     <audio ref="media" src="/audio/plummo-ambiance.mp3" preload="auto" />
     <div v-if="!closed" class="sound-controls">
         <button
+            v-button-shape
             type="button"
             :aria-label="
                 t(blocked ? 'audio_retry' : enabled ? 'sound_off' : 'sound_on')

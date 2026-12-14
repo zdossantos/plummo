@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { vFitText } from '@/lib/fitText';
 import { useRoundDraft } from './useRoundDraft';
 
@@ -129,6 +130,7 @@ function suffix(text: string) {
                 <article
                     v-for="(entry, index) in game.round.entries"
                     :key="entry.id"
+                    v-button-shape
                     :data-color="index % 8"
                     class="game-choice"
                     :class="{

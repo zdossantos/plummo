@@ -1192,13 +1192,7 @@
         :is(.mini-house, .mini-house-path) {
         visibility: hidden;
     }
-    .paper:has(
-            .paper-stage:is(
-                [data-set='social'],
-                [data-set='affinity'],
-                [data-set='impostor']
-            )
-        )
+    .paper:has(.paper-stage:is([data-set='social'], [data-set='impostor']))
         .social-options
         .social-card {
         background: transparent;
@@ -1387,27 +1381,12 @@
     }
 
     .paper:has(.paper-stage[data-set='affinity']) .social-stage:not(.compact) {
-        h1 {
-            font-size: clamp(22px, 4.2dvh, 60px);
-            text-wrap: balance;
-        }
         .mode-icon {
             display: none;
         }
-        h1 + p {
-            color: #fff3b3;
-            font-size: 1.2em;
-            text-shadow: 0 0.23dvh 0.4dvh #2a0d33;
-        }
         .social-options {
-            position: relative;
-            flex: 1;
-            container-type: size;
             width: min(96%, 163dvh);
-            align-self: center;
-            gap: 7% 29%;
-            grid-auto-rows: 37%;
-            align-content: center;
+            column-gap: 29%;
         }
         .affinity-portrait {
             display: grid;
@@ -1424,6 +1403,27 @@
                 margin-bottom: 9%;
                 filter: drop-shadow(0 0.75dvh 0.4dvh #74204c70);
             }
+        }
+    }
+    .display-screen .social-stage[data-mode='affinity']:not(.compact) {
+        h1 {
+            font-size: clamp(22px, 4.2dvh, 60px);
+            text-wrap: balance;
+        }
+        h1 + p {
+            color: #fff3b3;
+            font-size: 1.2em;
+            text-shadow: 0 0.23dvh 0.4dvh #2a0d33;
+        }
+        .social-options {
+            position: relative;
+            flex: 1;
+            container-type: size;
+            width: min(88%, 140dvh);
+            align-self: center;
+            gap: 7% 3%;
+            grid-auto-rows: 37%;
+            align-content: center;
         }
         .social-card {
             --tint: var(--primary);

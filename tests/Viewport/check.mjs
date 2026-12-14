@@ -1,3 +1,4 @@
+import { assertButtonShape } from './buttonShape.mjs';
 import { theatre } from './theatre.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -376,6 +377,17 @@ for (const [width, height] of formats.filter(
         // Compare geometry using the same font metrics before and after each effect.
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(100);
+        if (
+            [
+                'quiz',
+                'blind',
+                'phraseVoting',
+                'bluffVoting',
+                'affinity',
+                'social',
+            ].includes(mode)
+        )
+            await assertButtonShape(page, '.choice-face, .social-card');
         if (mode === 'chainanswer' && width === 320) {
             await page.evaluate((g) => window.updateGame(g), {
                 ...game,
@@ -1301,6 +1313,10 @@ for (const language of ['fr', 'en']) {
                     .waitFor();
                 await page.evaluate(() => document.fonts.ready);
                 await page.waitForTimeout(100);
+                await assertButtonShape(
+                    page,
+                    chief ? '[data-lobby-options]' : '[data-game-rules]',
+                );
                 const inside = () =>
                     page.evaluate(() => ({
                         overflow:

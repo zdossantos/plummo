@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { computed, ref, watch } from 'vue';
 import { useRoundDraft } from './useRoundDraft';
 import { Eye, Mail, NotebookPen } from '@lucide/vue';
@@ -328,6 +329,7 @@ const showChoices = computed(
                 <div
                     v-for="{ choice, index } in choices"
                     :key="index"
+                    v-button-shape
                     class="game-choice"
                     :data-answer="index"
                     :style="

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { PencilLine, Paintbrush, MessageCircle } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ChainDrawing from '@/components/ChainDrawing.vue';
@@ -160,6 +161,7 @@ function submit() {
                     <p v-if="full" role="status">{{ t('chain_limit') }}</p>
                     <div class="flex justify-center gap-3">
                         <button
+                            v-button-shape
                             type="button"
                             class="min-h-10 underline"
                             :disabled="busy || !strokes.length"
@@ -168,6 +170,7 @@ function submit() {
                             {{ t('chain_undo') }}
                         </button>
                         <button
+                            v-button-shape
                             type="button"
                             class="min-h-10 underline"
                             :disabled="busy || !strokes.length"

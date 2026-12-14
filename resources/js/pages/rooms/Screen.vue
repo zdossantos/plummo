@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { initialHomePath } from '@/lib/home-mode';
 import PaperTheatre from '@/components/PaperTheatre.vue';
 import GameSpotlight from '@/components/GameSpotlight.vue';
@@ -220,6 +221,7 @@ const inviting = computed(
             }}</small
             ><button
                 v-if="!closed"
+                v-button-shape
                 class="paper-toggle"
                 type="button"
                 :aria-pressed="requested"

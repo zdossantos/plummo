@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { computed, ref } from 'vue';
 import { ArrowLeft, ArrowRight, Check, Shuffle } from '@lucide/vue';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
@@ -78,7 +79,7 @@ const crops: Record<string, string> = {
         <span
             >{{ rooms.t('profile_title')
             }}<small>{{ rooms.t('lobby_label') }} · {{ code }}</small></span
-        ><button type="button" @click="randomize">
+        ><button v-button-shape type="button" @click="randomize">
             <Shuffle />{{ rooms.t('shuffle') }}
         </button>
     </div>
@@ -90,6 +91,7 @@ const crops: Record<string, string> = {
             <button
                 v-for="o in catalog.colors"
                 :key="o.id"
+                v-button-shape
                 type="button"
                 :aria-label="t('palette.' + o.id)"
                 :aria-pressed="color === o.id"
@@ -109,6 +111,7 @@ const crops: Record<string, string> = {
             <button
                 v-for="slot in slots"
                 :key="slot"
+                v-button-shape
                 type="button"
                 :aria-label="t(slot)"
                 :aria-pressed="active === slot"
@@ -122,6 +125,7 @@ const crops: Record<string, string> = {
         </div>
         <div class="pl-items">
             <button
+                v-button-shape
                 type="button"
                 :aria-label="ui.t('previous')"
                 :disabled="pages === 1"
@@ -132,6 +136,7 @@ const crops: Record<string, string> = {
             <button
                 v-for="item in options.slice(page * 4, page * 4 + 4)"
                 :key="item.id"
+                v-button-shape
                 type="button"
                 :aria-label="t('items.' + item.id)"
                 :aria-pressed="current?.id === item.id"
@@ -155,6 +160,7 @@ const crops: Record<string, string> = {
                 </svg>
             </button>
             <button
+                v-button-shape
                 type="button"
                 :aria-label="ui.t('next')"
                 :disabled="pages === 1"

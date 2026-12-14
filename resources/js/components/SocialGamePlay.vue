@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { Eye, EyeOff, Search, Heart, UsersRound } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { computed, ref, watch } from 'vue';
@@ -164,6 +165,7 @@ const options = computed(() => {
                 <button
                     v-for="o in options"
                     :key="o.index"
+                    v-button-shape
                     :data-color="o.index"
                     type="button"
                     class="social-card"

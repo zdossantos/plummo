@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vButtonShape } from '@/lib/buttonShape';
 import { vFitText } from '@/lib/fitText';
 import crown from '../../../public/plummo/accessories/crown.svg?inline';
 import { Timer, Paintbrush, Gamepad2, LockKeyhole } from '@lucide/vue';
@@ -495,6 +496,7 @@ const quizStatus = computed(() => {
                 <div
                     v-for="{ index, text, artist, title } in choices"
                     :key="index"
+                    v-button-shape
                     class="game-choice"
                     :data-answer="index"
                     :style="
