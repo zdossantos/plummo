@@ -20,8 +20,9 @@ it('previews eight avatars locally and remembers a reduced-motion personality af
         $phone->assertVisible($photo);
         expect($phone->page()->evaluate("() => document.querySelectorAll('$photo svg').length"))->toBe(8)
             ->and($phone->page()->evaluate("() => document.querySelector('$photo').outerHTML.includes('Camille')"))->toBeFalse();
+        $phone->assertPresent('.memory-drawer [data-trait="joker"][data-expression="smirk"]');
         $phone->click('Shy')->assertPresent('.memory-drawer button[aria-pressed="true"]:has-text("Shy")');
-        $screen->assertPresent('[data-personality="shy"][data-pose="hello"]');
+        $screen->assertPresent('[data-personality="shy"][data-pose="hello"][data-expression="blush"]');
         expect($screen->page()->evaluate('() => getComputedStyle(document.querySelector("[data-personality]")).transitionDuration'))->toBe('0s');
         $phone->click('.memory-drawer input[type="checkbox"]')->assertSee('Guest7');
         expect($phone->page()->evaluate("() => document.querySelector('$photo').textContent.includes('Camille')"))->toBeTrue();

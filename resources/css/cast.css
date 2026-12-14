@@ -1,0 +1,300 @@
+.cast-link {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 25;
+    filter: drop-shadow(0 1px 5px #ffae32);
+}
+.cast-link g {
+    offset-distance: 50%;
+}
+.paper .cast-card,
+[data-costume='artist'] [data-plummo-part='accessory-head'],
+[data-costume='blind_test'] [data-plummo-part='accessory-head'] {
+    display: none;
+}
+.cast-star {
+    transform-origin: 50% 88%;
+}
+.cast-star [data-plummo-part^='iris-'] {
+    translate: calc(var(--look) * 10px) 0;
+}
+[data-act] .cast-star {
+    rotate: calc(var(--look) * 6deg);
+}
+[data-act='ready'] [data-plummo-part='arm-right'],
+[data-act='salute'] [data-plummo-part='arm-right'],
+[data-act='overtake'] [data-plummo-part='arm-right'] {
+    rotate: -75deg;
+}
+[data-act='sit'] .cast-star,
+[data-act='nap'] .cast-star {
+    scale: 1.04 0.79;
+    rotate: -9deg;
+}
+[data-act='stretch'] .cast-star {
+    scale: 0.93 1.09;
+}
+[data-act='camera'] .cast-star {
+    scale: 1.12;
+}
+[data-costume='quiz'][data-stage-phase='answer'] .cast-star {
+    rotate: -5deg;
+}
+[data-costume='jury'] .cast-star {
+    rotate: calc(var(--look) * 8deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cast-star {
+        transition:
+            rotate 0.28s,
+            scale 0.33s;
+    }
+    .cast-link g {
+        animation: cast-pass 1.55s cubic-bezier(0.36, 0.03, 0.35, 1) both;
+    }
+    .cast-card,
+    .cast-crown {
+        animation: cast-lift 0.5s ease-out backwards;
+    }
+    .cast-gavel {
+        transform-origin: 405px 360px;
+        animation: cast-slam 0.52s ease-in-out 2;
+    }
+    [data-costume='impostor'] [data-plummo-part^='iris-'] {
+        animation: cast-search 5s calc(var(--seat) * -0.65s) infinite;
+    }
+    [data-costume='quiz'][data-stage-phase='answer']
+        [data-plummo-part^='iris-'] {
+        translate: 4px -8px;
+    }
+    [data-costume='blind_test']:not([data-act]) .cast-star,
+    [data-act='dance'] .cast-star,
+    [data-act='chorus'] .cast-star,
+    [data-act='finale'] .cast-star {
+        animation: cast-dance 0.52s ease-in-out 4 alternate;
+    }
+    [data-costume='blind_test'][data-stage-phase='answer']:not([data-act])
+        .cast-star {
+        animation-iteration-count: infinite;
+        animation-delay: calc(var(--seat) * -0.12s);
+    }
+    [data-act='finale'] .cast-star {
+        animation:
+            cast-arrive 0.45s calc(var(--seat) * 0.12s) backwards,
+            cast-dance 0.43s 1.4s 5 alternate;
+    }
+    :is(
+            [data-act='welcome'],
+            [data-act='jump'],
+            [data-act='party'],
+            [data-act='shock'],
+            [data-act='streak'],
+            [data-act='comeback']
+        )
+        .cast-star {
+        animation: cast-hop 0.68s ease-out 2;
+    }
+    [data-act='comeback'] .cast-star {
+        animation-duration: 1.85s;
+        animation-iteration-count: 1;
+    }
+    :is(
+            [data-act='clap'],
+            [data-act='ready'],
+            [data-act='salute'],
+            [data-act='overtake'],
+            [data-act='mimic'],
+            [data-act='receive'],
+            [data-act='cheer']
+        )
+        [data-plummo-part='arm-right'] {
+        animation: cast-wave 0.23s ease-in-out 6 alternate;
+    }
+    [data-act='clap'] [data-plummo-part='arm-left'] {
+        animation: cast-wave 0.23s ease-in-out 6 alternate;
+        animation-direction: alternate-reverse;
+    }
+    :is(
+            [data-act='duel'],
+            [data-act='attack'],
+            [data-act='prank'],
+            [data-act='tease'],
+            [data-act='five'],
+            [data-act='buddies'],
+            [data-act='link']
+        )
+        .cast-star {
+        animation: cast-lean 1.45s ease both;
+    }
+    :is([data-act='five'], [data-act='buddies']) [data-plummo-part^='arm-'] {
+        animation: cast-hands 1.4s;
+    }
+    :is(
+            [data-act='trip'],
+            [data-act='laugh'],
+            [data-act='confused'],
+            [data-act='block']
+        )
+        .cast-star {
+        animation: cast-wobble 0.55s 2;
+    }
+    [data-act='trip'] .cast-star {
+        animation: cast-trip 1.7s;
+    }
+    :is([data-act='swap'], [data-act='fidget'])
+        :is(
+            [data-plummo-part^='accessory-'],
+            [data-plummo-part='object-front']
+        ) {
+        animation: cast-toy 0.65s 2 alternate;
+    }
+    [data-act='chase'] .cast-star,
+    [data-act='start'] .cast-star {
+        animation: cast-run 0.52s 3 alternate;
+    }
+    [data-act='start'] .cast-star {
+        animation: cast-arrive 0.48s calc(var(--seat) * 0.05s) backwards;
+    }
+    [data-act='chase']:nth-child(even) .cast-star {
+        animation-delay: 0.19s;
+    }
+}
+@keyframes cast-pass {
+    0% {
+        offset-distance: 0%;
+        opacity: 0;
+    }
+    15%,
+    80% {
+        opacity: 1;
+    }
+    100% {
+        offset-distance: 100%;
+        opacity: 0;
+    }
+}
+@keyframes cast-slam {
+    55% {
+        rotate: -55deg;
+    }
+    75% {
+        rotate: 12deg;
+    }
+}
+@keyframes cast-lift {
+    from {
+        translate: 0 56px;
+        opacity: 0;
+    }
+    72% {
+        translate: 0 -16px;
+    }
+}
+@keyframes cast-search {
+    20%,
+    36% {
+        translate: -10px 0;
+    }
+    66%,
+    80% {
+        translate: 10px 0;
+    }
+}
+@keyframes cast-dance {
+    from {
+        rotate: -10deg;
+        scale: 1.05 0.94;
+    }
+    to {
+        rotate: 10deg;
+        translate: 0 -7%;
+    }
+}
+@keyframes cast-arrive {
+    from {
+        opacity: 0;
+        translate: -28% 14%;
+        rotate: -18deg;
+    }
+    75% {
+        translate: 4% -4%;
+    }
+}
+@keyframes cast-hop {
+    16% {
+        scale: 1.14 0.84;
+    }
+    43%,
+    53% {
+        translate: 0 -17%;
+        scale: 0.93 1.08;
+        rotate: 7deg;
+    }
+    79% {
+        scale: 1.07 0.91;
+    }
+}
+@keyframes cast-wave {
+    from {
+        rotate: -34deg;
+    }
+    to {
+        rotate: -107deg;
+    }
+}
+@keyframes cast-hands {
+    33%,
+    64% {
+        translate: 0 -90px;
+    }
+}
+@keyframes cast-lean {
+    30%,
+    65% {
+        translate: calc(var(--look) * 17%) -6%;
+        rotate: calc(var(--look) * 13deg);
+    }
+}
+@keyframes cast-wobble {
+    20% {
+        rotate: -9deg;
+    }
+    70% {
+        rotate: 11deg;
+    }
+}
+@keyframes cast-trip {
+    14% {
+        translate: 6% -5%;
+    }
+    37%,
+    64% {
+        rotate: 33deg;
+        scale: 1.15 0.74;
+    }
+    80% {
+        rotate: -9deg;
+    }
+}
+@keyframes cast-toy {
+    60% {
+        translate: 0 -32px;
+        rotate: 4deg;
+    }
+}
+@keyframes cast-run {
+    from {
+        translate: -14% 0;
+        rotate: 8deg;
+    }
+    50% {
+        translate: 0 -9%;
+    }
+    to {
+        translate: 15% 0;
+        rotate: -9deg;
+    }
+}

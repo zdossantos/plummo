@@ -38,6 +38,8 @@ function toggle(value: boolean, failed = false) {
     theatre.value = false;
     unavailable.value = failed;
 }
+const mixer = ref<InstanceType<typeof ScreenSound>>();
+const dock = ref<InstanceType<typeof PlayerDock>>();
 const soundEnabled = ref(false);
 const soundVolume = ref(0.6);
 const media = ref<HTMLAudioElement>();
@@ -231,6 +233,7 @@ const inviting = computed(
                 t('paper_error')
             }}</small>
             <ScreenSound
+                ref="mixer"
                 v-model:enabled="soundEnabled"
                 v-model:volume="soundVolume"
                 :closing="!!outgoing"
@@ -240,6 +243,7 @@ const inviting = computed(
                 :closed="closed"
                 :server-now="serverNow"
                 :connected="connected"
+                @act="dock?.presenter($event)"
             />
             <aside
                 v-if="scene.room && inviting && !scene.game && !party"
@@ -343,10 +347,12 @@ const inviting = computed(
         <template #footer
             ><PlayerDock
                 v-if="scene.room && !closed"
+                ref="dock"
                 :connected="connected"
                 :room="scene.room"
                 :game="scene.game"
                 :server-now="serverNow"
+                @pop="(pan, trait, kind) => mixer?.pop(pan, trait, kind)"
         /></template>
     </ViewportShell>
 </template>

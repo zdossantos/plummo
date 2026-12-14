@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'cast_title' => 'Faire réagir mon Plummo',
+    'cast_hint' => 'Sur ton Plummo, maintiens pour fêter ou glisse vers le haut pour sauter. Les réactions sont publiques.',
+    'cast_to' => 'Pour',
+    'cast_all' => 'Tout le monde',
+    'cast_laugh' => 'Rire',
+    'cast_tease' => 'Taquiner',
+    'cast_love' => 'Envoyer un cœur',
+    'cast_clap' => 'Applaudir',
+    'cast_shock' => 'Surprise',
+    'cast_cry' => 'Pleurer',
+    'cast_dance' => 'Danser',
+    'cast_five' => 'Taper dans la main',
+    'cast_party' => 'Fêter',
+    'cast_jump' => 'Sauter',
     'profile_style' => 'Personnaliser mon Plummo',
     'style_done' => 'Terminé',
     'ready_personal' => 'Tu es prêt',

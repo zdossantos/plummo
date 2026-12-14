@@ -1,3 +1,4 @@
+import { nextTake, playCast } from './cast-audio';
 import { bonusScenes } from './bonus-scenes';
 import samples from './studio-samples.json';
 import type { StudioEvent } from './studio-events';
@@ -98,6 +99,31 @@ export class Soundscape {
         source.connect(this.ambiance);
         source.start();
         this.music = source;
+    }
+    private take = nextTake();
+    private lastPop = -Infinity;
+    pop(
+        pan: number,
+        trait?: import('@/types/memories').Personality,
+        preview = false,
+        kind = 'welcome',
+    ) {
+        const ctx = this.context,
+            at = ctx.currentTime;
+        if (
+            ctx.state !== 'running' ||
+            this.ducked ||
+            this.quiet ||
+            !this.volume ||
+            (!preview && at - this.lastPop < 0.9)
+        )
+            return;
+        // A user-triggered preview should be audible even on the first frame
+        // of the normal 80 ms fade-in. Keep the same volume and mute controls.
+        if (preview)
+            this.stage.gain.setTargetAtTime(this.volume * 0.52, at, 0.003);
+        this.lastPop = at;
+        playCast(this.stage, kind, trait, this.take(kind), pan);
     }
     setVolume(volume: number, ducked: boolean, quiet = false) {
         if ((volume <= 0 && this.volume > 0) || (quiet && !this.quiet))

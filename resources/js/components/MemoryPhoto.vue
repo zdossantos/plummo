@@ -87,7 +87,9 @@ function save(share = false) {
             <circle r="109" cy="-23" fill="#593b8e" />
             <g :transform="'rotate(' + tilt + ')'">
                 <PlummoAvatar
-                    still
+                    directed
+                    mood="win"
+                    :personality="room.memories?.personalities?.[player.id]"
                     x="-125"
                     y="-155"
                     width="250"

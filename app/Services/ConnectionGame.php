@@ -79,6 +79,29 @@ final class ConnectionGame
     /**
      * @param  array<int,string>  $texts
      * @param  list<list<int>>  $teams
+     * @return list<list<int>>
+     */
+    public function links(array $texts, array $teams): array
+    {
+        $links = [];
+        $seen = [];
+        foreach (array_keys($texts) as $id) {
+            if (isset($seen[$id])) {
+                continue;
+            }
+            $peers = $this->matches($id, $texts, $teams);
+            if ($peers !== []) {
+                $links[] = [$id, ...$peers];
+                $seen += array_fill_keys($peers, true);
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * @param  array<int,string>  $texts
+     * @param  list<list<int>>  $teams
      * @return list<int>
      */
     public function matches(int $id, array $texts, array $teams): array

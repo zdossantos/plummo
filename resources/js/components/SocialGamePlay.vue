@@ -161,6 +161,10 @@ const options = computed(() => {
                         <PlummoAvatar
                             v-if="o.person"
                             :label="o.person.name"
+                            :personality="
+                                room.memories?.personalities?.[o.person.id]
+                            "
+                            :mood="reveal && o.winner ? 'win' : 'neutral'"
                             :color="o.person.color"
                             :accessories="o.person.accessories"
                             :motion="reveal && o.winner ? 'podium' : 'idle'"

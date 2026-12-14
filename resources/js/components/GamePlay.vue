@@ -406,6 +406,7 @@ const quizStatus = computed(() => {
                     }}
                 </p>
                 <GameWinners
+                    :personalities="room.memories?.personalities"
                     :winners="ranking.slice(0, 3)"
                     :motion-key="`${game.id}:results`"
                 />

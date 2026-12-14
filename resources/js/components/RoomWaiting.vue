@@ -101,6 +101,7 @@ const hint = computed(() => {
             ><h1>{{ title }}</h1>
             <p>{{ hint }}</p>
             <GamePlummoAvatar
+                :personality="room?.memories?.personalities?.[me.id]"
                 :connected="connected"
                 :game="game"
                 :player="me"

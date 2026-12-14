@@ -1,3 +1,5 @@
+import { gesturesFor } from '@/lib/plummo-expression';
+import type { Personality } from '@/types/memories';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { gestureDuration, PlummoEvents } from '@/lib/plummo-motion';
 import type { PlummoEvent, PlummoMotion } from '@/lib/plummo-motion';
@@ -55,11 +57,13 @@ export function useGamePlummoMotion(
 export function usePlummoMotion(
     motion: () => PlummoMotion | undefined,
     key: () => string | undefined,
+    personality: () => Personality | undefined,
+    ambient: () => boolean,
 ) {
     const active = ref<PlummoMotion | undefined>();
     const identity = Symbol('plummo');
     let previousGesture = '';
-    const ambientGestures = ['wiggle', 'stretch', 'hello', 'boing'] as const;
+
     const reduced = ref(true);
     const seen = new Set<string>();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -83,7 +87,7 @@ export function usePlummoMotion(
         timer = setTimeout(reset, gestureDuration);
     };
     const spontaneous = () => {
-        const choices = ambientGestures.filter(
+        const choices = gesturesFor(personality()).filter(
             (gesture) => gesture !== previousGesture,
         );
         const next = choices[Math.floor(Math.random() * choices.length)]!;
@@ -93,11 +97,7 @@ export function usePlummoMotion(
     };
     const visibility = () => {
         scheduleAmbient();
-        if (
-            document.hidden &&
-            ambientGestures.some((gesture) => gesture === active.value)
-        )
-            reset();
+        if (document.hidden && active.value === previousGesture) reset();
     };
     const preference = () => {
         reduced.value = media?.matches ?? true;
@@ -109,13 +109,16 @@ export function usePlummoMotion(
         media.addEventListener('change', preference);
         play();
         waitingPlummos.set(identity, {
-            ready: () => !reduced.value && active.value === 'idle',
+            ready: () => ambient() && !reduced.value && active.value === 'idle',
             play: spontaneous,
         });
         if (waitingPlummos.size === 1) scheduleAmbient();
         document.addEventListener('visibilitychange', visibility);
     });
     watch([motion, key], play);
+    watch(ambient, (allowed) => {
+        if (!allowed && active.value === previousGesture) reset();
+    });
     onUnmounted(() => {
         clearTimeout(timer);
         media?.removeEventListener('change', preference);

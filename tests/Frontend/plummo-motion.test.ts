@@ -61,3 +61,10 @@ test('mounted reconnect consumes the first fresh snapshot and ignores the stale 
         'answer',
     );
 });
+test('a miss plays once on a live reveal and stays still on reconnect', () => {
+    const events = new motion.PlummoEvents();
+    events.observe(game(), 1);
+    expect(events.observe(game('reveal'), 1)?.motion).toBe('miss');
+    expect(events.observe(game('reveal'), 1)).toBeNull();
+    expect(new motion.PlummoEvents().observe(game('reveal'), 1)).toBeNull();
+});

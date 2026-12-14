@@ -276,6 +276,9 @@ class MiniGames implements AcceptsChoice
             ...($state['phase'] === 'reveal' && ! $screen && $me?->connected() ? [
                 'matches' => app(ConnectionGame::class)->matches($me->id, $round['drafts'], $payload['variant'] === 'duo' ? $payload['teams'] : []),
             ] : []),
+            ...($state['phase'] === 'reveal' && $screen ? [
+                'links' => app(ConnectionGame::class)->links($round['drafts'], $payload['variant'] === 'duo' ? $payload['teams'] : []),
+            ] : []),
             'responses' => $phase === 'reveal' && ($screen || $me?->connected()) ? $round['drafts'] : [],
         ] : [];
 

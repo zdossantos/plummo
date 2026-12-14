@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import type { Personality } from '@/types/memories';
 import { podiumDelay } from '@/lib/studio';
 import PlummoAvatar from '@/components/PlummoAvatar.vue';
 import { useTranslations } from '@/composables/useTranslations';
 import type { Player } from '@/types/rooms';
-defineProps<{ winners: (Player & { rank?: number })[]; motionKey?: string }>();
+defineProps<{
+    personalities?: Record<number, Personality>;
+    winners: (Player & { rank?: number })[];
+    motionKey?: string;
+}>();
 const { t } = useTranslations('rooms');
 </script>
 <template>
@@ -25,6 +30,8 @@ const { t } = useTranslations('rooms');
                 :color="player.color"
                 :accessories="player.accessories"
                 :label="player.name"
+                :personality="personalities?.[player.id]"
+                mood="win"
                 :motion="motionKey ? 'podium' : undefined"
                 :motion-key="motionKey"
             />

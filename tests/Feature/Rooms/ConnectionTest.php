@@ -3,6 +3,7 @@
 use App\Models\Game;
 use App\Services\BonusCatalog;
 use App\Services\ConnectionGame;
+use App\Services\MiniGames;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 uses(DatabaseTransactions::class);
@@ -27,6 +28,8 @@ it('keeps duo answers private until reveal and scores once despite reloads', fun
     $base = '/rooms/'.$room->code;
     $cookie = 'plummo_player_'.$room->code;
     $start = $this->withCookie($cookie, $players[0][1])->startReadyGame($room, connectionSettings())->assertCreated()->assertJsonPath('game.phase', 'writing')->assertJsonPath('game.round.variant', 'duo');
+    $screen = fn () => app(MiniGames::class)->view($room, Game::findOrFail($start->json('game.id')), null, true)['round'];
+    expect($screen())->not->toHaveKey('links');
     $question = $start->json('game.round.question');
     $data = ['game_id' => $start->json('game.id'), 'round' => 1, 'submit' => true, 'text' => 'Bicyclette'];
     $this->postJson($base.'/mini-write', [...$data, 'submit' => false])->assertUnprocessable();
@@ -35,6 +38,7 @@ it('keeps duo answers private until reveal and scores once despite reloads', fun
     $this->withCookie($cookie, $players[1][1])->getJson($base.'/state')->assertDontSee('Bicyclette')->assertJsonMissingPath('game.round.matches');
     $this->postJson($base.'/mini-write', [...$data, 'text' => 'vélo'])->assertOk()->assertJsonPath('game.phase', 'reveal')->assertSee('Bicyclette')->assertJsonPath('game.me.points', 65)->assertJsonPath('game.round.matches', [$players[0][0]]);
     $this->getJson($base.'/state')->assertDontSee('Bicyclette')->assertJsonMissingPath('game.round.matches');
+    expect($screen()['links'][0])->toEqualCanonicalizing([$players[0][0], $players[1][0]]);
     expect($room->players()->sum('score'))->toEqual(130);
     $this->travel(9)->seconds();
     $next = $this->getJson($base.'/state')->assertJsonPath('game.phase', 'writing')->assertJsonPath('game.round.number', 2)->assertDontSee('Bicyclette')->assertJsonMissingPath('game.round.matches');

@@ -11,6 +11,9 @@ const props = defineProps<{
 }>();
 const { t } = useTranslations('memories');
 const award = computed(() => shownAward(props.room.memories, props.serverNow));
+const stars = computed(() =>
+    props.room.players.filter((p) => award.value?.ids.includes(p.id)),
+);
 const line = computed(() => awardLine(award.value, props.room.players, t));
 </script>
 <template>
@@ -21,10 +24,14 @@ const line = computed(() => awardLine(award.value, props.room.players, t));
         data-testid="memory-stage"
     >
         <PlummoAvatar
-            color="violet"
-            :accessories="[]"
+            v-for="player in stars.slice(0, 2)"
+            :key="player.id"
+            :color="player.color"
+            :accessories="player.accessories"
+            :personality="room.memories?.personalities?.[player.id]"
+            mood="win"
             class="host"
-            :label="t('title')"
+            :label="player.name"
         />
         <div>
             <strong>{{ t(award.kind) }}</strong>
@@ -60,6 +67,9 @@ const line = computed(() => awardLine(award.value, props.room.players, t));
 .host {
     width: clamp(3rem, 6vw, 6rem);
     flex: none;
+}
+.host + .host {
+    margin-left: -2rem;
 }
 .memory-stage strong {
     color: #ffdc7f;

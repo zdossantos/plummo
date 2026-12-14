@@ -351,6 +351,7 @@ export type MiniGameState = Omit<
         variant?: ConnectionVariant;
         teams?: number[][];
         matches?: number[];
+        links?: number[][];
         responses?: Record<number, string>;
         text: string | null;
         scene: MiniScene | null;

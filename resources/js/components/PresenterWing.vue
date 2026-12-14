@@ -12,6 +12,7 @@ const props = defineProps<{
     quiet: boolean;
     connected: boolean;
 }>();
+const emit = defineEmits<{ act: [cue: Act] }>();
 const wing = ref<HTMLElement>();
 const current = ref<Act>();
 let take = 0;
@@ -32,6 +33,7 @@ function show(cue: Act | null) {
         ['paused', 'resuming'].includes(props.game?.phase ?? '')
     )
         return;
+    emit('act', cue);
     clear();
     const player =
         cue.player !== undefined
