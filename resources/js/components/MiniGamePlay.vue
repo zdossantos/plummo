@@ -112,7 +112,12 @@ const showChoices = computed(
         :class="{ 'mini-phone': phone }"
         data-testid="mini-play"
     >
-        <h1 v-if="!phone" class="mini-question">{{ title }}</h1>
+        <h1
+            v-if="!phone || (connection && game.phase !== 'waiting')"
+            class="mini-question"
+        >
+            {{ title }}
+        </h1>
         <ConnectionBoard
             v-if="connection && game.phase !== 'waiting'"
             :game="game"

@@ -131,7 +131,7 @@ class GameEngine
         $mode->answer($room, $player, $gameId, $roundNumber, $choice);
     }
 
-    public function control(Room $room, string $action): void
+    public function control(Room $room, string $action, ?int $gameId = null): void
     {
         if ($action === 'lobby') {
             abort_if($this->active($room) !== null, 409);
@@ -151,7 +151,7 @@ class GameEngine
             $state['phase'] = 'resuming';
             $state['deadline'] = $this->time() + 5;
         } else {
-            abort_unless($state['phase'] === 'paused', 409);
+            abort_unless($action === 'cancel' ? $game->id === $gameId : $state['phase'] === 'paused', 409);
             if ($game->type === 'drawing') {
                 app(DrawingGame::class)->cancelRound($room, $game);
                 $state = $game->state;

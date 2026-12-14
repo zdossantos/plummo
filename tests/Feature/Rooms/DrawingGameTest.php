@@ -98,7 +98,7 @@ it('shares occupied-rank points on ties and cancels the interrupted drawing on p
     expect(Game::where('room_id', $room->id)->sole()->state['scores'])->each->toBe(0);
 });
 
-it('preserves completed drawing scores when stopping during reveal or a later drawing', function (bool $nextDrawing) {
+it('preserves completed drawing scores when stopping during reveal or a later drawing', function (bool $nextDrawing, bool $direct) {
     $room = openRoom();
     [$artist, $one] = enterRoom($room);
     [$guesser, $two] = enterRoom($room, 'Alex');
@@ -115,12 +115,17 @@ it('preserves completed drawing scores when stopping during reveal or a later dr
         $word = chooseDrawing($room, $two);
         $this->withCookie('plummo_player_'.$room->code, $one)->postJson('/rooms/'.$room->code.'/drawing/guess', drawingAction($room, ['guess' => $word]))->assertOk();
     }
-    $this->withCookie('plummo_player_'.$room->code, $one)->postJson('/rooms/'.$room->code.'/game/pause')->assertOk();
-    $this->postJson('/rooms/'.$room->code.'/game/stop')->assertOk();
+    $this->withCookie('plummo_player_'.$room->code, $one);
+    if ($direct) {
+        $this->postJson('/rooms/'.$room->code.'/game/cancel', drawingAction($room))->assertOk();
+    } else {
+        $this->postJson('/rooms/'.$room->code.'/game/pause')->assertOk();
+        $this->postJson('/rooms/'.$room->code.'/game/stop')->assertOk();
+    }
     expect(RoomPlayer::findOrFail($artist)->score)->toBe(33)->and(RoomPlayer::findOrFail($guesser)->score)->toBe(100);
     $scores = Game::where('room_id', $room->id)->sole()->state['scores'];
     expect($scores[$artist])->toBe(33)->and($scores[$guesser])->toBe(100);
-})->with([false, true]);
+})->with([false, true])->with([false, true]);
 
 it('finishes each player rotation and then returns cumulative results at the point target', function () {
     $room = openRoom();

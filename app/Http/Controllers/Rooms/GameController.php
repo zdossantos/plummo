@@ -147,12 +147,13 @@ class GameController extends RoomActionController
 
     public function control(Request $request, string $code, string $action): JsonResponse
     {
-        abort_unless(in_array($action, ['pause', 'resume', 'stop', 'lobby'], true), 404);
+        abort_unless(in_array($action, ['pause', 'resume', 'stop', 'cancel', 'lobby'], true), 404);
 
-        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($action): void {
+        return $this->asPlayer($request, $code, function (Room $room, RoomPlayer $player) use ($action, $request): void {
             $this->rooms->requireChief($room, $player);
             abort_if($room->party !== null && $action === 'lobby', 409);
-            $this->games->control($room, $action);
+            $gameId = $action === 'cancel' ? $request->validate(['game_id' => ['required', 'integer']])['game_id'] : null;
+            $this->games->control($room, $action, $gameId === null ? null : (int) $gameId);
         });
     }
 }

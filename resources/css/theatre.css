@@ -1189,6 +1189,7 @@
         .connection-seat {
         background: transparent;
         border-color: transparent;
+        box-shadow: none;
         padding: 0 4cqw 0 1.5cqw;
         color: #301938;
     }
@@ -1234,7 +1235,10 @@
         width: 90%;
         margin: auto;
     }
-    .paper:has(.connection-grid) .connection-answer {
-        font-size: min(2.2cqw, 5.5cqh);
+    .paper:has(.paper-stage[data-set='connection'])
+        .small-group
+        .connection-seat
+        svg {
+        width: min(7cqw, 26cqh);
     }
 }

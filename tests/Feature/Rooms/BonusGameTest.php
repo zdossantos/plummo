@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Services\GameBonuses;
+use App\Services\GameSetup;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Storage;
 
@@ -421,3 +422,14 @@ it('projects drawing lightning onto the TV canvas only when an opponent is hit',
     $this->travel(5)->seconds();
     expect($bonuses->view($game->fresh(), null, true)['effects'])->toBe([]);
 })->with([[true, false], [false, false], [true, true], [false, true]]);
+
+it('defaults to bonuses only for compatible setups', function () {
+    $settings = ['packs' => [], 'rounds' => 5, 'duration' => 30];
+    foreach (['quiz', 'drawing', 'blind_test', 'mini_games'] as $type) {
+        $setup = $settings + compact('type') + ['trials' => ['memory']];
+        expect(GameSetup::normalize($setup)['bonuses'])->toBeTrue()
+            ->and(GameSetup::normalize($setup + ['bonuses' => false])['bonuses'])->toBeFalse();
+    }
+    expect(GameSetup::normalize($settings + ['type' => 'connection'])['bonuses'])->toBeFalse()
+        ->and(GameSetup::normalize($settings + ['type' => 'mini_games', 'trials' => ['author']])['bonuses'])->toBeFalse();
+});
