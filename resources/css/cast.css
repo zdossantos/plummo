@@ -298,3 +298,11 @@
         rotate: -9deg;
     }
 }
+
+/* Hold the avatar in its seat while the lobby message above it is visible. */
+.display-screen[data-lobby] .player-character:has(.chat-bubble) .cast-star {
+    animation: none;
+    transition: none;
+    rotate: none;
+    scale: none;
+}
