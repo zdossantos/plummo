@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
-import { castPhrase, nextTake } from '../../resources/js/lib/cast-audio';
+import {
+    castPhrase,
+    nextTake,
+    castCue,
+} from '../../resources/js/lib/cast-audio';
 
 test('three takes before a repeat, even across cycles', () => {
     const next = nextTake();
@@ -23,6 +27,11 @@ test('each personality has distinct short nonverbal reactions', () => {
             'cry',
             'welcome',
             'laugh',
+            'duel',
+            'finale',
+            'shock',
+            'tease',
+            'pass',
         ]) {
             for (let i = 0; i < 3; i++) {
                 const phrase = castPhrase(kind, trait, i);
@@ -37,6 +46,21 @@ test('each personality has distinct short nonverbal reactions', () => {
                 phrases.add(JSON.stringify(phrase));
             }
         }
-        expect(phrases.size).toBe(30);
+        expect(phrases.size).toBe(45);
     }
+});
+
+test('the public scene selects the approved reaction without revealing private roles', () => {
+    expect(castCue('duel')).toBe('duel');
+    expect(castCue('finale')).toBe('finale');
+    expect(castCue('start', 'quiz')).toBe('confused');
+    expect(castCue('start', 'drawing')).toBe('laugh');
+    expect(castCue('start', 'tribunal')).toBe('shock');
+    expect(castCue('start', 'impostor')).toBe('tease');
+    expect(castCue('start', 'bluff')).toBe('cry');
+    expect(castCue('start', 'blind_test')).toBeUndefined();
+    expect(castCue('confused', 'blind_test')).toBeUndefined();
+    expect(castCue('attack')).toBeUndefined();
+    expect(castCue('block')).toBeUndefined();
+    expect(castCue('love')).toBe('love');
 });

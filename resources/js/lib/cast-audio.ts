@@ -1,3 +1,4 @@
+import type { GameType } from '@/types/rooms';
 import type { Personality } from '@/types/memories';
 
 // Each note glides between two semitone offsets over a duration in ms.
@@ -238,6 +239,21 @@ const groups: Record<string, string> = {
     streak: 'cheer',
     ready: 'welcome',
 };
+
+const opening: Partial<Record<GameType, string>> = {
+    quiz: 'confused',
+    drawing: 'laugh',
+    tribunal: 'shock',
+    impostor: 'tease',
+    bluff: 'cry',
+};
+
+export function castCue(kind: string, game?: GameType) {
+    // Bonus impacts already have their own effects. Keep blind tests clear.
+    if (game === 'blind_test' || kind === 'attack' || kind === 'block') return;
+    if (kind === 'start') return game && opening[game];
+    return kind;
+}
 
 export function nextTake() {
     const positions = new Map<string, number>();

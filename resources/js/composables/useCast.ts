@@ -4,6 +4,7 @@ import {
     usePreferredReducedMotion,
     useIntervalFn,
 } from '@vueuse/core';
+import { castCue } from '@/lib/cast-audio';
 import { CastDirector, leaderOf, type Scene } from '@/lib/cast';
 import type { GameState, RoomState, Player } from '@/types/rooms';
 import type { Act } from '@/lib/presenterAct';
@@ -74,7 +75,7 @@ export function useCast(
     );
     let paper = false;
     let timer: ReturnType<typeof setTimeout>;
-    function play(s: Scene | null, audio = false) {
+    function play(s: Scene | null, audio?: string) {
         clearTimeout(timer);
         paper = s?.kind === 'finale' && Math.random() < 0.15;
         scene.value = s;
@@ -85,7 +86,7 @@ export function useCast(
                 pop(
                     ((i + 0.5) / online.value.length - 0.5) * 1.3,
                     props.room.memories?.personalities?.[s.actor],
-                    s.kind,
+                    audio,
                 );
         }
         timer = setTimeout(
@@ -103,17 +104,7 @@ export function useCast(
                 game?.phase !== previous[1]?.phase ||
                 room.party?.duel?.stage !== previous[0]?.party?.duel?.stage
             )
-                play(
-                    cue,
-                    !!cue &&
-                        ![
-                            'attack',
-                            'block',
-                            'start',
-                            'finale',
-                            'duel',
-                        ].includes(cue.kind),
-                );
+                play(cue, cue ? castCue(cue.kind, game?.type) : undefined);
         },
         { immediate: true, flush: 'post' },
     );
