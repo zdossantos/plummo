@@ -83,3 +83,55 @@ it('plays a direct duel from the lobby with two confirmations and restores the l
     $send($rival, 'ready', $id)->assertConflict();
     $send($host, 'cancel', ['id' => $next->json('room.party.id')])->assertOk()->assertJsonPath('room.party', null);
 });
+
+it('plays a two-player series without repeats, stale answers or room points', function (bool $sweep) {
+    $room = openRoom();
+    [$a, $host] = enterRoom($room);
+    [$b, $rival] = enterRoom($room, 'Ana');
+    $room->update(['screen_seen_at' => now()]);
+    $this->withCredentials();
+    $send = fn ($token, $action, $extra = []) => $this->withCookie('plummo_player_'.$room->code, $token)
+        ->postJson('/rooms/'.$room->code.'/party', compact('action') + $extra);
+    $id = $send($host, 'challenge', ['option' => 'series', 'owner' => $b])->assertOk()->json('room.party.id');
+    $send($rival, 'ready', compact('id'))->assertOk();
+    $send($host, 'start', compact('id'))->assertOk();
+    $tick = function () use ($room) {
+        $room->update(['party' => [...$room->refresh()->party, 'deadline' => 0]]);
+
+        return app(RoomService::class)->state($room)['room']['party'];
+    };
+    $kinds = [];
+    for ($round = 1; $round <= ($sweep ? 2 : 3); $round++) {
+        $play = $tick()['duel'];
+        expect($play['round'])->toBe($round)->and($play['kind'])->not->toBeIn($kinds)
+            ->and($play)->not->toHaveKey('solution');
+        $kinds[] = $play['kind'];
+        $state = $room->refresh()->party;
+        $state['duel']['go'] = 0;
+        $room->update(['party' => $state]);
+        $pick = $state['duel']['solution'];
+        $data = compact('id', 'round', 'pick') + ['stage' => 'play'];
+        if ($round > 1) {
+            $send($host, 'duel', ['round' => $round - 1] + $data)->assertConflict();
+        }
+        $send(! $sweep && $round === 2 ? $rival : $host, 'duel', $data)->assertOk();
+        $result = $tick();
+        expect($result['duel']['stage'])->toBe('result')
+            ->and($result['duelStars'][$a])->toBe($sweep ? $round : ($round === 3 ? 2 : 1));
+        if ($round === ($sweep ? 2 : 3)) {
+            expect($result['duel']['champion'])->toBe($a);
+        }
+        $next = $tick();
+    }
+    expect($next)->toBeNull()->and($room->players()->sum('score'))->toEqual(0);
+})->with([true, false]);
+
+it('settles a slow series on stars after the last unanswered challenge', function (int $stars, ?int $champion) {
+    $duel = new PartyDuel;
+    $p = ['rivals' => [1, 2], 'duelKinds' => ['math', 'odd'], 'duelStars' => [2 => $stars]];
+    $duel->beginSeriesRound($p, 0);
+    $duel->advance($p, [1, 2], 7);
+    $duel->advance($p, [1, 2], 17);
+    expect($p['duel']['finished'])->toBeTrue()
+        ->and($p['duel']['champion'])->toBe($champion);
+})->with([[0, null], [1, 2]]);

@@ -18,6 +18,23 @@ test('unlikely pairs share a word only after both confirm [compact]', async ({
         .poll(async () => (await party.state()).room.gameSetup?.variant)
         .toBe('duo');
     await party.start('connection');
+    const lights = tv.locator(
+        '.paper-stage[data-live]:not([data-scene="forest"]) .lobby-light',
+    );
+    await expect(lights).toHaveCount(2);
+    await tv.emulateMedia({ reducedMotion: 'no-preference' });
+    const angle = () =>
+        lights.first().evaluate((el) => getComputedStyle(el).transform);
+    const initial = await angle();
+    await expect.poll(angle).not.toBe(initial);
+    await tv.emulateMedia({ reducedMotion: 'reduce' });
+    await expect
+        .poll(() =>
+            lights.evaluateAll(
+                (nodes) => nodes.flatMap((el) => el.getAnimations()).length,
+            ),
+        )
+        .toBe(0);
     await expect(chief.locator('.connection-rule')).toContainText('Alex');
     await expect(guest.locator('.connection-rule')).toContainText('Camille');
     await expect(chief.locator('.mini-question')).toHaveText(

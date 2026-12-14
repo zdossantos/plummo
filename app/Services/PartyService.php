@@ -27,6 +27,7 @@ class PartyService
             abort_unless($p && $p['phase'] === 'break' && ($data['id'] ?? null) === $p['id']
                 && ($data['game_id'] ?? null) === ($p['mode'] === 'duel' ? null : end($p['game_ids'])) && isset($p['duel']), 409);
             $now = $this->engine->time();
+            abort_if(isset($p['duel']['round']) && (int) ($data['round'] ?? 0) !== $p['duel']['round'], 409);
             abort_unless($p['deadline'] > $now && ! array_diff($p['duel']['pair'], array_keys($this->scores($room))), 409);
             (new PartyDuel)->submit($p, $id, $data['stage'], (int) $data['pick'], $now);
             $room->update(['party' => $p]);
@@ -44,7 +45,8 @@ class PartyService
         if ($action === 'challenge') {
             abort_if($p !== null || $this->engine->active($room) !== null, 409);
             $choice = $data['option'] ?? null;
-            abort_unless(in_array($choice, [...PartyDuel::KINDS, 'random'], true), 422);
+            abort_unless(in_array($choice, [...PartyDuel::KINDS, 'random', 'series'], true), 422);
+            abort_if($choice === 'series' && count($this->scores($room)) !== 2, 409);
             $rival = (int) ($data['owner'] ?? 0);
             abort_unless($rival !== $id && isset($this->scores($room)[$rival]), 409);
             $this->engine->control($room, 'lobby');
@@ -151,10 +153,14 @@ class PartyService
                 $p['ready'] = [$id];
             } else {
                 abort_unless($action === 'start' && $id === $host && $p['ready'] === [$rival], 409);
-                $kind = $p['choice'] === 'random' ? PartyDuel::KINDS[array_rand(PartyDuel::KINDS)] : $p['choice'];
-                (new PartyDuel)->begin($p, $connected, $kind, $p['rivals']);
                 $p['phase'] = 'break';
-                $p['deadline'] = $this->engine->time() + PartyDuel::INTRO;
+                if ($p['choice'] === 'series') {
+                    (new PartyDuel)->beginSeriesRound($p, $this->engine->time());
+                } else {
+                    $kind = $p['choice'] === 'random' ? PartyDuel::KINDS[array_rand(PartyDuel::KINDS)] : $p['choice'];
+                    (new PartyDuel)->begin($p, $connected, $kind, $p['rivals']);
+                    $p['deadline'] = $this->engine->time() + PartyDuel::INTRO;
+                }
             }
             $room->update(['party' => $p]);
 

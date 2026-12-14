@@ -138,6 +138,7 @@ const title = computed(() => {
             <PartyDuel
                 v-if="party.phase === 'break' && party.duel"
                 :duel="party.duel"
+                :stars="party.duelStars"
                 :players="players"
                 :me="me"
                 :busy="busy"
@@ -159,7 +160,15 @@ const title = computed(() => {
                         }}
                         {{ extras('duel.vs') }} {{ rival?.name }}</strong
                     >
-                    <p>{{ extras('duel.intro') }}</p>
+                    <p>
+                        {{
+                            extras(
+                                party.choice === 'series'
+                                    ? 'duel.seriesIntro'
+                                    : 'duel.intro',
+                            )
+                        }}
+                    </p>
                     <p role="status">
                         {{
                             accepted

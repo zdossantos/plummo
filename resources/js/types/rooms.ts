@@ -125,6 +125,9 @@ export type Player = {
     status: 'connected' | 'disconnected' | 'waiting' | 'left';
 };
 export type DuelState = {
+    champion?: number | null;
+    round?: number;
+    finished?: boolean;
     stage: 'predict' | 'play' | 'result';
     kind: 'focus' | 'reflex' | 'math' | 'memory' | 'bluff' | 'odd';
     pair: number[];

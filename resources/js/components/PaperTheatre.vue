@@ -351,9 +351,7 @@ watch(
         :data-cue="action"
     >
         <canvas ref="canvas" @webglcontextlost.prevent="fail" />
-        <template v-if="lobby">
-            <i class="lobby-light" />
-            <i class="lobby-light" />
-        </template>
+        <i class="lobby-light" />
+        <i class="lobby-light" />
     </div>
 </template>

@@ -35,6 +35,7 @@ const opponent = ref<number>();
 const kind = ref('random');
 const duel = ref(false);
 function challenge() {
+    kind.value = count.value === 2 ? 'series' : 'random';
     duel.value = true;
     opponent.value = opponents.value[0]?.id;
     open.value = true;
@@ -105,7 +106,8 @@ async function prepare() {
             data-testid="duel-open"
             :disabled="busy || !opponents.length"
             @click="challenge"
-            ><Swords />{{ extras('duel.direct') }}<ChevronRight
+            ><Swords />{{ extras(count === 2 ? 'duel.series' : 'duel.direct')
+            }}<ChevronRight
         /></Button>
     </div>
     <Drawer v-model:open="open" :swipe-direction="desktop ? 'right' : 'down'">
@@ -123,10 +125,22 @@ async function prepare() {
                 ></DrawerClose>
             </div>
             <DrawerDescription class="sr-only">{{
-                duel ? extras('duel.intro') : t('description')
+                duel
+                    ? extras(
+                          kind === 'series' ? 'duel.seriesIntro' : 'duel.intro',
+                      )
+                    : t('description')
             }}</DrawerDescription>
             <div v-if="duel" class="party-options">
-                <p>{{ extras('duel.intro') }}</p>
+                <p>
+                    {{
+                        extras(
+                            kind === 'series'
+                                ? 'duel.seriesIntro'
+                                : 'duel.intro',
+                        )
+                    }}
+                </p>
                 <label class="picker"
                     >{{ extras('duel.opponent') }}
                     <select v-model="opponent" data-testid="duel-opponent">
@@ -144,6 +158,7 @@ async function prepare() {
                     <select v-model="kind" data-testid="duel-kind">
                         <option
                             v-for="item in [
+                                ...(count === 2 ? ['series'] : []),
                                 'random',
                                 'math',
                                 'reflex',
@@ -159,7 +174,7 @@ async function prepare() {
                         </option>
                     </select>
                 </label>
-                <p v-if="kind !== 'random'">
+                <p v-if="kind !== 'random' && kind !== 'series'">
                     {{ extras('duel.rules.' + kind) }}
                 </p>
             </div>
@@ -247,7 +262,11 @@ async function prepare() {
             <Button
                 v-if="duel"
                 data-testid="duel-invite"
-                :disabled="busy || !opponents.some((p) => p.id === opponent)"
+                :disabled="
+                    busy ||
+                    (kind === 'series' && count !== 2) ||
+                    !opponents.some((p) => p.id === opponent)
+                "
                 @click="prepare"
                 >{{ extras('duel.invite') }}</Button
             >

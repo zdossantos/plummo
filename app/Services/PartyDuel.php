@@ -77,6 +77,19 @@ final class PartyDuel
     }
 
     /** @param array<string,mixed> $p */
+    public function beginSeriesRound(array &$p, float $now): void
+    {
+        $played = $p['duelKinds'] ?? [];
+        // Both rivals must get a turn. Reflex and focus share the same buzzer.
+        $buzzers = ['reflex', 'focus'];
+        $pool = array_diff(self::KINDS, ['bluff'], $played, array_intersect($played, $buzzers) ? $buzzers : []);
+        $kind = $p['duelKinds'][] = $pool[array_rand($pool)];
+        $this->begin($p, $p['rivals'], $kind, $p['rivals']);
+        $p['duel']['round'] = count($p['duelKinds']);
+        $p['deadline'] = $now + ($kind === 'memory' ? 6 : 4);
+    }
+
+    /** @param array<string,mixed> $p */
     public function submit(array &$p, int $id, string $stage, int $choice, float $now): void
     {
         $d = &$p['duel'];
@@ -103,7 +116,13 @@ final class PartyDuel
     public function advance(array &$p, array $connected, float $now): bool
     {
         $d = &$p['duel'];
-        if ($d['stage'] === 'result' || array_diff($d['pair'], $connected)) {
+        $missing = array_diff($d['pair'], $connected);
+        if (! $missing && $d['stage'] === 'result' && ($d['finished'] ?? true) === false) {
+            $this->beginSeriesRound($p, $now);
+
+            return true;
+        }
+        if ($missing || $d['stage'] === 'result') {
             unset($p['duel']);
 
             return false;
@@ -119,6 +138,16 @@ final class PartyDuel
             foreach ($d['winners'] as $winner) {
                 $recipient = $d['twist'] === 'gift' ? current(array_diff($d['pair'], [$winner])) : $winner;
                 $p['duelStars'][$recipient] = ($p['duelStars'][$recipient] ?? 0) + 1;
+            }
+            if (isset($d['round'])) {
+                [$a, $b] = $d['pair'];
+                $left = $p['duelStars'][$a] ?? 0;
+                $right = $p['duelStars'][$b] ?? 0;
+                $d['finished'] = $d['round'] >= 3 || max($left, $right) >= 2;
+                if ($d['finished']) {
+                    $d['champion'] = $left === $right ? null : ($left > $right ? $a : $b);
+                    $p['deadline'] = $now + 6;
+                }
             }
             foreach (array_intersect_key($d['picks'], array_flip($connected)) as $voter => $pick) {
                 $hit = in_array($pick, $d['winners'], true);

@@ -58,8 +58,8 @@
     height: 100%;
     display: block;
 }
-/* Sweep the lobby lights on the compositor while the 3D set rests. */
-.paper-stage[data-scene='forest'] {
+/* Keep the sweep independent of the 3D redraw rate, including quiet sets. */
+.paper-stage {
     overflow: hidden;
 }
 .lobby-light {
@@ -74,17 +74,26 @@
     clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
     background: linear-gradient(#fff7d830, #fff5ce45 60%, transparent);
 }
+.paper-stage:not([data-scene='forest']) .lobby-light {
+    opacity: 0.55;
+    background: linear-gradient(#fff7d830, #fff5ce32 40%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 44% 56%, transparent);
+}
 .lobby-light:last-child {
     left: 83%;
     scale: -1 1;
     animation-delay: -3s;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .paper-stage[data-live] .lobby-light {
+    .paper-stage .lobby-light {
+        animation-play-state: paused;
         animation-name: lobby-sweep;
         animation-duration: 4.5s;
         animation-iteration-count: infinite;
         animation-direction: alternate;
+    }
+    .paper-stage[data-live] .lobby-light {
+        animation-play-state: running;
     }
 }
 @keyframes lobby-sweep {
