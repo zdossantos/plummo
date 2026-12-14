@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.2](https://github.com/zdossantos/plummo/compare/plummo-v0.17.1...plummo-v0.17.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **screen:** keep lobby avatars below active chat bubbles ([#141](https://github.com/zdossantos/plummo/issues/141)) ([496ea2a](https://github.com/zdossantos/plummo/commit/496ea2a1997777106e06bfd1125b829527518830))
+* **ui:** harmoniser les jeux 2D et 3D et clarifier le grand écran ([#139](https://github.com/zdossantos/plummo/issues/139)) ([ad84c19](https://github.com/zdossantos/plummo/commit/ad84c19c67b6b9a47542057bff50c142b0200d47))
+
 ## [0.17.1](https://github.com/zdossantos/plummo/compare/plummo-v0.17.0...plummo-v0.17.1) (2026-12-14)
 
 
