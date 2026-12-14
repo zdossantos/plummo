@@ -154,6 +154,11 @@ const showHud = computed(
         lobby.value ||
         (!!game.value && !editing.value && view.value === 'play'),
 );
+function cancelGame(id: number, close: () => void) {
+    if (!window.confirm(t('confirm_cancel_game'))) return;
+    close();
+    void request('game/cancel', 'POST', { game_id: id });
+}
 const changed = ref(false);
 watch(
     [() => room.value?.setupRevision, () => me.value?.ready],
@@ -362,6 +367,19 @@ watch(chief, (value) => {
                                     request('game/pause');
                                 "
                                 ><Pause />{{ t('pause_game') }}</Button
+                            >
+                            <Button
+                                v-if="
+                                    chief &&
+                                    game &&
+                                    game.phase !== 'results' &&
+                                    !interlude
+                                "
+                                variant="outline"
+                                :disabled="busy"
+                                data-cancel-game
+                                @click="cancelGame(game.id, close)"
+                                ><X />{{ t('cancel_game') }}</Button
                             >
                         </GameControls>
                     </div>

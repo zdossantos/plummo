@@ -77,3 +77,17 @@ it('only identifies matching teammates in duo and ignores passes', function () {
         ->and($game->matches(1, $texts, []))->toBe([2, 3])
         ->and($game->matches(4, $texts, []))->toBe([]);
 });
+
+it('lets only the chief cancel the identified game and restart from the lobby', function () {
+    $room = openRoom();
+    [, $chief] = enterRoom($room);
+    [, $guest] = enterRoom($room, 'Max');
+    $cookie = 'plummo_player_'.$room->code;
+    $url = '/rooms/'.$room->code.'/game/cancel';
+    $id = $this->withCookie($cookie, $chief)->startReadyGame($room, connectionSettings())->assertCreated()->json('game.id');
+    $this->withCookie($cookie, $guest)->postJson($url, ['game_id' => $id])->assertForbidden();
+    $this->withCookie($cookie, $chief)->postJson($url, ['game_id' => $id + 1])->assertConflict();
+    $this->postJson($url, ['game_id' => $id])->assertOk()->assertJsonPath('game', null);
+    $this->startReadyGame($room, [...connectionSettings(), 'duration' => 40])->assertCreated()->assertJsonPath('game.settings.duration', 40);
+    $this->postJson($url, ['game_id' => $id])->assertConflict();
+});

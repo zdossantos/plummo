@@ -294,7 +294,8 @@ class DrawingGame implements GameMode
     public function cancelRound(Room $room, Game $game): void
     {
         $state = $game->state;
-        if (in_array($state['previous_phase'], ['reveal', 'waiting'], true)) {
+        $phase = in_array($state['phase'], ['paused', 'resuming'], true) ? $state['previous_phase'] : $state['phase'];
+        if (in_array($phase, ['reveal', 'waiting'], true)) {
             return;
         }
         foreach ($state['round']['awards'] as $id => $points) {

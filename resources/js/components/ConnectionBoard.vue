@@ -87,7 +87,15 @@ const result = computed(() => {
             >+{{ game.me.points ?? 0 }} {{ t('score') }}</b
         >
     </div>
-    <div v-if="!phone" class="connection-grid" data-testid="connection-grid">
+    <div
+        v-if="!phone"
+        class="connection-grid"
+        :class="{
+            'small-group': seats.length <= 4,
+            'one-row': seats.length <= 2,
+        }"
+        data-testid="connection-grid"
+    >
         <div
             v-for="(seat, index) in seats"
             :key="seat.player.id"
@@ -104,7 +112,7 @@ const result = computed(() => {
                 <small v-if="seat.team">{{
                     t('connection_team', { number: seat.team })
                 }}</small>
-                <strong>{{ seat.number }} · {{ seat.player.name }}</strong>
+                <strong>{{ seat.player.name }}</strong>
             </div>
             <template v-if="game.phase === 'reveal'">
                 <span class="connection-answer">{{
@@ -120,6 +128,12 @@ const result = computed(() => {
 <style scoped>
 .connection-feedback {
     margin: auto;
+    width: min(96%, 26rem);
+    padding: clamp(12px, 3vh, 26px) 14px;
+    background: var(--card);
+    border: 2px solid var(--primary);
+    border-radius: 22px;
+    box-shadow: 0 5px 0 var(--edge);
     display: grid;
     gap: 8px;
     text-align: center;
@@ -161,8 +175,11 @@ const result = computed(() => {
 }
 .connection-seat {
     border: 2px solid color-mix(in srgb, currentColor 20%, transparent);
-    background: var(--card);
-    border-radius: 1em;
+    background:
+        radial-gradient(ellipse at left, #ffffff12, transparent 70%),
+        var(--card);
+    box-shadow: 0 4px 0 var(--edge);
+    border-radius: min(1em, 4cqh);
     padding: 0 1.2cqw;
     display: flex;
     align-items: center;
@@ -171,7 +188,8 @@ const result = computed(() => {
     line-height: 1.05;
 }
 .connection-seat svg {
-    width: min(6cqw, 18cqh);
+    width: min(7cqw, 17cqh);
+    flex: none;
 }
 .connection-caption {
     display: grid;
@@ -188,13 +206,64 @@ const result = computed(() => {
     background: color-mix(in srgb, var(--mint) 16%, var(--card));
 }
 .connection-answer {
-    flex: 1.35;
+    flex: 1.6;
+    min-width: 0;
+    text-align: center;
+    text-wrap: balance;
     overflow-wrap: anywhere;
     font-weight: 800;
-    font-size: min(1.7cqw, 5cqh);
+    font-size: min(1.85cqw, 4.6cqh);
 }
 .connection-score {
     color: var(--primary);
+}
+.connection-caption small {
+    font-size: 0.72em;
+    font-weight: 700;
+}
+.small-group {
+    gap: min(2vh, 1.5vw);
+    max-height: 40vw;
+    margin-block: auto;
+}
+.small-group .connection-seat {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: 1.5cqw;
+    row-gap: 1cqh;
+    padding-inline: 2cqw;
+    font-size: min(2.7cqw, 7cqh);
+}
+.small-group .connection-seat svg {
+    grid-row: 1 / 3;
+    width: min(10cqw, 29cqh);
+}
+.small-group
+    .connection-seat:not(:has(.connection-answer))
+    .connection-caption {
+    grid-row: 1 / 3;
+}
+.small-group .connection-answer {
+    grid-column: 2 / -1;
+    text-align: left;
+    font-size: min(2.5cqw, 6cqh);
+}
+.small-group .connection-score {
+    grid-column: 3;
+    grid-row: 1;
+}
+.one-row {
+    max-height: 21vw;
+}
+.one-row .connection-seat {
+    font-size: min(3.2cqw, 14cqh);
+}
+.one-row .connection-seat svg {
+    width: min(12cqw, 62cqh);
+}
+.one-row .connection-answer {
+    font-size: min(3cqw, 12cqh);
 }
 @media (prefers-reduced-motion: no-preference) {
     .connection-answer,

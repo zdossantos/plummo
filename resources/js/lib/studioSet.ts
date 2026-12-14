@@ -104,26 +104,10 @@ function workshop(parent: T.Object3D, grain: T.Texture) {
     const box = batch(new T.BoxGeometry(), 280);
     const drum = batch(new T.CylinderGeometry(0.5, 0.5, 1, 16), 132);
     const bulb = batch(new T.SphereGeometry(0.5, 8, 6), 128, glow);
-    const beamShape = new T.CylinderGeometry(0.015, 0.5, 1, 24, 1, true);
-    const colors = [];
-    for (let i = 0; i < beamShape.attributes.position.count; i++) {
-        const k = beamShape.attributes.position.getY(i) + 0.5;
-        colors.push(k, k, k);
-    }
-    beamShape.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    const mist = new T.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0.185,
-        vertexColors: true,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-    });
-    const beam = batch(beamShape, 12, mist);
     return {
         box,
         drum,
         bulb,
-        beam,
         batch,
         pivot,
         invalidate() {
@@ -160,7 +144,6 @@ function workshop(parent: T.Object3D, grain: T.Texture) {
             }
             card.dispose();
             glow.dispose();
-            mist.dispose();
         },
     };
 }
@@ -171,7 +154,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
     const front = new T.Group();
     camera.add(front);
     const shop = workshop(front, grain);
-    const { box, bulb, drum, beam, pivot } = shop;
+    const { box, bulb, drum, pivot } = shop;
     const enamel = shop.batch(new RoundedBoxGeometry(1, 1, 1, 1, 0.18), 96);
     const jewel = shop.batch(new T.SphereGeometry(0.5, 12, 8), 48);
     // Keep the live ink and player labels on their original accessible surfaces.
@@ -466,18 +449,6 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
                 );
                 box(x, 0.62 - h, -0.25, side * 0.052, 0.018, 0.046, brass);
             }
-            beam(
-                s * side * 0.8,
-                0.15,
-                -0.285,
-                0.49,
-                1.2,
-                0.27,
-                '#ffec99',
-                0,
-                0,
-                -0.37,
-            );
         }
         // A pitched floor: each plank has its own end grain and paint splashes.
         pivot.position.set(0, -0.185, -0.35);
@@ -1575,39 +1546,6 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             (isQuiz || music || set === 'drawing' || set === 'tribunal')
         )
             watchFace(clock, light);
-        if (set !== 'forest')
-            for (const s of [-1, 1]) {
-                const pan = s * (0.38 + 0.23 * Math.sin(t * 1.35 + s)),
-                    x = s * side * 0.84;
-                const length = 0.61;
-                beam(
-                    x - length * Math.sin(pan),
-                    0.52 - length * Math.cos(pan),
-                    -0.52,
-                    0.46,
-                    length * 2,
-                    0.4,
-                    light,
-                    0,
-                    0,
-                    -pan,
-                );
-                if (celebrating || reveal || urgent) {
-                    const angle = -s * 0.62;
-                    beam(
-                        s * 0.37,
-                        0.51,
-                        0.06,
-                        0.35,
-                        1.3,
-                        0.32,
-                        light,
-                        0,
-                        0,
-                        angle,
-                    );
-                }
-            }
         if (desks.length && set === 'duel')
             for (const v of [-0.424, -0.462])
                 box(0, v, -0.08, side * 2, 0.008, 0.01, brass);

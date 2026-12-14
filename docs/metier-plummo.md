@@ -43,7 +43,7 @@ S'il se déconnecte, le joueur connecté présent depuis le plus longtemps assur
 
 Si le chef temporaire se déconnecte à son tour, le relais est transmis au joueur connecté présent depuis le plus longtemps. Cette règle s'applique aux relais successifs : le chef initial conserve la priorité de récupération à son retour, sauf transfert volontaire.
 
-Le chef peut arrêter un mini-jeu uniquement après l'avoir mis en pause, depuis son écran de pause. Le groupe revient alors au salon. Les points des manches terminées sont conservés ; les points de la manche en cours sont annulés.
+Le chef peut annuler la partie depuis le menu de sa manette après confirmation, ou arrêter le mini-jeu depuis l’écran de pause. Le groupe revient alors au salon. Les points des manches terminées sont conservés ; les points de la manche en cours sont annulés.
 
 Depuis « Plus », le chef peut fermer les nouvelles entrées, désactiver le chat et retirer un joueur avec confirmation. Un retrait invalide l’accès avec le cookie de ce joueur. Le verrouillage des nouvelles entrées protège aussi contre un retour avec un nouveau navigateur. Les participants déjà admis peuvent revenir après une coupure. Le code donne accès à la vue spectateur et au classement. Les bulles sont réservées aux participants connectés et à la session qui héberge le grand écran.
 
@@ -307,7 +307,7 @@ Les propositions récentes du dessin apparaissent sur le grand écran. Une bonne
 
 ## Bonus farceurs optionnels
 
-La poche est optionnelle dès deux joueurs en quiz, blind test, dessin et mini-jeux rapides sans auteur. Les autres modes restent sans nouvelle distribution. Un appui suffit, la cible n’a aucune action supplémentaire à réaliser. Les cartes de temps ne sont plus distribuées. Voir le [catalogue des rivalités et ses limites](bonus-rivalites.md) pour les montants, cibles, protections, exceptions et compatibilités.
+La poche est activée par défaut et peut être désactivée par le chef dès deux joueurs en quiz, blind test, dessin et mini-jeux rapides sans auteur. Les autres modes restent sans nouvelle distribution. Un appui suffit, la cible n’a aucune action supplémentaire à réaliser. Les cartes de temps ne sont plus distribuées. Voir le [catalogue des rivalités et ses limites](bonus-rivalites.md) pour les montants, cibles, protections, exceptions et compatibilités.
 
 Le serveur fait le tirage selon le classement et le nombre de participants. Les objets sont distribués toutes les trois manches à partir de la première. Chaque lancer diffuse une scène sur le grand écran avec repli 2D et variante statique. Les [bruitages et crédits](../public/audio/sfx/scenes/README.md) sont servis localement. Les événements récents restent disponibles huit secondes.
 
@@ -364,6 +364,7 @@ Les arrivants participent à la manche suivante. Les départs retirent les actio
 ## Soirées et duels de la 0.15.0
 
 - La Connexion se joue à 2–8, en accès direct ou dans les ambiances Entre potes et Complicité. Les brouillons restent privés. Chaque personne valide son mot ou passe. À la révélation, le serveur compare les réponses normalisées et applique la règle annoncée (télépathie, originalité, unanimité ou équipes). Une équipe de trois complète les effectifs impairs. Le mode mixte alterne les règles. Voir [règles et compatibilités des bonus](015/connexion.md).
+- À deux, le duel du salon propose par défaut une série de trois épreuves distinctes au maximum. Chaque manche gagnée vaut une étoile. La série s’arrête dès deux étoiles ou après trois manches, au meilleur total avec égalité possible. Les deux joueurs répondent à chaque défi, sans bluff et avec au plus une épreuve de réflexes. Le duel en une manche reste disponible.
 - Un duel lancé au salon nécessite l’accord du rival et le départ donné par le chef. En soirée, certaines pauses proposent un duel selon le classement et les croisements de joueurs. Les pronostics restent privés. Les étoiles du duel n’affectent ni le score du salon ni les objets. Les huit surprises s’appliquent aux duels. Voir [duels](015/spectacle.md).
 - Pendant la remise des prix, les personnes connectées peuvent changer leur vote. La majorité absolue et la confirmation du chef sont requises pour appliquer le résultat. La préparation suivante demande de nouvelles confirmations. Chaque personne peut enregistrer sa propre carte sur son appareil. Voir [finale](015/finale.md).
 - En ambiance Famille, seules les entrées publiées et explicitement étiquetées `plummo-family` sont admissibles au tirage dans le catalogue. Vérifier chaque contenu avant étiquetage. Les épreuves visuelles restent disponibles si le catalogue est insuffisant. Les créations et messages des participants restent libres.

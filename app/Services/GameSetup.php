@@ -47,8 +47,10 @@ class GameSetup
             $items = array_map(intval(...), $items);
         }
         sort($items);
+        $defaultBonuses = app(BonusCatalog::class)->kinds($settings['type']) !== []
+            && ($selection !== 'trials' || array_diff($items, ['author']) !== []);
 
-        return ['type' => $settings['type'], $selection => $items, 'rounds' => (int) $settings['rounds'], 'duration' => (int) $settings['duration'], 'allow_repeats' => $selection === 'packs' && (bool) ($settings['allow_repeats'] ?? false), 'bonuses' => (bool) ($settings['bonuses'] ?? false)];
+        return ['type' => $settings['type'], $selection => $items, 'rounds' => (int) $settings['rounds'], 'duration' => (int) $settings['duration'], 'allow_repeats' => $selection === 'packs' && (bool) ($settings['allow_repeats'] ?? false), 'bonuses' => (bool) ($settings['bonuses'] ?? $defaultBonuses)];
     }
 
     /** @param array<string, mixed> $settings */

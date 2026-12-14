@@ -9,6 +9,7 @@ import type { DuelState, Player } from '@/types/rooms';
 
 const props = defineProps<{
     duel: DuelState;
+    stars?: Record<number, number>;
     players: Player[];
     me?: Player;
     busy?: boolean;
@@ -38,8 +39,20 @@ const result = computed(() =>
         .map((p) => p.name)
         .join(' · '),
 );
+function score(id: number) {
+    return props.stars?.[id] ?? 0;
+}
+const matchPoint = computed(() =>
+    fighters.value.some((player) => score(player.id) === 1),
+);
+const verdict = computed(() => {
+    const winner = fighters.value.find(
+        (player) => player.id === props.duel.champion,
+    );
+    return winner ? t('duel.champion', { name: winner.name }) : t('duel.draw');
+});
 const send = (pick: number) =>
-    post?.('duel', { stage: props.duel.stage, pick });
+    post?.('duel', { stage: props.duel.stage, round: props.duel.round, pick });
 </script>
 
 <template>
@@ -76,7 +89,13 @@ const send = (pick: number) =>
             <p>{{ rooms.t('duel_warning') }}</p>
         </template>
         <template v-else>
-            <p>{{ t('duel.' + duel.reason) }}</p>
+            <p>
+                {{
+                    duel.round
+                        ? t('duel.round', { round: duel.round })
+                        : t('duel.' + duel.reason)
+                }}
+            </p>
             <div class="faceoff" :class="{ crowd: fighters.length > 2 }">
                 <figure
                     v-for="(player, i) in fighters"
@@ -95,19 +114,53 @@ const send = (pick: number) =>
                         :motion-key="duel.stage"
                     />
                     <figcaption>{{ player.name }}</figcaption>
+                    <span
+                        v-if="duel.round"
+                        class="stars"
+                        role="img"
+                        :aria-label="
+                            t('duel.starCount', { count: score(player.id) })
+                        "
+                        >{{
+                            '★'.repeat(score(player.id)) +
+                            '☆'.repeat(2 - score(player.id))
+                        }}</span
+                    >
                     <strong v-if="i === 0">{{
                         t(duel.twist === 'fusion' ? 'duel.plus' : 'duel.vs')
                     }}</strong>
                 </figure>
             </div>
-            <p class="twist">{{ t('duel.' + duel.twist) }}</p>
+            <p v-if="!duel.finished" class="twist">
+                {{
+                    duel.round
+                        ? t(
+                              duel.round === 3
+                                  ? 'duel.lastRound'
+                                  : matchPoint
+                                    ? 'duel.matchPoint'
+                                    : 'duel.goal',
+                          )
+                        : t('duel.' + duel.twist)
+                }}
+            </p>
             <div class="prompt" aria-live="polite">
                 <template v-if="duel.stage === 'result'">
-                    <b data-testid="duel-result"
-                        ><Trophy v-if="result" />{{
-                            result || t('duel.none')
-                        }}</b
+                    <b
+                        data-testid="duel-result"
+                        :class="{ twist: duel.finished }"
                     >
+                        <template v-if="duel.finished"
+                            ><span data-testid="series-result">{{
+                                verdict
+                            }}</span></template
+                        >
+                        <template v-else
+                            ><Trophy v-if="result" />{{
+                                result || t('duel.none')
+                            }}</template
+                        >
+                    </b>
                     <p v-if="!me && duel.solution !== undefined && !duel.go">
                         {{
                             t('duel.correct', {
@@ -323,6 +376,12 @@ figcaption {
     white-space: nowrap;
     overflow: hidden;
     padding: 0.25em;
+}
+.stars {
+    color: var(--primary);
+    font-size: 1.35em;
+    letter-spacing: 0.1em;
+    line-height: 1;
 }
 .won figcaption,
 .go {

@@ -122,7 +122,6 @@ const supportsBonuses = computed(
         (gameType.value === 'mini_games' &&
             activeTrials.value.some((id) => id !== 'author')),
 );
-const bonuses = ref(props.initialSetup?.bonuses ?? false);
 const {
     packs,
     availability,
@@ -132,6 +131,11 @@ const {
     failed,
     retry,
 } = useGameOptions(props, gameType, selected);
+const bonuses = ref(
+    supportsBonuses.value && (props.playerCount ?? 0) > 1
+        ? (props.initialSetup?.bonuses ?? true)
+        : true,
+);
 const count = computed(
     () =>
         (repeats.value

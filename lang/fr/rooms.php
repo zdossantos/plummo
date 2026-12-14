@@ -27,6 +27,8 @@ return [
     'chat_draft_only' => 'Brouillon uniquement',
     'party_other' => 'Autres modes',
     'setup_scores' => 'Objectif et scores',
+    'cancel_game' => 'Annuler la partie',
+    'confirm_cancel_game' => 'Revenir au salon pour changer les réglages ou recommencer ? Les points des manches terminées sont conservés.',
     'confirm_stop' => 'Arrêter ce jeu pour tout le salon ?',
     'setup_closed' => 'Entrées fermées',
     'setup_full' => 'Salon complet',

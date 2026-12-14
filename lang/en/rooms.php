@@ -27,6 +27,8 @@ return [
     'chat_draft_only' => 'Draft only',
     'party_other' => 'Other modes',
     'setup_scores' => 'Score target',
+    'cancel_game' => 'Cancel game',
+    'confirm_cancel_game' => 'Return to the lobby to change settings or restart? Points from completed rounds are kept.',
     'confirm_stop' => 'Stop this game for everyone?',
     'setup_closed' => 'Entries closed',
     'setup_full' => 'Room full',
