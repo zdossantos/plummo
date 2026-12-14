@@ -1,3 +1,4 @@
+import { nextTake, playCast } from './cast-audio';
 import { bonusScenes } from './bonus-scenes';
 import samples from './studio-samples.json';
 import type { StudioEvent } from './studio-events';
@@ -99,11 +100,13 @@ export class Soundscape {
         source.start();
         this.music = source;
     }
+    private take = nextTake();
     private lastPop = -Infinity;
     pop(
         pan: number,
         trait?: import('@/types/memories').Personality,
         preview = false,
+        kind = 'welcome',
     ) {
         const ctx = this.context,
             at = ctx.currentTime;
@@ -120,25 +123,7 @@ export class Soundscape {
         if (preview)
             this.stage.gain.setTargetAtTime(this.volume * 0.52, at, 0.003);
         this.lastPop = at;
-        const note = ctx.createOscillator(),
-            gain = ctx.createGain(),
-            stereo = ctx.createStereoPanner();
-        const pitch =
-            { classic: 510, shy: 640, joker: 390, star: 760 }[
-                trait ?? 'classic'
-            ] *
-            (1 + pan * 0.08);
-        note.frequency.setValueAtTime(pitch, at);
-        note.frequency.exponentialRampToValueAtTime(pitch * 1.52, at + 0.026);
-        note.frequency.exponentialRampToValueAtTime(pitch * 0.64, at + 0.116);
-        gain.gain.setValueAtTime(0, at);
-        gain.gain.linearRampToValueAtTime(0.42, at + 0.012);
-        gain.gain.linearRampToValueAtTime(0.28, at + 0.064);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.135);
-        stereo.pan.value = pan;
-        note.connect(gain).connect(stereo).connect(this.stage);
-        note.start(at);
-        note.stop(at + 0.14);
+        playCast(this.stage, kind, trait, this.take(kind), pan);
     }
     setVolume(volume: number, ducked: boolean, quiet = false) {
         if ((volume <= 0 && this.volume > 0) || (quiet && !this.quiet))

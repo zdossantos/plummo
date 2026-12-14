@@ -19,9 +19,11 @@ const props = defineProps<{
     serverNow: number;
     connected: boolean;
 }>();
-const emit = defineEmits<{ pop: [pan: number, trait?: Personality] }>();
-const { members, scene, presenter } = useCast(props, (pan, trait) =>
-    emit('pop', pan, trait),
+const emit = defineEmits<{
+    pop: [pan: number, trait: Personality | undefined, kind: string];
+}>();
+const { members, scene, presenter } = useCast(props, (pan, trait, kind) =>
+    emit('pop', pan, trait, kind),
 );
 defineExpose({ presenter });
 const { t } = useTranslations('rooms');

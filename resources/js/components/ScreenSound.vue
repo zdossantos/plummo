@@ -168,7 +168,11 @@ onUnmounted(() => {
     media.value?.pause();
     sound?.close();
 });
-function pop(pan: number, trait?: import('@/types/memories').Personality) {
+function pop(
+    pan: number,
+    trait?: import('@/types/memories').Personality,
+    kind?: string,
+) {
     if (
         audible.value &&
         !props.closing &&
@@ -176,7 +180,7 @@ function pop(pan: number, trait?: import('@/types/memories').Personality) {
         !blind.value &&
         !line.value
     )
-        sound?.pop(pan, trait);
+        sound?.pop(pan, trait, false, kind);
 }
 defineExpose({ pop });
 </script>

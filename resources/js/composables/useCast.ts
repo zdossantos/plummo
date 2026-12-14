@@ -56,7 +56,7 @@ export function useCast(
         connected: boolean;
         serverNow: number;
     },
-    pop: (pan: number, trait?: Personality) => void,
+    pop: (pan: number, trait: Personality | undefined, kind: string) => void,
 ) {
     const director = new CastDirector();
     const scene = ref<Scene | null>(null);
@@ -85,6 +85,7 @@ export function useCast(
                 pop(
                     ((i + 0.5) / online.value.length - 0.5) * 1.3,
                     props.room.memories?.personalities?.[s.actor],
+                    s.kind,
                 );
         }
         timer = setTimeout(

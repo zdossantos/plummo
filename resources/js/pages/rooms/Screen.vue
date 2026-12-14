@@ -352,7 +352,7 @@ const inviting = computed(
                 :room="scene.room"
                 :game="scene.game"
                 :server-now="serverNow"
-                @pop="(pan, trait) => mixer?.pop(pan, trait)"
+                @pop="(pan, trait, kind) => mixer?.pop(pan, trait, kind)"
         /></template>
     </ViewportShell>
 </template>
