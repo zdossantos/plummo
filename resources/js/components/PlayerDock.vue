@@ -182,6 +182,7 @@ onUnmounted(() => clearTimeout(timer));
             </p>
             <p
                 v-if="
+                    !player.score &&
                     !game &&
                     !room.party &&
                     player.id === room.chiefId &&
@@ -193,6 +194,7 @@ onUnmounted(() => clearTimeout(timer));
             </p>
             <p
                 v-else-if="
+                    !player.score &&
                     !game &&
                     !room.party &&
                     room.gameSetup &&

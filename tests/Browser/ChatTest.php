@@ -49,7 +49,8 @@ it('shows escaped chat bubbles, returns to game controls and celebrates tied win
         $state['round']['awards'] = $state['scores'];
         $room->players()->update(['score' => 65]);
         $game->update(['state' => $state]);
-        $screen->assertSee('Mini-game leaderboard')->assertPresent('.podium-slot-1')->assertPresent('.podium-slot-2');
+        $screen->assertSee('Mini-game leaderboard');
+        expect($screen->page()->locator('.shared-ranking [data-rank="1"]')->count())->toBe(2);
         expect($screen->page()->locator('[data-testid="winner-avatar"]')->count())->toBe(2);
         expect($screen->page()->evaluate('() => getComputedStyle(document.querySelector("[data-testid=winner-avatar]")).animationName'))->toBe('none');
         $screen->assertNoJavaScriptErrors();

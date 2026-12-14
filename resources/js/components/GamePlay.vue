@@ -374,8 +374,8 @@ const quizStatus = computed(() => {
             v-if="game.phase === 'paused'"
             class="my-auto text-center text-3xl font-black"
         >
-            {{ t('game_paused')
-            }}<small v-if="!phone && host" class="block mt-4 text-xl">{{
+            <span>{{ t('game_paused') }}</span>
+            <small v-if="!phone && host" class="block mt-4 text-xl">{{
                 t('screen_pause', { name: host.name })
             }}</small>
         </h1>
@@ -460,6 +460,7 @@ const quizStatus = computed(() => {
                         v-for="player in placed"
                         :key="player.id"
                         :data-rank="player.rank"
+                        data-testid="winner-avatar"
                     >
                         <PlummoAvatar
                             :label="player.name"
@@ -467,7 +468,11 @@ const quizStatus = computed(() => {
                             :accessories="player.accessories"
                             mood="win"
                         />
-                        <strong>{{ player.rank }} · {{ player.name }}</strong
+                        <strong
+                            >{{ player.rank }} ·
+                            <span class="ranked-name">{{
+                                player.name
+                            }}</span></strong
                         ><span>{{ player.score }} {{ t('score') }}</span>
                     </div>
                 </div>
