@@ -139,9 +139,11 @@ const result = computed(() => {
                 <strong>{{ seat.player.name }}</strong>
             </div>
             <template v-if="game.phase === 'reveal'">
-                <span class="connection-answer">{{
-                    seat.text || t('connection_pass')
-                }}</span>
+                <span
+                    class="connection-answer"
+                    :class="{ 'long-answer': (seat.text?.length ?? 0) > 16 }"
+                    >{{ seat.text || t('connection_pass') }}</span
+                >
                 <b v-if="seat.points" class="connection-score"
                     >+{{ seat.points }}</b
                 >

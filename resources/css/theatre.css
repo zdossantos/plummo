@@ -1193,18 +1193,6 @@
         :is(.mini-house, .mini-house-path) {
         visibility: hidden;
     }
-    .paper:has(.paper-stage[data-set='connection'])
-        .connection-grid
-        .connection-seat {
-        background: transparent;
-        border-color: transparent;
-        box-shadow: none;
-        padding: 0 4cqw 0 1.5cqw;
-        color: #301938;
-    }
-    .paper:has(.connection-grid) .connection-score {
-        color: #302042;
-    }
     .paper:has(
             .paper-stage:is(
                 [data-set='social'],
@@ -1244,10 +1232,158 @@
         width: 90%;
         margin: auto;
     }
+    .paper:has(.paper-stage[data-set='social'])
+        .social-stage:not(.compact)
+        .social-options,
+    .paper:has(.paper-stage[data-set='connection']) .connection-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-content: center;
+        container-type: size;
+        flex: 1;
+        gap: 2% 1%;
+        --seat-width: 24%;
+        --seat-height: 49%;
+        &:not(:has(> :nth-child(7))) {
+            --seat-width: 30%;
+        }
+        &:not(:has(> :nth-child(5))) {
+            --seat-height: 85%;
+            --seat-width: 24%;
+        }
+        &:not(:has(> :nth-child(4))) {
+            --seat-width: 31%;
+        }
+        &:not(:has(> :nth-child(3))) {
+            --seat-width: 40%;
+        }
+        > * {
+            width: var(--seat-width);
+            height: var(--seat-height);
+            position: relative;
+        }
+    }
+    .paper:has(.paper-stage[data-set='social'])
+        .social-stage:not(.compact)
+        .social-card {
+        padding: 0 1.8cqw;
+        border: 0;
+        align-items: center;
+        font-size: min(1.65cqw, 5.3cqh);
+        .social-avatar {
+            position: absolute;
+            top: 3%;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 70%;
+            width: 80%;
+            filter: drop-shadow(0 0.5vh 0.3vh #37144255);
+        }
+        .candidate,
+        strong {
+            position: relative;
+            top: 31%;
+            margin: 0;
+        }
+        .candidate {
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        strong {
+            background: #532454;
+            color: white;
+        }
+        &.leader {
+            color: #ffed93;
+        }
+        &.leader strong {
+            background: #ffdf68;
+            color: #44194e;
+        }
+    }
     .paper:has(.paper-stage[data-set='connection'])
-        .small-group
-        .connection-seat
+        .connection-grid
+        .connection-seat {
+        display: flex;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        padding: 0 6cqw 0 2cqw;
+        gap: 0.5cqw;
+        color: white;
+        justify-content: center;
+        font-size: min(1.95cqw, 6.7cqh);
         svg {
-        width: min(7cqw, 26cqh);
+            width: 45%;
+            height: 68%;
+        }
+        .connection-caption {
+            flex: 0 1 auto;
+            max-width: 60%;
+        }
+        small {
+            color: #93fff3;
+        }
+        &:has(.connection-answer) {
+            padding-bottom: 10cqh;
+            svg {
+                height: 42%;
+                width: 26%;
+            }
+            .connection-caption {
+                font-size: 0.87em;
+            }
+        }
+        .connection-answer {
+            position: absolute;
+            left: 10%;
+            width: 68%;
+            top: 46%;
+            height: 32%;
+            display: grid;
+            place-items: center;
+            font-size: min(1.65cqw, 5.6cqh);
+            &.long-answer {
+                font-size: min(1.34cqw, 4.7cqh);
+            }
+            color: #ffea94;
+            text-align: center;
+        }
+        .connection-score {
+            color: #302042;
+            font-size: 0.78em;
+        }
+    }
+    .paper:has(.paper-stage[data-set='connection'])
+        .connection-grid.small-group
+        .connection-seat:has(.connection-answer) {
+        padding: 3cqh 4.5cqw 0 1.5cqw;
+        svg {
+            position: absolute;
+            top: 11%;
+            left: 18%;
+            width: 52%;
+            height: 34%;
+        }
+        .connection-answer {
+            top: 59%;
+            height: 21%;
+            font-size: min(1.85cqw, 6cqh);
+        }
+        .connection-answer.long-answer {
+            font-size: min(1.4cqw, 5cqh);
+        }
+    }
+    .paper:has(.social-options, .connection-grid)
+        .paper-stage:is([data-set='social'], [data-set='connection'])::after {
+        background: linear-gradient(
+            #1b1039aa 22%,
+            transparent 33%,
+            transparent 75%,
+            #24133688
+        );
     }
 }

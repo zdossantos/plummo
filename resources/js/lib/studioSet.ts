@@ -578,7 +578,7 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         }),
         8,
     );
-    const badge = shop.batch(foldedStar(), 1);
+    const badge = shop.batch(foldedStar(), 16);
     function wings(open: number) {
         const sill = -0.084;
         arch(0, sill, -0.234, 0.334, 0.382, 0.085, walnut);
@@ -918,11 +918,174 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
         pivot.scale.setScalar(1);
         pivot.matrix.identity();
     }
-    function switchboard(connection: boolean) {
+    function portraits() {
+        const colors = [
+            '#fc817c',
+            '#62daca',
+            '#a996ff',
+            '#ffbf58',
+            '#79caff',
+            '#fa91be',
+            '#9cd780',
+            '#ff9860',
+        ];
+        for (const [i, { x, y, w, h, matched }] of receivers.entries()) {
+            const d = Math.min(w * 0.8, h * 0.82);
+            const trim = matched ? '#ffae22' : colors[i % colors.length];
+            const base = -h * 0.31;
+            place(x, y, -0.008, 0, -x * 0.09);
+            const cy = h * 0.1;
+            drum(0, cy, -0.025, d, 0.052, d, plum, Math.PI / 2);
+            drum(0, cy, 0, d * 0.96, 0.012, d * 0.96, trim, Math.PI / 2);
+            ring(
+                0,
+                cy,
+                0.006,
+                d * 0.99,
+                d * 0.99,
+                0.13,
+                matched ? cream : brass,
+            );
+            ring(0, cy, 0.009, d * 0.8, d * 0.8, 0.055, trim);
+            for (let k = -4; k <= 4; k++) {
+                const angle = k * 0.43;
+                const r = d * 0.043;
+                bulb(
+                    Math.sin(angle) * d * 0.445,
+                    cy + Math.cos(angle) * d * 0.445,
+                    0.016,
+                    r,
+                    r,
+                    r,
+                    matched ? '#fffbd3' : cream,
+                );
+            }
+            enamel(0, base - 0.009, -0.002, w * 0.96, h * 0.32, 0.04, walnut);
+            enamel(
+                0,
+                base,
+                0.012,
+                w * 0.95,
+                h * 0.31,
+                0.023,
+                matched ? brass : trim,
+            );
+            enamel(
+                0,
+                base,
+                0.023,
+                w * 0.9,
+                h * 0.255,
+                0.009,
+                matched ? '#502045' : '#fff4d5',
+            );
+            for (const side of [-1, 1]) {
+                const r = d * (matched ? 0.185 : 0.086);
+                badge(
+                    side * d * 0.49,
+                    cy - d * 0.17,
+                    0.023,
+                    r,
+                    r,
+                    r,
+                    matched ? '#fff589' : trim,
+                    0,
+                    0,
+                    -side * 0.22,
+                );
+            }
+        }
+        pivot.matrix.identity();
+    }
+    function televisions() {
+        for (const { x, y, w, h, matched } of receivers) {
+            const trim = matched ? '#84ffd5' : '#59d9db';
+            place(x, y, -0.012, 0.025, -x * 0.075);
+            // Sloped feet, lacquered shell, recessed glass and a tuning dial.
+            for (const side of [-1, 1]) {
+                enamel(
+                    side * w * 0.31,
+                    -h * 0.43,
+                    -0.02,
+                    w * 0.16,
+                    h * 0.16,
+                    0.04,
+                    plum,
+                    0,
+                    0,
+                    side * 0.17,
+                );
+            }
+            enamel(0, 0, -0.021, w, h * 0.91, 0.06, '#152343');
+            enamel(
+                0,
+                h * 0.025,
+                0.006,
+                w * 0.985,
+                h * 0.89,
+                0.024,
+                matched ? '#ffcb52' : trim,
+            );
+            enamel(
+                -w * 0.058,
+                h * 0.025,
+                0.018,
+                w * 0.815,
+                h * 0.79,
+                0.016,
+                '#182042',
+            );
+            enamel(
+                -w * 0.058,
+                h * 0.025,
+                0.026,
+                w * 0.77,
+                h * 0.71,
+                0.008,
+                matched ? '#14665c' : '#284669',
+            );
+            const knob = Math.min(w * 0.093, h * 0.18);
+            const dx = w * 0.413;
+            drum(dx, h * 0.14, 0.021, knob, 0.019, knob, plum, Math.PI / 2);
+            ring(dx, h * 0.14, 0.032, knob, knob, knob, brass);
+            box(
+                dx,
+                h * 0.14,
+                0.034,
+                knob * 0.14,
+                knob * 0.63,
+                0.006,
+                cream,
+                0,
+                0,
+                -0.7,
+            );
+            for (let k = 0; k < 4; k++)
+                enamel(
+                    dx,
+                    -h * (0.04 + k * 0.053),
+                    0.019,
+                    w * 0.076,
+                    h * 0.025,
+                    0.007,
+                    '#153f56',
+                );
+            bulb(
+                dx,
+                h * 0.31,
+                0.021,
+                knob * 0.43,
+                knob * 0.43,
+                knob * 0.43,
+                matched ? mint : '#ff7252',
+            );
+        }
+        pivot.matrix.identity();
+    }
+    function pinnedNotes() {
         for (const { x, y, w, h, matched } of receivers) {
             const r = Math.min(w * 0.067, h * 0.28);
-            const tint = matched ? mint : brass;
-            // Each player's signal lamp sits on a separate socket.
+
             place(x, y, -0.012, 0.05, -Math.sign(x) * 0.04);
             enamel(0, -0.005, -0.02, w, h, 0.05, walnut);
             enamel(
@@ -934,55 +1097,26 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
                 0.022,
                 matched ? '#abefd3' : '#ffedcd',
             );
-            if (!connection) {
-                for (const side of [-1, 1]) {
-                    const pin = side * w * 0.46;
-                    drum(
-                        pin,
-                        0,
-                        0.017,
-                        r * 0.85,
-                        0.016,
-                        r * 0.85,
-                        wood,
-                        Math.PI / 2,
-                    );
-                    jewel(
-                        pin,
-                        0,
-                        0.03,
-                        r * 0.59,
-                        r * 0.59,
-                        r * 0.53,
-                        matched ? mint : brass,
-                    );
-                }
-                continue;
-            }
-            const left = -w * 0.5 + r * 1.35;
-            drum(left, 0, 0.016, r * 2.35, 0.018, r * 2.35, plum, Math.PI / 2);
-            ring(left, 0, 0.027, r * 2.17, r * 2.17, r, tint);
-            for (const i of [-1, 0, 1]) {
-                const a = w * 0.454,
-                    b = i * r * 0.54;
+            for (const side of [-1, 1]) {
+                const pin = side * w * 0.46;
                 drum(
-                    a,
-                    b,
+                    pin,
+                    0,
                     0.017,
-                    r * 0.41,
-                    0.018,
-                    r * 0.41,
-                    walnut,
+                    r * 0.85,
+                    0.016,
+                    r * 0.85,
+                    wood,
                     Math.PI / 2,
                 );
-                bulb(
-                    a,
-                    b,
+                jewel(
+                    pin,
+                    0,
                     0.03,
-                    r * 0.28,
-                    r * 0.28,
-                    r * 0.28,
-                    matched ? mint : i === 1 ? cherry : brass,
+                    r * 0.59,
+                    r * 0.59,
+                    r * 0.53,
+                    matched ? mint : brass,
                 );
             }
         }
@@ -1435,12 +1569,9 @@ export function footlights(camera: T.PerspectiveCamera, grain: T.Texture) {
             }
             if (inCourt) courtroom();
             if (set === 'mini_games' && cottage) house(cottage);
-            if (
-                set &&
-                receivers.length &&
-                ['connection', 'social', 'affinity', 'impostor'].includes(set)
-            )
-                switchboard(set === 'connection');
+            if (set === 'connection') televisions();
+            if (set === 'social') portraits();
+            if (set === 'affinity' || set === 'impostor') pinnedNotes();
             if (sign && (isQuiz || music || set === 'tribunal'))
                 hanging(sign, set === 'tribunal');
             if (set === 'drawing' || set === 'tribunal')

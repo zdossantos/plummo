@@ -247,7 +247,7 @@ export async function theatre(page, css, js, cache, games) {
                     ...games.mini.round,
                     trial: type === 'connection' ? 'connection' : 'author',
                     participants,
-                    teams: [[1, 2]],
+                    teams: type === 'connection' ? [] : [[1, 2]],
                     text: null,
                 },
             })),
@@ -270,6 +270,21 @@ export async function theatre(page, css, js, cache, games) {
                     await page.locator('.mini-house-residents svg').count(),
                     8,
                 );
+            }
+            if (['connection', 'social'].includes(game.type)) {
+                const seats = page.locator(
+                    game.type === 'connection'
+                        ? '.connection-seat'
+                        : '.social-card',
+                );
+                const rows = await seats.evaluateAll((cards) =>
+                    cards.map((card) =>
+                        Math.round(card.getBoundingClientRect().top),
+                    ),
+                );
+                assert.equal(rows.length, 8);
+                assert.equal(new Set(rows).size, 2, game.type);
+                assert.equal(rows.filter((y) => y === rows[0]).length, 4);
             }
             if (game.type === 'connection') {
                 assert.equal(
