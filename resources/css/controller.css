@@ -464,7 +464,7 @@
         &:has(.active-effect)
             :is(.bonus-launch-layer, .bonus-reception, .phone-points-feedback),
         &:has(.bonus-launch) :is(.bonus-reception, .phone-points-feedback),
-        &:has(.bonus-reception) .phone-points-feedback,
+        &:has(.phone-points-feedback) .bonus-reception,
         .bonus-launch:not(:last-child),
         .bonus-launch-actor {
             display: none;

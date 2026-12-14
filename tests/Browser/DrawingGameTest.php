@@ -153,7 +153,7 @@ it('darkens only the TV canvas and opponents phones when the artist launches lig
         $second = visit('/join/'.$room->code)->on()->mobile()->withLocale('en-US')->fill('player-name', 'Alex')->click('Enter the room')->assertSee('Alex');
         $first->click('[data-lobby-options]')->click('[data-choose-game]')->click('[data-game-option="drawing"]')->assertVisible('[data-lobby-options]');
         $first->click('[data-lobby-options]')->click('[data-settings]')->click('[data-choose-packs]')->click('input[type="checkbox"][value="'.$pack->id.'"]')->click('[data-slot="drawer-content"] button:has-text("Close")')->assertSee('2 drawings');
-        $first->click('label:has-text("Prank bonuses")');
+        $first->assertChecked('label:has-text("Prank bonuses") input');
         $first->click('[data-apply]');
         confirmReadyPhone($first, $room);
         confirmReadyPhone($second, $room);
