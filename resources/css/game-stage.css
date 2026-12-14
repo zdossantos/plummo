@@ -198,3 +198,249 @@
         font-size: 0.7em;
     }
 }
+
+.display-screen {
+    &[data-disconnected] {
+        .room-notice {
+            top: 38%;
+            white-space: normal;
+            width: max-content;
+            max-width: 90vw;
+            font-size: clamp(20px, 3.8dvh, 48px);
+        }
+        :is([role='timer'], .counter, .arena.wall header span) {
+            visibility: hidden;
+        }
+    }
+    .screen-preparation [role='status'] {
+        font-weight: 800;
+        color: #ffe488;
+    }
+    .sound-controls button span {
+        font-size: clamp(14px, 2dvh, 24px);
+    }
+    .tv-stage .game-phase-bar .solution-label,
+    .tv-stage:has(.tribunal-stage-voting) .game-phase-bar p:first-child {
+        background: #baf5d9;
+        color: #24163a;
+        padding: 0.15em 0.7em;
+        border-radius: var(--button-radius);
+        font-size: clamp(16px, 2.7dvh, 36px);
+        font-weight: 900;
+        text-shadow: none;
+    }
+    .tv-stage .tribunal-stage-voting .tribunal-lectern {
+        filter: brightness(1.13);
+    }
+    .tv-stage:is(
+            [data-mode='phrase'],
+            [data-mode='blind_test'],
+            [data-mode='bluff']
+        ):has(.game-choices > :nth-child(7)) {
+        .game-choices {
+            gap: 0.6dvh 1dvh;
+        }
+        .game-phase-bar .game-timer {
+            height: 6dvh;
+            width: 6dvh;
+            font-size: 2.7dvh;
+        }
+        .phrase-scene {
+            gap: 0.5dvh;
+        }
+        .phrase-scene > h1 {
+            font-size: 3.4dvh;
+            max-height: 12dvh;
+        }
+        .game-choice:has(.choice-letter) .choice-face {
+            padding-block: 0;
+        }
+    }
+    &.paper:has(.paper-stage[data-set='blind_test'])
+        .tv-stage:has(.game-choices > :nth-child(7)) {
+        width: 90%;
+    }
+    .answer-artist {
+        font-size: 0.84em;
+    }
+    .tv-stage
+        .game-choice:has(.choice-letter)
+        .choice-face:not([data-short])
+        > .text-summary {
+        line-height: 1.04;
+        text-wrap: wrap;
+    }
+    .chain-stage:not(.compact) .chain-strip article h2 {
+        font-size: clamp(17px, 2.7dvh, 34px);
+        line-height: 1.1;
+        overflow-wrap: anywhere;
+    }
+    .connection-rule {
+        background: #271937;
+        color: white;
+        border-radius: var(--button-radius);
+        padding: 0.25em 0.9em;
+        align-self: center;
+    }
+    .affinity-portrait .subject-seat {
+        position: absolute;
+        bottom: 3%;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 1.55em;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #ffe488;
+        color: #321b49;
+        font-size: 2.7dvh;
+        border: 2px solid #321b49;
+    }
+    .player-cast.cast-summary .player-character > .relative {
+        display: none;
+    }
+    .player-cast.cast-summary .player-character {
+        justify-content: center;
+    }
+    .player-cast.cast-summary {
+        height: 9dvh;
+    }
+    .tv-stage:has(.shared-ranking) {
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        .game-phase-bar {
+            display: none;
+        }
+        > h1,
+        > .results-congratulations {
+            background: #301e47;
+            color: #ffe488;
+            padding: 0.2em 0.8em;
+            border-radius: var(--button-radius);
+            font-weight: 800;
+            font-size: 3.3dvh;
+        }
+    }
+    .shared-ranking {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+        gap: 1.3dvh;
+        > div {
+            display: grid;
+            place-items: center;
+            width: 23%;
+            background: #342049;
+            color: #ffefcf;
+            border: 2px solid #dec6ff;
+            border-radius: 2dvh;
+            padding: 1dvh;
+            font-size: 2.5dvh;
+            line-height: 1.15;
+            overflow-wrap: anywhere;
+        }
+        [data-rank='1'] {
+            background: #ffe584;
+            color: #30193c;
+            border-color: white;
+        }
+        svg {
+            height: 11dvh;
+            width: 100%;
+        }
+    }
+    .shared-ranking:has(> :nth-child(5)) svg {
+        height: 8dvh;
+    }
+    .tv .intro:has(.party-champions) {
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 0;
+    }
+    .tv .intro:has(.party-champions) h1 {
+        font-size: clamp(24px, 5dvh, 60px);
+    }
+    .tv .intro:has(.extras) .party-champions svg {
+        height: 7dvh;
+        width: 7dvh;
+    }
+    .party-champions {
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+        background: #281635e8;
+        padding: 0.4em 0.8em;
+        border-radius: var(--button-radius);
+        width: fit-content;
+        max-width: 100%;
+        justify-items: center;
+        display: grid;
+        gap: 0.25em;
+        font:
+            700 3.6dvh/1.1 Fredoka,
+            sans-serif;
+        color: #ffe67b;
+        overflow-wrap: anywhere;
+        > div {
+            display: flex;
+            max-width: 100%;
+            min-width: 0;
+        }
+        > div:has(> :nth-child(4)) {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            svg {
+                width: 9dvh;
+                height: 9dvh;
+                max-width: 100%;
+            }
+        }
+        svg {
+            width: 14dvh;
+            min-width: 0;
+            height: 14dvh;
+        }
+    }
+}
+
+/* Keep simultaneous effects in the player strip. Their captions already
+   include a static item icon, including with reduced motion enabled. */
+.display-screen:has(.tv-stage) .bonus-launch-layer-screen {
+    inset: auto 0 1dvh;
+    gap: 1vw;
+    flex-wrap: nowrap;
+    align-items: end;
+    .bonus-stage-reduced {
+        display: none;
+    }
+    .bonus-stage,
+    .bonus-props {
+        transform-origin: center bottom;
+        scale: 0.16;
+        translate: -36vw 0;
+        bottom: 0;
+        top: auto;
+    }
+    .bonus-stage + .bonus-stage {
+        translate: 36vw 0;
+    }
+    .bonus-launch {
+        max-width: 46vw;
+        gap: 0.55em;
+        padding: 0.35em 0.8em;
+        border-radius: 2dvh;
+        box-shadow: 0 0.4dvh #321a48;
+    }
+    .bonus-launch-actor,
+    .bonus-launch-projectile,
+    .bonus-launch-projectile .bonus-icon {
+        width: 6dvh;
+        height: 6dvh;
+    }
+    .bonus-launch-caption strong {
+        font-size: clamp(14px, 2.6dvh, 34px);
+    }
+    .bonus-launch-caption small {
+        font-size: clamp(12px, 2dvh, 24px);
+    }
+}

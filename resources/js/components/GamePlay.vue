@@ -55,6 +55,8 @@ const artistName = computed(() => {
 });
 const roundLabel = computed(() => {
     const { type } = props.game;
+    if (!props.phone && type === 'tribunal' && props.game.phase === 'voting')
+        return 'screen_votes';
     if (type === 'mini_games') return 'mini_round';
     if (type === 'blind_test') return 'blind_round';
     return type + '_round';
@@ -158,6 +160,14 @@ const ranking = computed(() => {
             return { ...p, rank };
         });
 });
+const leaders = computed(() => ranking.value.filter((p) => p.rank === 1));
+const placed = computed(() => ranking.value.filter((p) => p.rank <= 3));
+const tiedPlaces = computed(() =>
+    placed.value.some((p, i) => p.rank === placed.value[i - 1]?.rank),
+);
+const host = computed(() =>
+    props.room.players.find((p) => p.id === props.room.chiefId),
+);
 function stopGame() {
     if (window.confirm(t('confirm_stop'))) emit('control', 'stop');
 }
@@ -258,6 +268,22 @@ const quizStatus = computed(() => {
                     {{ game.round.number }} / {{ game.round.total }}</template
                 >
             </p>
+            <p
+                v-else-if="
+                    !phone &&
+                    game.phase === 'reveal' &&
+                    revealed &&
+                    'correct' in game.round &&
+                    game.round.correct !== null
+                "
+                class="solution-label"
+                role="status"
+            >
+                ✓
+                {{
+                    t('quiz_solution', { correct: letter(game.round.correct) })
+                }}
+            </p>
             <p v-else-if="game.type === 'chain' && game.phase === 'reveal'">
                 {{ t('chain_name') }}
             </p>
@@ -348,7 +374,10 @@ const quizStatus = computed(() => {
             v-if="game.phase === 'paused'"
             class="my-auto text-center text-3xl font-black"
         >
-            {{ t('game_paused') }}
+            {{ t('game_paused')
+            }}<small v-if="!phone && host" class="block mt-4 text-xl">{{
+                t('screen_pause', { name: host.name })
+            }}</small>
         </h1>
         <div
             v-else-if="game.phase === 'resuming'"
@@ -409,21 +438,43 @@ const quizStatus = computed(() => {
             <template v-else>
                 <h1 class="text-2xl">{{ t('game_results') }}</h1>
                 <p
-                    v-if="ranking.filter((p) => p.rank === 1).length === 1"
+                    v-if="leaders.length === 1"
                     class="results-congratulations text-summary"
                 >
                     {{
                         t('game_winners', {
-                            names: ranking
-                                .filter((p) => p.rank === 1)
-                                .map((p) => p.name)
-                                .join(', '),
+                            names: leaders[0].name,
                         })
                     }}
                 </p>
+                <p v-else-if="leaders.length" class="results-congratulations">
+                    {{
+                        t('screen_tie', {
+                            count: leaders.length,
+                            score: leaders[0].score,
+                        })
+                    }}
+                </p>
+                <div v-if="tiedPlaces" class="shared-ranking" role="status">
+                    <div
+                        v-for="player in placed"
+                        :key="player.id"
+                        :data-rank="player.rank"
+                    >
+                        <PlummoAvatar
+                            :label="player.name"
+                            :color="player.color"
+                            :accessories="player.accessories"
+                            mood="win"
+                        />
+                        <strong>{{ player.rank }} · {{ player.name }}</strong
+                        ><span>{{ player.score }} {{ t('score') }}</span>
+                    </div>
+                </div>
                 <GameWinners
+                    v-else
                     :personalities="room.memories?.personalities"
-                    :winners="ranking.slice(0, 3)"
+                    :winners="placed"
                     :motion-key="`${game.id}:results`"
                 />
                 <p v-if="game.targetReached" class="text-sm">
@@ -577,9 +628,10 @@ const quizStatus = computed(() => {
                             v-fit-text="text"
                             class="text-summary"
                             :class="{ 'answer-upside': hasEffect('alphabet') }"
-                            ><span v-if="artist" class="font-medium">{{
-                                artist
-                            }}</span
+                            ><span
+                                v-if="artist"
+                                class="answer-artist font-medium"
+                                >{{ artist }}</span
                             >{{ title }}</span
                         >
                     </p>

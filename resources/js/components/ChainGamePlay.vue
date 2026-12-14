@@ -82,7 +82,7 @@ function submit() {
         <template v-if="game.phase === 'reveal'">
             <h1>
                 {{
-                    t('chain_reveal', {
+                    t(phone ? 'chain_reveal' : 'screen_story', {
                         number: game.round.index + 1,
                         total: game.round.participants.length,
                     })

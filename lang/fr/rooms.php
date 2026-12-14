@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'screen_offline' => 'Écran déconnecté · Reconnexion en cours…',
+    'screen_invite' => 'Scanne avec ton téléphone. Le premier arrivé pilote la partie.',
+    'screen_switch' => 'Rejoindre un autre salon',
+    'screen_new' => 'Ouvrir un nouveau salon',
+    'screen_guide' => 'Voir le guide',
+    'screen_chief' => 'Chef',
+    'screen_wait' => 'Encore {count} joueurs à confirmer',
+    'screen_last' => 'Encore 1 joueur à confirmer',
+    'screen_ready' => 'Tout le monde est prêt !',
+    'screen_pause' => '{name} peut reprendre depuis son téléphone.',
+    'screen_tie' => '{count} premiers ex æquo · {score} points',
+    'screen_votes' => 'Tribunal · Vote ouvert {number}/{total}',
+    'screen_story' => 'Histoire {number} sur {total}',
+    'screen_guess' => 'Que va choisir {name} ?',
+    'screen_choice' => '{name} a choisi {choice}',
+    'screen_flat' => '2D',
     'cast_title' => 'Faire réagir mon Plummo',
     'cast_hint' => 'Sur ton Plummo, maintiens pour fêter ou glisse vers le haut pour sauter. Les réactions sont publiques.',
     'cast_to' => 'Pour',

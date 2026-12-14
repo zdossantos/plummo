@@ -51,13 +51,23 @@ const headline = computed(() => {
     const { type, phase } = props.game;
     if (type === 'social') return round.value.question;
     if (type === 'affinity') {
-        const name = identity(round.value.subject);
+        const name = subject.value?.name ?? identity(round.value.subject);
+        if (
+            !props.phone &&
+            reveal.value &&
+            round.value.solution !== null &&
+            round.value.choices[round.value.solution]
+        )
+            return t('screen_choice', {
+                name,
+                choice: round.value.choices[round.value.solution],
+            });
         if (reveal.value) return t('affinity_reveal', { name });
         if (phase === 'selecting')
             return interactive.value
                 ? t('affinity_pick')
                 : t('affinity_selecting', { name });
-        return t('affinity_guess', { name });
+        return t(props.phone ? 'affinity_guess' : 'screen_guess', { name });
     }
     if (reveal.value)
         return t('impostor_reveal', {
@@ -234,7 +244,10 @@ const options = computed(() => {
                     class="affinity-portrait"
                     aria-hidden="true"
                 >
-                    <PlummoAvatar
+                    <b class="subject-seat">{{
+                        round.candidates.indexOf(subject.id) + 1
+                    }}</b
+                    ><PlummoAvatar
                         :color="subject.color"
                         :accessories="subject.accessories"
                         :mood="reveal ? 'win' : 'neutral'"

@@ -54,6 +54,7 @@ const rows = computed(() =>
         race.value ? props.party.race : props.party.scores,
     ),
 );
+const champions = computed(() => rows.value.filter((p) => p.rank === 1));
 const countdown = computed(() =>
     Math.max(0, Math.ceil((props.party.deadline ?? 0) - props.serverNow)),
 );
@@ -199,6 +200,37 @@ const title = computed(() => {
                         }}
                     </div>
                     <h1>{{ title }}</h1>
+                    <div
+                        v-if="
+                            !me &&
+                            !coop &&
+                            party.phase === 'awards' &&
+                            champions.length
+                        "
+                        class="party-champions"
+                    >
+                        <div>
+                            <PlummoAvatar
+                                v-for="p in champions"
+                                :key="p.id"
+                                :label="p.name"
+                                :color="p.color"
+                                :accessories="p.accessories"
+                                mood="win"
+                            />
+                        </div>
+                        <strong v-if="champions.length === 1">{{
+                            champions[0].name
+                        }}</strong>
+                        <b
+                            >★
+                            {{
+                                t(race ? 'steps' : 'points', {
+                                    count: champions[0].value,
+                                })
+                            }}</b
+                        >
+                    </div>
                     <PartyExtras
                         v-if="
                             party.phase === 'break' || party.phase === 'awards'

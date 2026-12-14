@@ -512,7 +512,30 @@ export async function theatre(page, css, js, cache, games) {
                 game.type,
             );
         }
+        await page.evaluate(
+            ([room, g]) => window.snapshot(room, g),
+            [
+                {
+                    ...r,
+                    players: r.players.map((p, i) => ({
+                        ...p,
+                        name: 'Alexandrine' + i,
+                    })),
+                },
+                quiz,
+            ],
+        );
+        const labels = await page
+            .locator('[data-desk] .player-name')
+            .allTextContents();
+        assert.equal(new Set(labels).size, 8);
+        labels.forEach((name, i) => assert.ok(name.includes('e' + i)));
+        await update(quiz, false);
+        assert.ok(await page.locator('.room-notice').isVisible());
+        assert.equal(await page.locator('.game-timer:visible').count(), 0);
         await update(quiz);
+        assert.equal(await page.locator('.room-notice').count(), 0);
+        assert.ok(await page.locator('.game-timer').isVisible());
         await page.locator('.game-question').waitFor();
         assert.equal(await page.locator('[data-desk]').count(), 8);
         assert.equal(await page.locator('[data-desk][data-flap]').count(), 0);
@@ -549,6 +572,7 @@ export async function theatre(page, css, js, cache, games) {
             8,
         );
         await capture(lang + '-reveal');
+        assert.ok(await page.locator('.solution-label').isVisible());
         await update(reveal, false);
         await update(reveal);
         assert.equal(
@@ -565,10 +589,23 @@ export async function theatre(page, css, js, cache, games) {
         });
         assert.equal(await page.locator('[data-winner]').count(), 8);
         assert.equal(
-            await page.locator('.paper .podium-place[data-rank="1"]').count(),
-            3,
+            await page
+                .locator('.paper .shared-ranking [data-rank="1"]')
+                .count(),
+            8,
         );
         await capture(lang + '-ties');
+        for (const scores of [
+            { 1: 90, 2: 90 },
+            { 1: 90, 2: 90, 3: 90 },
+            { 1: 90, 2: 80, 3: 70, 4: 70 },
+        ]) {
+            await update({ ...reveal, phase: 'results', scores });
+            assert.equal(
+                await page.locator('.shared-ranking [data-rank]').count(),
+                Object.keys(scores).length,
+            );
+        }
         const scores = {
             1: 21,
             2: 37,
@@ -719,6 +756,20 @@ export async function theatre(page, css, js, cache, games) {
             await page.waitForFunction(() => window.bonusStarts === 2, null, {
                 timeout: 3000,
             });
+            const bottom = await page
+                .locator('.game-choice')
+                .evaluateAll((cards) =>
+                    Math.max(
+                        ...cards.map((el) => el.getBoundingClientRect().bottom),
+                    ),
+                );
+            const notices = await page
+                .locator('.bonus-launch')
+                .evaluateAll((nodes) =>
+                    nodes.map((el) => el.getBoundingClientRect().top),
+                );
+            assert.equal(notices.length, 2);
+            assert.ok(notices.every((y) => y >= bottom));
             await update(launch, false);
             await update(launch);
             assert.equal(await page.locator('.bonus-impact').count(), 0);
@@ -773,4 +824,8 @@ export async function theatre(page, css, js, cache, games) {
     await toggle.click();
     await page.locator('.paper-error').waitFor();
     assert.equal(await page.locator('.paper-stage').count(), 0);
+
+    await page.evaluate(() => window.closeRoom());
+    for (const href of ['/host', '/guide'])
+        assert.ok(await page.locator('a[href="' + href + '"]').isVisible());
 }

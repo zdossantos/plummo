@@ -9,7 +9,22 @@
     padding: 0.28em 0.62em;
     cursor: pointer;
 }
-.paper-toggle[aria-pressed='true'] {
+.paper-toggle {
+    display: inline-flex;
+    gap: 0.45em;
+    background: #321f45;
+    color: #fff;
+}
+.paper-toggle .selected {
+    color: #ffdf80;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+.display-screen[data-check-sound] .room-header .sound-controls,
+.display-screen[data-check-sound]
+    .room-header
+    .sound-controls
+    button:first-child {
     background: #ffdb78;
     color: #381d50;
 }
@@ -611,7 +626,7 @@
     }
     .paper [data-desk] .player-name {
         color: #fff7d9;
-        font-size: min(1.45vw, 2.7dvh);
+        font-size: min(1.15vw, 2.35dvh);
         align-self: end;
     }
     .paper [data-desk] .player-score {
@@ -911,7 +926,7 @@
         text-wrap: balance;
     }
     .paper .tribunal-play .tribunal-center {
-        inset: -2% -4.4% auto auto;
+        inset: -2% 0 auto auto;
         width: 9dvh;
     }
     .paper .tribunal-play .tribunal-center .game-timer {

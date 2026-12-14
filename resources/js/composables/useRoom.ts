@@ -136,7 +136,9 @@ export function useRoom(
                 }
                 return false;
             }
-            connected.value = online.value && response.status < 500;
+            // A returning display stays offline until the current snapshot is validated.
+            if (phone || !response.ok)
+                connected.value = online.value && response.status < 500;
             if (!response.ok) {
                 const { status } = response;
                 if (status === 422) {
@@ -179,6 +181,7 @@ export function useRoom(
             );
             if (data.room.code !== code.toUpperCase())
                 throw new Error('Invalid room snapshot');
+            if (!phone) connected.value = online.value;
             if (
                 !preserveExistingError &&
                 (!background || !Object.keys(errors.value).length)
