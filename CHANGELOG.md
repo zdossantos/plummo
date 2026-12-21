@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.3](https://github.com/zdossantos/plummo/compare/plummo-v0.17.2...plummo-v0.17.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **e2e:** wait for the full lobby and isolate Express voice playback from 3D rendering ([#143](https://github.com/zdossantos/plummo/issues/143)) ([af237d2](https://github.com/zdossantos/plummo/commit/af237d2bbd484ca35519241f705a8dea9335419f))
+
 ## [0.17.2](https://github.com/zdossantos/plummo/compare/plummo-v0.17.1...plummo-v0.17.2) (2026-12-14)
 
 
