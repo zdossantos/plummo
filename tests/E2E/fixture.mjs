@@ -128,6 +128,11 @@ export const test = base.extend({
                 await expect
                     .poll(async () => (await state()).room.gameSetup?.type)
                     .toBe(type);
+                // The chief can still see a solo lobby after the server lists
+                // everyone. Joining enables bonuses and queues another save.
+                await expect(
+                    chief.locator('.readiness-actions .lobby-players > li'),
+                ).toHaveCount(current.phones.length);
                 await expect(chief.locator('.setup-board')).toHaveAttribute(
                     'aria-busy',
                     'false',

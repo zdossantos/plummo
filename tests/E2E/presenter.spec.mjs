@@ -116,6 +116,12 @@ test('Express presenter recovers from missing audio and respects reduced motion 
         route.fulfill({ contentType: 'audio/wav', body: tone(5) }),
     );
     await frenchScreen(tv);
+    // Keep the real Web Audio and avatar animations, without competing
+    // with software 3D rendering during the voice's 1.2 s startup window.
+    const theatre = tv.locator('.paper-toggle');
+    if ((await theatre.getAttribute('aria-pressed')) === 'true')
+        await theatre.click();
+    await expect(theatre).toHaveAttribute('aria-pressed', 'false');
     await expect(tv.getByTestId('presenter-settings')).toBeVisible();
     const sound = tv.locator('.sound-controls button');
     await sound.click();
